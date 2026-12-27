@@ -553,7 +553,7 @@ static void net_draw(void)
         if (i == 1) strcpy(v, ip[0] ? ip : "nessuno");
         if (i == 2) rate(v, sizeof v, net_rx);
         if (i == 3) rate(v, sizeof v, net_tx);
-        if (i == 4) snprintf(v, sizeof v, "telnet %s", ip[0] ? ip : "-");
+        if (i == 4) { if (pc_off) strcpy(v, "Spento"); else snprintf(v, sizeof v, "Acceso, con telnet %s", ip[0] ? ip : "192.168.7.2"); veil(B_PCIN, 24, y + 1, w, 75, 16); lever(w - 48, y + 20, !pc_off, 0); }
         badge_t(40, y + 16, u[i], i ? TN_PLAIN : usb_up ? TN_GOOD : TN_WARN);
         text(&f_small, 96, y + 15, k[i], C(ON_SURFACE_VAR)); text(&f_txt, 96, y + 35, v, C(ON_SURFACE)); if (i < 4) line(96, y + 72, w - 88);
     }
@@ -598,6 +598,7 @@ static void app_layout(void)
         for (i = 0; i < nf; i++) { int a = F_Y + i * F_ROW - sc_file.pos, b = imin(a + F_ROW, F_Y + F_H); a = imax(a, F_Y); if (b > a) add(B_ROW + i, 18, a, W - 40, b - a, ST_ROW, 0); }
     } else if (scr == S_NET) {
         nav(B_WIFI, 816, 200, ST_ACC, SY_wifi "  Wi-Fi");
+        add(B_PCIN, 24, 345, PORT ? 720 : 512, 75, ST_ROW, 0);
         add(B_WEB, PORT ? 24 : 560, PORT ? 634 : 48, PORT ? 354 : 440, 80, ST_ROW, 0);
         add(B_PING, PORT ? 390 : 560, PORT ? 646 : 144, PORT ? 354 : 440, 56, ping_pid ? ST_OFF : ST_NORM, ping_pid ? "Prova in corso..." : SY_sync "  Prova il collegamento");
     }
@@ -639,6 +640,9 @@ static int app_action(int id)                   // 1 = gestita
     case B_FDEL: if (f_sel >= 0) { ask(id, "Eliminare il file?", "Non si può recuperare.", "Elimina", 1); strlcpy(dlg.l2, F[fi[f_sel]].name, 60); } break;
     case B_WEB: if (web_pid) web_stop(); else { web_start(); if (!web_pid) say("Condivisione non riuscita"); } inval_all(); break;
     case B_PING: ping_start(); inval_all(); break;
+    case B_PCIN: {                              // una shell di root senza password, solo dal cavo: serve ad aggiornare e a copiare i documenti (bin/entra)
+        char *av[] = {(char *)BUSYBOX, (char *)"pkill", (char *)"-f", (char *)"^/bin/busybox telnetd", 0};
+        pc_off = !pc_off; save_conf(); if (pc_off) { run_bg(av, 0); say("Per aggiornare dal PC va riacceso"); } inval_all(); break; }
     default: return 0;
     }
     return 1;

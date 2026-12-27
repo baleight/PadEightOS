@@ -53,8 +53,15 @@ def leave_linux():
     s = linux_answers()
     if not s:
         return False
-    ui.info("Sull'iPad c'è Linux: salvo i documenti e lo riavvio in iOS. Ci vuole circa un minuto.")
     time.sleep(0.7)
+    s.settimeout(0.5)
+    try:
+        if b"ACCESSO SPENTO" in s.recv(4096):
+            ui.stop("sull'iPad l'accesso dal PC è spento: accendilo in Rete, poi ripeti il comando")
+    except OSError:                 # nothing said yet: a slow shell
+        pass
+    ui.info("Sull'iPad c'è Linux: salvo i documenti e lo riavvio in iOS. Ci vuole circa un minuto.")
+    s.settimeout(5)
     s.sendall(b"/bin/busybox sync; [ -x /bin/memo ] && /bin/memo salva; /bin/busybox reboot -f\n")
     # the connection stays open, for the shell to finish, but its end never arrives: the network goes away with the iPad
     held = hold(time.time() + HOLD_S)

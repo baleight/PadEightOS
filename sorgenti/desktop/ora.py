@@ -19,6 +19,7 @@ while b"FINE_42" not in b and time.time() < end:
         if not d: break
         b += d
     except socket.timeout: pass
-if b"ORA_42" not in b: print("ora NON regolata")
+    except ConnectionError: break
+if b"ORA_42" not in b: print("ora NON regolata" + (": sull'iPad, in Rete, l'accesso dal PC e' spento" if b"ACCESSO SPENTO" in b else ""))
 else: print("ora dell'iPad regolata" + ("" if b"PMU_42" in b else " (non salvata nel suo orologio: al riavvio si perde)"))
 sys.exit(b"ORA_42" not in b)

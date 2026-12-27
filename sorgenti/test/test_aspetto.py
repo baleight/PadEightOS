@@ -30,7 +30,7 @@ def L(): return (768, 1024) if V == 2 else (1024, 768)
 def col(x, y): a, b = fis(x, y); return struct.unpack_from("<I", fb(), (b*W+a)*4)[0] & 0xffffff
 def t(q, *k): tap(*fis(*q), *k)
 def casa(): t((36, 996) if V == 2 else (70, 740)); return wait(lambda: schermo() == "HOME")
-def apri(n): t(cella(CASE.index(n), 24, V == 2), .05, .5)
+def apri(n): t(cella(CASE.index(n), len(CASE)+1, V == 2), .05, .5)
 def fondo(): return col(4, L()[1]-130)                    # il fondo della schermata, a sinistra
 def parti(ora=ORA):
     global p
@@ -59,7 +59,7 @@ def prova_aspetto(v):
     for _ in range(10): t(m(1), .04, .08)
     check(q+"fino alle 21, che e' anche l'inizio: mai scuro", wait(lambda: conf(25) == 22) and fondo() == ruolo("SURFACE"), (conf(24), conf(25)))
     # icone in tinta col tema: tutte uguali, nella Home
-    x, y = cella(CASE.index("note"), 24, v == 2); u, z = cella(CASE.index("file"), 24, v == 2); casa(); a, b = col(x-38, y), col(u-38, z); check(q+"icone, ognuna col suo colore", a != b and a in _icone and b in _icone, (hex(a), hex(b)))
+    x, y = cella(CASE.index("note"), len(CASE)+1, v == 2); u, z = cella(CASE.index("file"), len(CASE)+1, v == 2); casa(); a, b = col(x-38, y), col(u-38, z); check(q+"icone, ognuna col suo colore", a != b and a in _icone and b in _icone, (hex(a), hex(b)))
     sistema(); t(bi(NB["B_LKICON"]+1)); casa(); check(q+"icone in tinta col tema", col(x-38, y) == col(u-38, z) == ruolo("PRIMARY_BOX") and conf(23) == 2, (hex(col(x-38, y)), hex(col(u-38, z)))); scatto("as4-in-tinta")
     # dopo il riavvio
     sistema(); t(bi(NB["B_LKHUE"]+3)); t(bi(NB["B_LKMODE"]+1)); casa(); a = col(x-38, y); prima = rd(RUN+"/ui.conf").split()[21:26]; ferma(); check(q+"riavvio: stessi colori", parti() and fondo() == ruolo("SURFACE", 1, PRONTI[3]) and col(x-38, y) == a and rd(RUN+"/ui.conf").split()[21:26] == prima, (hex(fondo()), prima))

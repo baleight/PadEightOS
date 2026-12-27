@@ -2,6 +2,7 @@
 //   gcc genfont.c $(pkg-config --cflags --libs freetype2) -o genfont
 //   ./genfont > font_aa.h ; ./genfont num > font_num.h ; ./genfont libri > font_book.h
 //   ./genfont simboli simboli.txt > font_sy.h                 i simboli dell'interfaccia, e un nome per ognuno (SY_home)
+//   ./genfont simboli LISTA NOME CODICE > simboli.h         per un'app con simboli suoi: il carattere f_NOME, dal codice (esadecimale) in poi
 //   ./genfont icona NOME... > icona.h                         per un'app: static const struct icon ic_NOME, da mettere in struct app
 // Roboto (OFL) per i testi, Material Symbols Rounded (Apache 2.0) per i simboli: FONTI = la cartella con i due file (terzi/scarica.sh).
 // DejaVu (licenza libera) per il terminale e i segni che a Roboto mancano, Noto Serif (OFL) per i libri.
@@ -69,10 +70,18 @@ static void gen(const char *name, const char *f1, int peso, const char *f2, doub
 }
 #define CHIUDI 2
 #define FIT 8                                   // un simbolo si disegna FIT volte piu' grande, bianco o nero, e poi si riduce: le forme sovrapposte cosi' non lasciano righe
+static void senza_resti(FT_Outline *o, int filo)        // qualche simbolo pieno (space_dashboard) si porta dietro la cornice di quello vuoto, schiacciata in una riga larga un filo: via
+{
+    int k, i, s = 0;
+    for (k = 0; k < o->n_contours; s = o->contours[k++] + 1) {
+        FT_Vector a = o->points[s], b = a; for (i = s; i <= o->contours[k]; i++) { FT_Vector p = o->points[i]; if (p.x < a.x) a.x = p.x; if (p.y < a.y) a.y = p.y; if (p.x > b.x) b.x = p.x; if (p.y > b.y) b.y = p.y; }
+        if (b.x - a.x < filo || b.y - a.y < filo) for (i = s; i <= o->contours[k]; i++) o->points[i] = a;
+    }
+}
 static void ridotto(FT_Face a, unsigned long c, int lato, unsigned char *o)     // il simbolo in un quadrato lato x lato, appoggiato sulla riga di base
 {
     int x, y, X, Y, i, j, k, L_ = lato * FIT; static unsigned short n[128][128]; static unsigned char p[2][1024][1024]; memset(n, 0, sizeof n); memset(p, 0, sizeof p);
-    FT_Load_Char(a, c, FT_LOAD_NO_HINTING); a->glyph->outline.flags |= FT_OUTLINE_IGNORE_DROPOUTS; FT_Render_Glyph(a->glyph, FT_RENDER_MODE_MONO);
+    FT_Load_Char(a, c, FT_LOAD_NO_HINTING); senza_resti(&a->glyph->outline, L_ * 64 / 50); a->glyph->outline.flags |= FT_OUTLINE_IGNORE_DROPOUTS; FT_Render_Glyph(a->glyph, FT_RENDER_MODE_MONO);
     FT_GlyphSlot q = a->glyph;
     for (y = 0; y < (int)q->bitmap.rows; y++) for (x = 0; x < (int)q->bitmap.width; x++) if (q->bitmap.buffer[y * q->bitmap.pitch + x / 8] >> (7 - x % 8) & 1) {
         X = x + q->bitmap_left; Y = L_ - q->bitmap_top + y; if (X >= 0 && X < L_ && Y >= 0 && Y < L_) p[0][Y][X] = 1; }
@@ -88,7 +97,7 @@ static int codice(const char *nome)             // il numero di un simbolo, dal 
     while (fscanf(f, "%79s %x", n, &c) == 2) if (!strcmp(n, nome)) { fclose(f); return c; }
     fprintf(stderr, "nessun simbolo si chiama %s\n", nome); exit(1);
 }
-static void simboli(const char *lista)          // 24 pixel, solo contorno; un nome che finisce con + e' pieno. Il numero di ognuno e' il suo posto nell'elenco, e le app gia' installate lo sanno: mai cambiare l'ordine
+static void simboli(const char *lista, const char *nome, int base)     // 24 pixel, solo contorno; un nome che finisce con + e' pieno. Il numero di ognuno e' il suo posto nell'elenco, e le app gia' installate lo sanno: mai cambiare l'ordine
 {
     static struct { int cp; char n[40]; } s[400]; int n = 0, i, x, y, off = 0; FILE *f = fopen(lista, "r"); char r[80]; static int g[400][5];
     FT_Face a = apri(MSY, 24 * FIT); static unsigned char o[24 * 24];
@@ -99,7 +108,7 @@ static void simboli(const char *lista)          // 24 pixel, solo contorno; un n
         if (pieno) r[k-1] = 0;
         s[n].cp = codice(r) + (pieno ? 0x10000 : 0); snprintf(s[n].n, sizeof s[n].n, "%s%s", r, pieno ? "_f" : ""); n++;
     }
-    printf("// generato da genfont.c (genfont simboli %s): Material Symbols Rounded di Google, licenza Apache 2.0\nstatic const unsigned char f_sy_px[] = {\n", lista);
+    printf("// generato da genfont.c (genfont simboli %s): Material Symbols Rounded di Google, licenza Apache 2.0\nstatic const unsigned char f_%s_px[] = {\n", strrchr(lista, '/') ? strrchr(lista, '/') + 1 : lista, nome);
     for (i = 0; i < n; i++) {
         for (x = 0; x < i; x++) if (s[x].cp == s[i].cp) { fprintf(stderr, "%s c'e' due volte\n", s[i].n); exit(1); }
         int x0 = 24, y0 = 24, x1 = 0, y1 = 0; assi(a, 500, s[i].cp > 0xFFFF, 24); ridotto(a, s[i].cp & 0xFFFF, 24, o);
@@ -107,10 +116,10 @@ static void simboli(const char *lista)          // 24 pixel, solo contorno; un n
         g[i][0] = off; g[i][1] = x1 - x0; g[i][2] = y1 - y0; g[i][3] = x0; g[i][4] = 24 - y0;
         for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) printf("%d,%s", o[y * 24 + x], ++off % 32 ? "" : "\n");
     }
-    printf("0};\nstatic const struct glyph f_sy_g[] = {\n");        // il codice qui e' il posto nell'elenco: nel testo i simboli sono i caratteri da U+E000 in poi
-    for (i = 0; i < n; i++) printf("{%d,%d,%d,%d,%d,%d,24},\n", g[i][0], 0xE000 + i, g[i][1], g[i][2], g[i][3], g[i][4]);
-    printf("};\nstatic const struct font f_sy = {f_sy_g, f_sy_px, %d, 24, 24};\n", n);
-    for (i = 0; i < n; i++) printf("#define SY_%s \"\\%o\\%o\\%o\"\n", s[i].n, 0xE0 | (0xE000 + i) >> 12, 0x80 | ((0xE000 + i) >> 6 & 63), 0x80 | ((0xE000 + i) & 63));
+    printf("0};\nstatic const struct glyph f_%s_g[] = {\n", nome);  // il codice qui e' il posto nell'elenco: nel testo i simboli sono i caratteri da U+E000 in poi
+    for (i = 0; i < n; i++) printf("{%d,%d,%d,%d,%d,%d,24},\n", g[i][0], base + i, g[i][1], g[i][2], g[i][3], g[i][4]);
+    printf("};\nstatic const struct font f_%s = {f_%s_g, f_%s_px, %d, 24, 24};\n", nome, nome, nome, n);
+    if (base == 0xE000) for (i = 0; i < n; i++) printf("#define SY_%s \"\\%o\\%o\\%o\"\n", s[i].n, 0xE0 | (0xE000 + i) >> 12, 0x80 | ((0xE000 + i) >> 6 & 63), 0x80 | ((0xE000 + i) & 63));
     fprintf(stderr, "%d simboli, %d byte\n", n, off);
 }
 static void icona(const char *nome)             // il simbolo di un'app: ICON x ICON, pieno
@@ -128,7 +137,7 @@ int main(int argc, char **argv)
     if (!d) d = "../../terzi/lavoro/font";
     snprintf(ROB, sizeof ROB, "%s/Roboto.ttf", d); snprintf(MSY, sizeof MSY, "%s/MaterialSymbolsRounded.ttf", d); snprintf(CPS, sizeof CPS, "%s/MaterialSymbolsRounded.codepoints", d);
     FT_Init_FreeType(&L);
-    if (argc > 2 && !strcmp(argv[1], "simboli")) { simboli(argv[2]); return 0; }
+    if (argc > 2 && !strcmp(argv[1], "simboli")) { simboli(argv[2], argc > 4 ? argv[3] : "sy", argc > 4 ? (int)strtol(argv[4], 0, 16) : 0xE000); return 0; }
     if (argc > 2 && !strcmp(argv[1], "icona")) { for (i = 2; i < argc; i++) icona(argv[i]); return 0; }
     if (argc > 1 && !strcmp(argv[1], "libri")) {        // > font_book.h
         printf("// generato da genfont.c (genfont libri): caratteri con le grazie per l'app Libri\n");

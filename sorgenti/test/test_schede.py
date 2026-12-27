@@ -9,14 +9,17 @@ import http.server, socketserver
 NSFB = os.environ.get("NSFB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../terzi/lavoro/browser/host/netsurf/nsfb")); RES = os.environ.get("RES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../terzi/lavoro/browser/res"))
 os.rename(RUN+"/ns/nsfb", RUN+"/ns/finto"); shutil.rmtree(RUN+"/ns/res", ignore_errors=True); os.symlink(RES, RUN+"/ns/res"); open(RUN+"/wifi.ok", "w").write("1"); os.symlink(NSFB, RUN+"/ns/nsfb")
 shutil.rmtree(DOC, ignore_errors=True); os.makedirs(DOC)
-COL = {"rosso": (200, 30, 30), "verde": (30, 160, 40), "blu": (40, 60, 200), "giallo": (220, 200, 40), "viola": (140, 40, 160)}; VISTE = []; ANCORA = threading.Event()
+COL = {"rosso": (200, 30, 30), "verde": (30, 160, 40), "blu": (40, 60, 200), "giallo": (220, 200, 40), "viola": (140, 40, 160)}; VISTE = []; ANCORA = threading.Event(); DOPO = threading.Event()
 LUNGO = "a"*900
+_a = sys.argv; sys.argv = ["tubo.py", "127.0.0.1", "3199", "127.0.0.1"]; sys.path.insert(0, QUI+"/../servizi"); sys.dont_write_bytecode = True; import tubo; sys.argv = _a        # le pagine vere che il PC prepara per YouTube
 class S(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(s, *a): pass
     def do_GET(s):
         VISTE.append(s.path); n = s.path.strip("/").split("?")[0]; tipo = "text/html"
+        if n.startswith("dopo") and not DOPO.is_set(): s.connection.shutdown(2); return        # il PC non risponde ancora
         if n == "file.zip": b = b"PK"+bytes(3000); tipo = "application/zip"
+        elif n == "tubo": b = tubo.page("<table><tr><td class=m><td><b>Un video</b><br><br><small>canale</small></table>", "gatti")
         elif n.startswith("cerca") or n == "":  # la pagina di YouTube sul PC
             b = b"<title>YouTube</title><body style='margin:0;background:#a0a0a0'><a href='/cerca?q=gatti' style='display:block;height:120px;background:#606060'>gatti</a>" + (b"<p>risultati" if n else b"")
         else:
@@ -32,6 +35,7 @@ class T(socketserver.ThreadingMixIn, http.server.HTTPServer):
 srv = T(("127.0.0.1", 0), S); U = "127.0.0.1:%d" % srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
 try: yt = T(("127.0.0.1", 3129), S); threading.Thread(target=yt.serve_forever, daemon=True).start()
 except OSError: yt = None; print("(porta 3129 occupata: niente YouTube)")
+def colori(d, x, y, w, h): r = region(d, x, y, w, h); return {v & 0xffffff for v in struct.unpack("<%dI" % (len(r)//4), r)}
 def pix(x, y): return struct.unpack_from("<I", fb(), (y*W+x)*4)[0] & 0xffffff
 def vic(v, c, t=8): return all(abs((v >> s & 255)-k) < t for s, k in zip((16, 8, 0), c))
 def pagina(n, y=640): return lambda: vic(pix(900, y), COL[n])
@@ -89,7 +93,12 @@ try:
     tap(*BACK); time.sleep(.4); check("Indietro torna a Cerca", schermo() == "FIND", schermo()); tap(*HOME); tap(*WEB); check("e la scheda di prima c'e' ancora", wait(pagina("rosso"), 5), hex(pix(900, 640))); time.sleep(.3)
     check("ancora viva", alive())
     # ---- il PC non risponde (in questa rete finta non c'e'): la pagina d'errore dice che cosa fare, e presto
-    tap(*HOME); tap(*WEB); time.sleep(.8); t0 = time.time(); vai("192.168.7.1:3129"); check("il PC non risponde: lo dice in pochi secondi", wait(lambda: pix(20, 600) == ruolo("SURFACE") and pix(840, 125) == ruolo("CARD"), 20) and time.time()-t0 < 14, (round(time.time()-t0, 1), hex(pix(20, 600)), hex(pix(840, 125)))); time.sleep(.4); shot("s29-pc"); vai(U+"/rosso")
+    tap(*HOME); tap(*WEB); time.sleep(.8); t0 = time.time(); vai("192.168.7.1:3129"); check("il PC non risponde: lo dice in pochi secondi", wait(lambda: pix(20, 600) == ruolo("SURFACE") and pix(840, 125) == ruolo("CARD"), 20) and time.time()-t0 < 14, (round(time.time()-t0, 1), hex(pix(20, 600)), hex(pix(840, 125)))); time.sleep(.4); shot("s29-pc")
+    tap(512, 15); time.sleep(.3); tap(*bi("B_CCDARK")); time.sleep(.3); tap(30, 640); time.sleep(.3); tap(*bi("B_WREL")); check("tema scuro: anche la pagina d'errore", wait(lambda: pix(20, 600) == ruolo("SURFACE", 1) and pix(840, 125) == ruolo("CARD", 1), 20), (hex(pix(20, 600)), hex(pix(840, 125)))); time.sleep(.4); shot("s30-pc-scuro")
+    def tubo_c(sc): f = colori(fb(), 0, 40, W, 660); return pix(20, 600) == ruolo("SURFACE", sc) and pix(980, 200) == ruolo("CARD", sc) and all(ruolo(r, sc) in f for r in ("PRIMARY", "BOX_HIGHEST", "ACCENT", "ON_SURFACE_VAR"))
+    vai(U+"/tubo"); check("e le pagine del PC per YouTube", wait(lambda: tubo_c(1), 8), hex(pix(980, 200))); time.sleep(.4); shot("s31-tubo-scuro"); vai(U+"/rosso"); check("i siti restano coi loro colori", wait(pagina("rosso"), 6), hex(pix(900, 640))); time.sleep(.3)
+    tap(512, 15); time.sleep(.3); tap(*bi("B_CCDARK")); time.sleep(.2); tap(*bi("B_CCDARK")); time.sleep(.3); tap(30, 640); time.sleep(.3); vai(U+"/tubo"); check("di nuovo chiaro", wait(lambda: tubo_c(0), 8), hex(pix(980, 200))); time.sleep(.3); shot("s32-tubo-chiaro"); vai(U+"/rosso")
+    vai(U+"/dopo-viola"); check("un sito che non risponde", wait(lambda: pix(840, 125) == ruolo("CARD"), 15), hex(pix(840, 125))); time.sleep(.5); DOPO.set(); tap(*bi("B_WREL")); check("adesso risponde: la freccia per ricaricare lo riprova", wait(pagina("viola"), 8), hex(pix(900, 640))); time.sleep(.4); tap(*BACK); check("e Indietro torna alla pagina di prima", wait(pagina("rosso"), 6), hex(pix(900, 640)))
     # ---- il browser cade con le schede aperte
     tap(*HOME); tap(*WEB); wait(pagina("rosso"), 5); time.sleep(.3); tieni(*voce(0)); tap(*(menu("Nuova scheda") or (1, 1))); time.sleep(.6); tap(*SCHEDE); time.sleep(.3); [os.kill(x, 9) for x in ns()]; time.sleep(1); shot("s28-caduto"); check("caduto: l'interfaccia resta", alive())
 finally:

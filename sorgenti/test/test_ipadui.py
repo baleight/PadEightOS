@@ -198,9 +198,9 @@ def bi(n, attesa=3):                            # il centro del pulsante col num
     if not L or not L[-1]: check(f"c'e' il pulsante numero {n}", False, [b[0] for b in pulsanti()]); return (1, 1)
     b = L[-1][0]; return (b[2]+b[4]//2, b[3]+b[5]//2)
 def riga_n(i): return bi(B_ROW+i)               # la riga i di un elenco
-CASE = "web posta tube video foto musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term".split()
-def cella(i, n=24, v=0):                         # il centro della casella i della Home con n app; v: in verticale (come home_layout)
-    co, h = (6, 1024) if v else (8, 768); ro = max(3, -(-n//co)); p = min(200, (h-128)//ro); return 71+i % co*126, 112+(h-128-ro*p)//2+i//co*p+p//2-14
+CASE = "web posta tube video foto musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
+def cella(i, n=25, v=0):                         # il centro della casella i della Home con n app; v: in verticale (come home_layout)
+    co, h = (6, 1024) if v else (8, 768); ro = max(3, -(-n//co)); h -= 184 if ro > 3 else 128; p = min(200, h//ro); return 71+i % co*126, 112+(h-ro*p)//2+i//co*p+p//2-14
 CA = {n: cella(i) for i, n in enumerate(CASE)}  # le caselle della Home, con tutte le app
 API = int(re.search(r"^#define APP_API (\d+)", open(os.path.dirname(os.path.abspath(__file__))+"/../desktop/app.h", encoding="utf-8").read(), re.M).group(1))
 _tema = open(os.path.dirname(os.path.abspath(__file__))+"/../desktop/tema_dati.h", encoding="utf-8").read(); RUOLI = re.search(r"enum \{ (.*?), C_N \}", _tema).group(1).replace("C_", "").split(", ")
@@ -334,7 +334,7 @@ try:
     for k in range(12): tap(352, 740, .04, .1)
     check("molti annulla: nessun crash", alive())
     # rete
-    tap(*HOME); tap(*NET); shot("33-rete"); tap(*bi("B_PING")); time.sleep(1.6); shot("34-ping"); a = fb()
+    tap(*HOME); tap(*NET); shot("33-rete"); tap(*bi("B_PCIN")); check("accesso dal PC: si spegne", wait(lambda: conf(27) == 2), rd(RUN+"/ui.conf")); shot("33b-accesso-spento"); time.sleep(.6); tap(*bi("B_PCIN")); check("e si riaccende", wait(lambda: conf(27) == 1), rd(RUN+"/ui.conf")); tap(*bi("B_PING")); time.sleep(1.6); shot("34-ping"); a = fb()
     tap(*bi("B_WEB")); u = "http://127.0.0.1:8080/"
     def get(x):
         try: return urllib.request.urlopen(u+x, timeout=2).read()

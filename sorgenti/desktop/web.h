@@ -53,18 +53,38 @@ static void hi_add(void)                        // la pagina appena caricata va 
     memmove(hi + 1, hi, i * sizeof hi[0]); strcpy(hi[0].u, w_url); strlcpy(hi[0].t, w_title, sizeof hi[0].t);
     for (i = strlen(hi[0].t); i > 0 && (w_title[i] & 0xC0) == 0x80; i--) hi[0].t[i-1] = 0;       // senza mezze lettere in fondo
 }
-static const unsigned *w_hc;                    // con quali colori e' stata scritta la pagina iniziale
+static const unsigned *w_hc;                    // con quali colori sono scritte la pagina iniziale e quelle qui sotto
+static const char *hx(unsigned c)               // un colore, per i fogli di stile: valgono gli ultimi sedici
+{
+    static char b[16][8]; static int i; char *q = b[i = (i + 1) & 15]; int j;
+    for (j = 0; j < 6; j++) q[j] = "0123456789abcdef"[c >> (20 - 4 * j) & 15];
+    return q;
+}
+// I colori del tema nelle pagine d'errore del browser (internal.css, con altre righe in fondo) e in quelle che il PC prepara per YouTube, che hanno la
+// classe ipad8 (user.css, che per gli altri siti non cambia niente). NetSurf li cerca prima qui che in NSDIR/res, se ci sono gia' quando parte.
+#define WCSS RUNDIR "/.netsurf"
+static void w_css(void)
+{
+    const char *fo = hx(C(SURFACE)), *te = hx(C(ON_SURFACE)), *ca = hx(C(CARD)), *bo = hx(C(BOX_HIGHEST)), *pr = hx(C(PRIMARY)), *sp = hx(C(ON_PRIMARY)), *ac = hx(C(ACCENT)), *va = hx(C(ON_SURFACE_VAR)), *sb = hx(C(SECONDARY_BOX)), *ss = hx(C(ON_SECONDARY_BOX));
+    int n = rdfile(NSDIR "/res/internal.css", io, 40000);
+    my_syscall2(__NR_mkdir, WCSS, 0755);
+    if (n > 0) put_file(WCSS "/internal.css", io, n + snprintf(io + n, 2000, "\nhtml,.ns-even-bg{background-color:#%s}body,.ns-even-fg,.ns-odd-fg,.ns-odd-fg-bad{color:#%s}h1,form,h1.ns-odd-bg,h1.ns-even-bg{background-color:#%s}.ns-odd-bg{background-color:#%s}"
+        ".ns-even-fg-faded,.ns-odd-fg-faded{color:#%s}.ns-border{border-color:#%s}a{color:#%s}#buttons input,input.default-action,#buttons input#back{background-color:#%s;color:#%s}#buttons input.default-action,#buttons input#retry{background-color:#%s;color:#%s}\n",
+        fo, te, ca, bo, va, hx(C(OUTLINE_VAR)), ac, sb, ss, pr, sp));
+    n = snprintf(io, 2000, ".ipad8{background-color:#%s!important;color:#%s!important}.ipad8 h1{color:#%s!important}.ipad8 a{color:#%s!important}.ipad8 table{background-color:#%s!important}.ipad8 small{color:#%s!important}"
+        ".ipad8 input{background-color:#%s!important;color:#%s!important;border-color:#%s!important}.ipad8 input.v{background-color:#%s!important;color:#%s!important;border-color:#%s!important}\n", fo, te, ac, te, ca, va, bo, te, bo, pr, sp, pr);
+    put_file(WCSS "/user.css", io, n);
+}
 static void w_homepage(void)
 {
-    static char h[70000], q[7][7]; const char *p = io; int n, k, j; const unsigned c[7] = {C(SURFACE), C(ON_SURFACE), C(BOX_HIGHEST), C(PRIMARY), C(ON_PRIMARY), C(ACCENT), C(CARD)};
-    for (k = 0; k < 7; k++) for (j = 0; j < 6; j++) q[k][j] = "0123456789abcdef"[c[k] >> (20 - 4 * j) & 15];
-    k = 0; rdfile(FAVS, io, sizeof io);
+    static char h[70000]; const char *p = io, *te = hx(C(ON_SURFACE)), *bo = hx(C(BOX_HIGHEST)), *pr = hx(C(PRIMARY)); int n, k = 0;
+    if (w_hc != as_c) { w_css(); w_hc = as_c; }
+    rdfile(FAVS, io, sizeof io);
     n = snprintf(h, sizeof h, "<!doctype html><html lang=it><meta charset=utf-8><title>Pagina iniziale</title><style>"
         "body{font-family:sans-serif;margin:50px 10%%;background:#%s;color:#%s}h1{font-size:34px;margin:0 0 24px}h2{font-size:22px;margin:40px 0 12px}"
         "input{font-size:22px;padding:10px;background:#%s;color:#%s;border:2px solid #%s}input.v{background:#%s;color:#%s;border-color:#%s}a{color:#%s;text-decoration:none}p.f{background:#%s;margin:0 0 10px;padding:14px 18px;font-size:20px}</style>"
         "<h1>Internet</h1><form action=\"https://html.duckduckgo.com/html/\" method=get><input type=text name=q size=36> <input class=v type=submit value=\"Cerca\"></form><h2>Preferiti</h2>\n",
-        q[0], q[1], q[2], q[1], q[2], q[3], q[4], q[3], q[5], q[6]);
-    w_hc = as_c;
+        hx(C(SURFACE)), te, bo, te, bo, pr, hx(C(ON_PRIMARY)), pr, hx(C(ACCENT)), hx(C(CARD)));
     while (*p && n < 40000 - 6000) {
         const char *e = strchr(p, '\n'), *t; int l = e ? e - p : (int)strlen(p), u;
         for (u = 0; u < l && p[u] != '\t'; u++);
@@ -192,7 +212,7 @@ static void w_tick(void)
         n -= s - b; memmove(b, s, n);
         if (n == (int)sizeof b - 1) n = 0;
     }
-    if (w_hc && w_hc != as_c && scr == S_WEB && !w_load && !strncmp(w_url, "file:", 5)) { w_homepage(); w_cmd("R\n"); }       // e' cambiato il tema
+    if (w_hc && scr == S_WEB && !w_load && (as_pick(), w_hc != as_c)) { w_homepage(); if (!strncmp(w_url, "file:", 5) || !strncmp(w_url, TUBE, sizeof TUBE - 1)) w_cmd("R\n"); }       // e' cambiato il tema (as_pick: di ritorno da un film quella scelta e' ancora la tavolozza scura)
     if (w_zt && t_ms - w_zt > 4000) { w_zk = 256; w_zt = 0; w_page(); }
     if (!w_touch && w_v) {                      // inerzia
         int dt = imin(t_ms - w_vt, 100);

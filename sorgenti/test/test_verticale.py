@@ -18,7 +18,7 @@ def vshot(name):
 nv = lambda x: 134+(x-292)*626//724             # barra in basso
 def vnav(x, *a): vtap(nv(x), 990, *a)
 VHOME, VBACK = (36, 990), (98, 990)
-VT = {n: cella(i, len(CASE), 1) for i, n in enumerate(CASE)}
+VT = {n: cella(i, v=1) for i, n in enumerate(CASE)}
 def vk_(c): x, y = IT[c]; r = (y-422)//58; return ((x-7)*50//67+7, 678+r*58+26)
 def vscrivi(s):
     for c in s: vtap(*vk_(c), .03, .05)

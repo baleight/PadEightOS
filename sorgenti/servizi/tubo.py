@@ -161,12 +161,13 @@ class Player:
         with s.cv: s.cv.notify_all()
         s.p.kill(); s.p.wait()
 
-CSS = """body{font-family:sans-serif;margin:24px 40px;background:#f5f8fa;color:#191e20}h1{font-size:30px;margin:0 0 18px;color:#006276}input{font-size:21px;padding:10px}
-a{color:#191e20;text-decoration:none}table{width:100%;background:#fffdfd;margin:0 0 12px}td{padding:10px;vertical-align:top}td.m{width:246px}b{font-size:20px}small{font-size:16px;color:#454f53}"""        # i colori del tema chiaro (desktop/tinte.py)
+CSS = """body{font-family:sans-serif;margin:24px 40px;background:#f5f8fa;color:#191e20}h1{font-size:30px;margin:0 0 18px;color:#006276}
+input{font-size:21px;padding:10px;background:#d8e3e7;color:#191e20;border:2px solid #d8e3e7}input.v{background:#1fa5c3;color:#061e25;border-color:#1fa5c3}
+a{color:#191e20;text-decoration:none}table{width:100%;background:#fffdfd;margin:0 0 12px}td{padding:10px;vertical-align:top}td.m{width:246px}b{font-size:20px}small{font-size:16px;color:#454f53}"""        # il tema chiaro (desktop/tinte.py). Gli altri li mette l'iPad, a chi ha la classe ipad8 (w_css, in desktop/web.h)
 def dur(s): s = int(s or 0); return f"{s//3600}:{s//60%60:02}:{s%60:02}" if s >= 3600 else f"{s//60}:{s%60:02}"
 def page(body, q="", title="YouTube"):
-    return f"""<!doctype html><html lang=it><meta charset=utf-8><title>{html.escape(title)}</title><style>{CSS}</style><h1>YouTube</h1>
-<form action="/cerca" method=get><input type=text name=q size=38 value="{html.escape(q, True)}"> <input type=submit value="Cerca"></form><br>{body}""".encode()
+    return f"""<!doctype html><html lang=it><meta charset=utf-8><title>{html.escape(title)}</title><style>{CSS}</style><body class=ipad8><h1>YouTube</h1>
+<form action="/cerca" method=get><input type=text name=q size=38 value="{html.escape(q, True)}"> <input class=v type=submit value="Cerca"></form><br>{body}""".encode()
 def results(q):
     k = "?"+q; c = cache.get(k)
     if not c or c[0] < time.time(): c = cache[k] = (time.time()+900, ytdlp("ytsearch15:"+q, extract_flat=True))

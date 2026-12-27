@@ -18,6 +18,7 @@ B_ADEL	numero 146
 B_AGENDA	numero 141
 B_ANEW	numero 145
 B_ANEXT	numero 143
+B_APP	numero 2000
 B_APREV	numero 142
 B_ATODAY	numero 144
 B_BFM	numero 138
@@ -122,9 +123,41 @@ B_WKFIELD	numero 185
 B_WKSEARCH	numero 186
 C	macro (ruolo) as_c[C_##ruolo]
 CM	macro (i) (1<<CM_##i)
+C_ACCENT	numero 2
+C_BOX	numero 27
+C_BOX_HIGH	numero 28
+C_BOX_HIGHEST	numero 29
 C_BOX_LOWEST	numero 25
+C_CARD	numero 37
+C_ERROR	numero 13
+C_ERROR_BAR	numero 43
+C_ERROR_BOX	numero 15
+C_GOOD	numero 17
+C_GOOD_BAR	numero 41
+C_GOOD_BOX	numero 18
 C_N	numero 44
+C_ON_ERROR	numero 14
+C_ON_ERROR_BOX	numero 16
+C_ON_GOOD_BOX	numero 19
+C_ON_PRIMARY	numero 1
+C_ON_PRIMARY_BOX	numero 4
+C_ON_SECONDARY_BOX	numero 8
 C_ON_SURFACE	numero 30
+C_ON_SURFACE_VAR	numero 31
+C_ON_TERTIARY	numero 10
+C_ON_TERTIARY_BOX	numero 12
+C_ON_WARN_BOX	numero 22
+C_OUTLINE	numero 32
+C_OUTLINE_VAR	numero 33
+C_PRIMARY	numero 0
+C_PRIMARY_BOX	numero 3
+C_SECONDARY_BOX	numero 7
+C_SURFACE	numero 23
+C_TERTIARY	numero 9
+C_TERTIARY_BOX	numero 11
+C_WARN	numero 20
+C_WARN_BAR	numero 42
+C_WARN_BOX	numero 21
 DL_DIR	macro  RUNDIR "/scarico"
 DOCDIR	macro  "/documenti"
 F	nome extern struct fent{char name[100];char dir,reg;unsigned long size;}F[500];
@@ -168,6 +201,7 @@ ST_CHON	numero 15
 ST_DIS	numero 17
 ST_KEY	numero 3
 ST_NORM	numero 0
+ST_OFF	numero 9
 ST_OUT	numero 10
 ST_RED	numero 2
 ST_ROW	numero 7
@@ -175,12 +209,15 @@ ST_SW	numero 8
 ST_TXT	numero 11
 SY_account_circle	macro  "\356\202\252"
 SY_add	macro  "\356\200\217"
+SY_apps	macro  "\356\200\260"
 SY_arrow_downward	macro  "\356\201\233"
 SY_arrow_upward	macro  "\356\201\234"
 SY_attach_file	macro  "\356\202\246"
 SY_backspace	macro  "\356\201\216"
+SY_bolt	macro  "\356\200\251"
 SY_bookmark	macro  "\356\201\264"
 SY_broken_image	macro  "\356\202\214"
+SY_cable	macro  "\356\201\244"
 SY_cake	macro  "\356\202\230"
 SY_call	macro  "\356\202\236"
 SY_cancel	macro  "\356\201\266"
@@ -193,6 +230,7 @@ SY_contacts	macro  "\356\202\234"
 SY_contrast	macro  "\356\201\251"
 SY_delete	macro  "\356\200\223"
 SY_delete_sweep	macro  "\356\202\207"
+SY_desktop_windows	macro  "\356\201\211"
 SY_developer_board	macro  "\356\200\254"
 SY_dictionary	macro  "\356\201\256"
 SY_download	macro  "\356\200\276"
@@ -208,17 +246,23 @@ SY_forward	macro  "\356\202\251"
 SY_fullscreen	macro  "\356\202\204"
 SY_fullscreen_exit	macro  "\356\202\205"
 SY_hard_drive	macro  "\356\200\273"
+SY_home	macro  "\356\200\206"
 SY_inbox	macro  "\356\202\255"
 SY_info	macro  "\356\200\225"
 SY_keyboard	macro  "\356\201\245"
+SY_lan	macro  "\356\201\215"
 SY_language	macro  "\356\201\212"
 SY_library_books	macro  "\356\202\242"
+SY_light_mode	macro  "\356\200\232"
 SY_location_on	macro  "\356\202\227"
 SY_mail	macro  "\356\202\237"
 SY_mark_email_unread	macro  "\356\202\253"
 SY_memory	macro  "\356\200\256"
+SY_mic	macro  "\356\201\204"
+SY_monitoring	macro  "\356\201\227"
 SY_more_horiz	macro  "\356\200\227"
 SY_movie	macro  "\356\200\270"
+SY_music_note	macro  "\356\200\202"
 SY_note_add	macro  "\356\201\242"
 SY_open_in_new	macro  "\356\200\277"
 SY_pause_f	macro  "\356\201\201"
@@ -231,18 +275,24 @@ SY_refresh	macro  "\356\200\222"
 SY_replay	macro  "\356\202\206"
 SY_reply	macro  "\356\202\247"
 SY_reply_all	macro  "\356\202\250"
+SY_robot_2	macro  "\356\201\232"
+SY_schedule	macro  "\356\200\255"
 SY_search	macro  "\356\200\221"
 SY_search_off	macro  "\356\201\255"
 SY_send	macro  "\356\202\212"
+SY_settings	macro  "\356\200\230"
 SY_slideshow	macro  "\356\202\210"
 SY_star	macro  "\356\201\246"
 SY_sticky_note_2	macro  "\356\202\241"
+SY_storage	macro  "\356\201\207"
 SY_swap_horiz	macro  "\356\202\202"
 SY_swap_vert	macro  "\356\201\210"
 SY_sync	macro  "\356\201\243"
+SY_terminal	macro  "\356\201\213"
 SY_text_decrease	macro  "\356\202\244"
 SY_text_fields	macro  "\356\201\250"
 SY_text_increase	macro  "\356\202\243"
+SY_timer	macro  "\356\200\252"
 SY_toc	macro  "\356\201\252"
 SY_today	macro  "\356\202\233"
 SY_translate	macro  "\356\202\201"
@@ -256,6 +306,7 @@ SY_warning	macro  "\356\201\235"
 SY_wifi_off	macro  "\356\201\261"
 SY_work	macro  "\356\202\240"
 S_AGENDA	numero 18
+S_APP	numero 100
 S_BOOKS	numero 16
 S_CALC	numero 10
 S_COMP	numero 31
@@ -312,6 +363,8 @@ as_roles	nome extern const unsigned as_roles[24+1][2][C_N];
 as_to	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
 ask	nome extern void ask(int act,const char*title,const char*l1,const char*yes,int danger);
 ask_more	nome extern void ask_more(const char*title,const char*l1,void(*more)(void),int tall);
+asleep	nome extern int auto_i,asleep;
+auto_i	nome extern int auto_i,asleep;
 bar	nome extern void bar(const struct scroll*s);
 base	nome extern const char*base(const char*p);
 bb	nome extern unsigned*fb,bb[(1024*768)];
@@ -444,6 +497,7 @@ inval	nome extern void inval(int x,int y,int w,int h);
 inval_all	nome extern void inval_all(void);
 inval_btn	nome extern void inval_btn(int id);
 io	nome extern char io[60000*3+1];
+ip	nome extern char ip[20];
 is_ext	nome extern int is_ext(const char*n,const char*e);
 is_img	nome extern int is_img(const char*n);
 item	nome extern void item(int id,int x,int y,int w,int h,const char*s,int tone,const char*t,const char*sub,const char*val,int on);
@@ -467,6 +521,7 @@ key	nome extern unsigned long key(const char*t,const char*k);
 layout	nome extern void layout(void);
 lb_part	nome extern int lb_part(char*o,const char*s,int max);
 lb_used	nome extern long lb_used(void);
+lever	nome extern void lever(int x,int y,int on,int off);
 line	nome extern void line(int x,int y,int w);
 lk_drag	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
 lk_min	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
@@ -596,6 +651,7 @@ type_bar	nome extern void type_bar(const char*ic,const char*s,const char*hint);
 u8put	nome extern int u8put(char*o,int c);
 uptime_s	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
 url_q	nome extern void url_q(char*o,int n,const char*pre,const char*t);
+usb_up	nome extern int usb_up;
 utf8	nome extern int utf8(const char**s);
 v_left	nome extern int v_left;
 veil	nome extern void veil(int id,int x,int y,int w,int h,int r);

@@ -20,7 +20,9 @@ def sh(cmd, attesa=20):                         # esegue un comando via telnet e
             if not d: break
             b += d; fine = time.time()+attesa if len(d) > 1000 else fine
         except socket.timeout: pass
+        except ConnectionError: break
     s.close(); b = bytes(b)
+    if b"ACCESSO SPENTO" in b: sys.exit("Sull'iPad l'accesso dal PC e' spento: accendilo in Rete, poi riprova.")
     if b"INIZIO\r\n" not in b or b"FINE\r\n" not in b: sys.exit("L'iPad non ha risposto in tempo: riprova.")
     b = b[b.index(b"INIZIO\r\n")+8:]; b = b[:b.rindex(b"FINE\r\n")]
     return b.replace(b"\r\n", b"\n")

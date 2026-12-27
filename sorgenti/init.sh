@@ -49,7 +49,7 @@ echo
 
 # Rete via USB gadget (g_ether, driver dwc2): quando il PHY OTG e il
 # controller si registrano compare usb0. Configuriamo 192.168.7.2/24 e
-# avviamo telnetd sulla porta 23 (login diretto a /bin/sh).
+# avviamo telnetd sulla porta 23 (login diretto a /bin/sh; vedi bin/entra).
 # Lato host: ip addr add 192.168.7.1/24 dev usb0; telnet 192.168.7.2
 (
     i=0
@@ -69,13 +69,8 @@ echo
         busybox touch /tmp/udhcpd.leases; busybox udhcpd -f /tmp/udhcpd.conf </dev/null >/dev/null 2>&1 &
         echo "[initramfs] usb0: $(ifconfig usb0 | busybox tr '\n' ' ')" >/dev/tty0
         echo "[initramfs] ptmx=$(ls -l /dev/ptmx 2>&1) pts=$(mount | busybox grep devpts)" >/dev/tty0
-        echo "[initramfs] tcpsvd+telnetd -i -l /bin/sh su usb0 (porta 23), host 192.168.7.1/24" >/dev/tty0
-        # telnetd standalone potrebbe non essere compilato: tcpsvd apre la
-        # porta 23 e passa il socket a `telnetd -i` (modalita' inetd), che
-        # alloca il pty e lancia /bin/sh.
-        # Solo dal cavo USB: e' una shell di root senza password. Ascoltare su 192.168.7.2 non basta (Linux risponde a
-        # quell'indirizzo anche a pacchetti arrivati dal Wi-Fi), quindi si controlla anche chi chiama.
-        /bin/busybox tcpsvd -v 192.168.7.2 23 /bin/busybox sh -c 'case $TCPREMOTEADDR in 192.168.7.*) exec /bin/busybox telnetd -i -l /bin/sh ;; esac'
+        echo "[initramfs] porta 23 su usb0, host 192.168.7.1/24" >/dev/tty0
+        /bin/busybox tcpsvd -v 192.168.7.2 23 /bin/entra
         echo "[initramfs] tcpsvd/telnetd terminato (rc=$?)" >/dev/tty0
     else
         echo "[initramfs] usb0 ASSENTE dopo 60s (USB gadget non registrato)" >/dev/tty0

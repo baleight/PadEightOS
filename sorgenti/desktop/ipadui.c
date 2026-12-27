@@ -280,6 +280,7 @@ static void inval_all(void) { ndr = 0; inval(0, 0, W, H); }
 enum { S_HOME, S_TERM, S_MON, S_SYS, S_FILE, S_DRAW, S_NOTE, S_NET, S_WEB, S_VID, S_CALC, S_WIFI, S_CLOCK, S_PHOTO, S_CAL, S_MUSIC, S_BOOKS, S_READ, S_AGENDA, S_VIDEOS, S_GAMES, S_GAME, S_METEO, S_MAPS, S_NEWS, S_WIKI, S_LIB, S_CHECK, S_POD, S_FIND, S_MAIL, S_COMP, S_MACC, S_CONT, S_TABS, S_FILM, S_STORE, S_LOOK, S_APP = 100 };
 static int scr = S_HOME;
 static int show_cur, fast_chg;                  // impostazioni (RUNDIR/ui.conf)
+static int pc_off;                              // "Accesso dal PC" spento in Rete: dal cavo non si entra (bin/entra)
 static long t_ms;                               // istante del giro corrente
 static int flip, locked;                        // lo schermo e' capovolto; c'e' la schermata di blocco (lock.h)
 
@@ -288,7 +289,7 @@ enum { B_NONE, B_HOME, B_BACK, B_TERM, B_MON, B_SYS, B_KBD, B_FONT, B_CLEAR, B_B
        B_FILE, B_DRAW, B_NOTE, B_NET, B_NKBD, B_NNEW, B_NOPEN, B_NDEL, B_UNDO, B_DNEW, B_DOPEN, B_DSAVE, B_ERASE,
        B_FDOC, B_FOPEN, B_FCOPY, B_FDEL, B_WEB, B_PING, B_NAVI, B_WFWD, B_WREL, B_WADDR, B_WHOME, B_WFAV, B_WCLR, B_WGO,
        B_TUBE, B_CALC, B_VPAUSE, B_VM10, B_VP10, B_VSND, B_VSIZE,
-       B_WIFI, B_WFSCAN, B_WFOFF, B_WFGO, B_WFDEL, B_CKEY = 60,
+       B_WIFI, B_WFSCAN, B_WFOFF, B_WFGO, B_WFDEL, B_PCIN, B_CKEY = 60,
        B_POWER = 80, B_PSLEEP, B_PBOOT, B_POFF, B_AUTOS, B_VOLT, B_COL = 90, B_SIZE = 100,
        B_CLOCK = 104, B_PHOTO, B_AUTOBL, B_ROT, B_LOCK, B_RING, B_CTAB, B_CACT = B_CTAB + 4, B_PHP = B_CACT + 8, B_PHN, B_PHDEL, B_FAST, B_FARC,
        B_MUSIC = 130, B_MPREV, B_MPLAY, B_MNEXT, B_MSHUF, B_LIBRI, B_BPREV, B_BNEXT, B_BFM, B_BFP, B_BTHEME, B_AGENDA, B_APREV, B_ANEXT, B_ATODAY, B_ANEW, B_ADEL,
@@ -413,7 +414,7 @@ static void sample(void)
         unsigned long rx = num(skip(p + 5, 0)), tx = num(skip(p + 5, 8));
         net_rx = first ? 0 : rx - o_rx; net_tx = first ? 0 : tx - o_tx; o_rx = rx; o_tx = tx;
     } else net_rx = net_tx = 0;
-    rdfile("/sys/class/net/usb0/carrier", b, sizeof b); usb_up = b[0] == '1';
+    rdfile(SYSDIR "/net/usb0/carrier", b, sizeof b); usb_up = b[0] == '1';
     if (first || uptime_s % 15 == 0) bat_read();
     {   struct { char n[16]; unsigned short fam, port; unsigned char a[4]; char pad[24]; } rq;
         int s = my_syscall3(__NR_socket, 2, 2, 0);
@@ -594,7 +595,7 @@ static void lay_scr(void)
     if (scr != S_HOME) { int p = PORT; add(B_HOME, 8, NAVY + 6, p ? 56 : 130, 44, ST_TXT, p ? SY_home : SY_home " Home"); add(B_BACK, p ? 70 : 146, NAVY + 6, p ? 56 : 140, 44, ST_TXT, p ? SY_arrow_back : SY_arrow_back " Indietro"); }
     if (scr == S_HOME) {
         home_list();
-        int co = PORT ? 6 : 8, ro = imax(3, (home_n + co - 1) / co), p = imin(200, (H - 128) / ro), y0 = 112 + (H - 128 - ro * p) / 2;
+        int co = PORT ? 6 : 8, ro = imax(3, (home_n + co - 1) / co), h = H - 128 - (ro > 3 ? 56 : 0), p = imin(200, h / ro), y0 = 112 + (h - ro * p) / 2;      // con piu' di 3 righe si lascia libero dove nelle app c'e' "Home": un tocco in piu' non deve aprire un'app
         for (i = 0; i < home_n; i++) add(home_t[i].id, 8 + i % co * 126, y0 + i / co * p, 126, p, ST_TILE, home_t[i].l);
         add(B_POWER, W - 72, 48, 48, 48, ST_ICO, SY_power_settings_new);
         add(B_FIND, W - 72 - (PORT ? 220 : 300), 48, PORT ? 208 : 288, 48, ST_FIND, SY_search "  Cerca");
@@ -658,15 +659,11 @@ static int cal_ok(const int *c)                 // entro il 12% dai valori di fa
 { return iabs(c[0]) < 1800 && iabs(c[1] - 14744) < 1800 && iabs(c[2]) < 2400 && iabs(c[3] - 19660) < 2400; }
 static void load_ints(const char *p, int *v, int n)
 { char b[256]; const char *s = b; int i; rdfile(p, b, sizeof b); for (i = 0; i < n && *s; i++) { v[i] = atoi(s); s = skip(s, 1); } }
+static int put_file(const char *p, const void *d, int n);
 static void save_ints(const char *p, const int *v, int n)
-{
-    int i, fd = open(p, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); char b[16];
-    if (fd < 0) return;
-    for (i = 0; i < n; i++) write(fd, b, snprintf(b, sizeof b, "%d ", v[i]));
-    close(fd);
-}
+{ char b[400]; int i, k = 0; for (i = 0; i < n && k < (int)sizeof b - 16; i++) k += snprintf(b + k, 16, "%d ", v[i]); put_file(p, b, k); }
 static void save_conf(void) // gli ultimi: 0 = mai scelto, vale il valore di fabbrica
-{ int v[27] = {0, show_cur, tsz, kbd_on, bl_now, auto_i + 1, vol + 1, !abl_on, !rot_on, !lock_on, abl_ofs + 10, al_code(), fast_chg ? 2 : 1, m_shuf + 1, bk_size + 1, bk_theme + 1, orient + 1, sw_mute + 1, r_last + 1, sw_inv + 1, warm_md + 1, as_mode + 1, as_hue + 1, as_mono + 1, as_from + 1, as_to + 1, bk_inv + 1}; save_ints(RUNDIR "/ui.conf", v, 27); }
+{ int v[28] = {0, show_cur, tsz, kbd_on, bl_now, auto_i + 1, vol + 1, !abl_on, !rot_on, !lock_on, abl_ofs + 10, al_code(), fast_chg ? 2 : 1, m_shuf + 1, bk_size + 1, bk_theme + 1, orient + 1, sw_mute + 1, r_last + 1, sw_inv + 1, warm_md + 1, as_mode + 1, as_hue + 1, as_mono + 1, as_from + 1, as_to + 1, bk_inv + 1, pc_off + 1}; save_ints(RUNDIR "/ui.conf", v, 28); }
 
 // ------------------------------------------------------------ calibrazione: 4 bersagli
 static int cal_n, cal_v[4][2]; static long cal_t;
@@ -1064,7 +1061,7 @@ static int splash(void)
 int main(int argc, char **argv)
 {
     int np_; char st; long last_s, t_in = 0, last_v = 0; int fd, i, oc[4]; long p;
-    int conf[27] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 10};
+    int conf[28] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 10};
     if (argc > 1 && !strcmp(argv[1], "logo")) return splash();
     ap_fill(&no_app);
 #ifdef UI_TEST
@@ -1079,9 +1076,9 @@ int main(int argc, char **argv)
     if ((unsigned long)p >= (unsigned long)-4095) { printf("mmap fb fallita\n"); return 1; }
     fb = (unsigned *)p;
     my_syscall3(__NR_ioctl, fd, FBIOBLANK, 0);
-    load_ints(RUNDIR "/ui.conf", conf, 27);
+    load_ints(RUNDIR "/ui.conf", conf, 28);
     if (conf[21] >= 1 && conf[21] <= 3) as_mode = conf[21] - 1; if (conf[22] >= 1 && conf[22] <= AS_HUES + 1) as_hue = conf[22] - 1; as_mono = conf[23] == 2; if (conf[24] >= 1 && conf[24] <= 24) as_from = conf[24] - 1; if (conf[25] >= 1 && conf[25] <= 24) as_to = conf[25] - 1;
-    as_pick(); if (conf[20] >= 1 && conf[20] <= 3) warm_md = conf[20] - 1; warm_tick(); sw_inv = conf[19] == 2; if (conf[18] >= 1) r_last = conf[18] - 1; sw_mute = conf[17] == 2; m_shuf = conf[13] == 2; if (conf[14] >= 1 && conf[14] <= 3) bk_size = conf[14] - 1; if (conf[15] >= 1 && conf[15] <= 3) bk_theme = conf[15] - 1; bk_inv = conf[26] ? conf[26] == 2 : bk_theme == 2; abl_on = !conf[7]; rot_on = !conf[8]; lock_on = !conf[9]; if (conf[10] >= 4 && conf[10] <= 16) abl_ofs = conf[10] - 10; al_set(conf[11]); fast_chg = conf[12] == 2; if (conf[5] > 0 && conf[5] <= AUTO_N) auto_i = conf[5] - 1;
+    pc_off = conf[27] == 2; as_pick(); if (conf[20] >= 1 && conf[20] <= 3) warm_md = conf[20] - 1; warm_tick(); sw_inv = conf[19] == 2; if (conf[18] >= 1) r_last = conf[18] - 1; sw_mute = conf[17] == 2; m_shuf = conf[13] == 2; if (conf[14] >= 1 && conf[14] <= 3) bk_size = conf[14] - 1; if (conf[15] >= 1 && conf[15] <= 3) bk_theme = conf[15] - 1; bk_inv = conf[26] ? conf[26] == 2 : bk_theme == 2; abl_on = !conf[7]; rot_on = !conf[8]; lock_on = !conf[9]; if (conf[10] >= 4 && conf[10] <= 16) abl_ofs = conf[10] - 10; al_set(conf[11]); fast_chg = conf[12] == 2; if (conf[5] > 0 && conf[5] <= AUTO_N) auto_i = conf[5] - 1;
     if (conf[6] > 0 && conf[6] <= VMAX + 1) vol = conf[6] - 1;
     vol_out();
     show_cur = conf[1] & 1; tsz = conf[2] >= 0 && conf[2] < 3 ? conf[2] : 1; kbd_on = conf[3] & 1;

@@ -19,7 +19,7 @@ Lo stesso programma fa da rete per tutto il resto, così curl e i certificati ci
 
 - `applica.py`: aggiunge la modalità `ipad` ai sorgenti di NetSurf. Corregge anche due difetti: `pagina#punto` restava in cima, e poi "Indietro" tornava
   nel punto sbagliato. Nelle pagine d'errore dice in italiano che cosa è successo e, quando manca il PC, che cosa fare.
-- `pagine.css`: i colori di quelle pagine, aggiunti in fondo a `internal.css`. `res.sh`: mette insieme i file che NetSurf legge quando parte.
+- `pagine.css`: l'aspetto di quelle pagine, aggiunto in fondo a `internal.css`; i colori del tema scelto li mette `w_css` in `../desktop/web.h`. `res.sh`: mette insieme i file che NetSurf legge quando parte.
 - `ipad.c`: lo schermo in memoria condivisa. `ipad_gui.h`, `ipad_run.h`: comandi ed eventi. `schede.h`: al massimo otto pagine aperte insieme; con meno di
   12 MB liberi non se ne aprono altre. `tieni.h`: il dito fermo, per copiare testo e immagini. `scarica.h`: i file che il browser non sa mostrare, uno alla
   volta, fino a 64 MB, in RAM.

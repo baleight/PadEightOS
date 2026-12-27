@@ -1,5 +1,6 @@
 /* Ciclo della modalita' "ipad": incluso da gui.c dopo le funzioni che usa. */
 static void widget_scroll_y(struct gui_window *gw, int y, bool abs);
+#include "desktop/browser_private.h"
 #include "framebuffer/tieni.h"
 #include "framebuffer/scarica.h"
 
@@ -43,7 +44,15 @@ static void ipad_command(struct gui_window *gw, char *l)
 	case 'G': if (l[1] == ' ') { ipad_wait_net(); fb_url_enter(bw, l + 2); } break;
 	case 'B': if (browser_window_back_available(bw)) browser_window_history_back(bw, false); break;
 	case 'F': if (browser_window_forward_available(bw)) browser_window_history_forward(bw, false); break;
-	case 'R': ipad_wait_net(); browser_window_reload(bw, true); break;
+	case 'R':
+		ipad_wait_net();
+		if (bw->internal_nav && bw->loading_parameters.url != NULL) {	/* c'e' una pagina d'errore: si riprova l'indirizzo chiesto, non lei */
+			struct nsurl *u = nsurl_ref(bw->loading_parameters.url);
+			browser_window_navigate(bw, u, NULL, BW_NAVIGATE_HISTORY, NULL, NULL, NULL);
+			nsurl_unref(u);
+		} else
+			browser_window_reload(bw, true);
+		break;
 	case 'S': browser_window_stop(bw); break;
 	case 'A': dl_stop(); break;
 	case 'T':

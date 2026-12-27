@@ -9,7 +9,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); S = os.path.normpath(QUI+"/.."
 BB = os.environ.get("BUSYBOX") or subprocess.run(["sh", QUI+"/busybox.sh"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip(); IDS = sorted(os.listdir(APP))
 # ---- il negozio
 for d in ("tutte", "icone", "negozio", "h"): shutil.rmtree(D+"/"+d, True)
-os.makedirs(D+"/icone"); os.makedirs(D+"/h"); r = subprocess.run([EXE, "icone", D+"/icone"], capture_output=True, text=True, env={}); check("le icone le disegna il codice delle app", r.returncode == 0 and len(os.listdir(D+"/icone")) == 17, r.stdout)
+os.makedirs(D+"/icone"); os.makedirs(D+"/h"); r = subprocess.run([EXE, "icone", D+"/icone"], capture_output=True, text=True, env={}); check("le icone le disegna il codice delle app", r.returncode == 0 and len(os.listdir(D+"/icone")) == len(IDS), r.stdout)
 os.rename(APP, D+"/tutte"); os.makedirs(APP)
 for i in IDS:
     if os.path.exists(f"{AP}/{i}/motore.c"): open(f"{D}/tutte/{i}/motore.mod", "wb").write(b"m"*999)
@@ -93,13 +93,13 @@ try:
     # posto finito
     open(RUN+"/app.stato", "w").write("ok 30171000 30171136\n"); tap(*casa("store")); time.sleep(.3); n = len(chiesti); tap(*slot(L.index("musica"))[1]); time.sleep(.6); shot("s19-pieno"); check("senza posto non si scarica", not any("musica" in c for c in chiesti[n:]), chiesti[n:]); open(RUN+"/app.stato", "w").write("ok 1000 30171136\n")
     # tutte
-    tap(*TUTTE); time.sleep(.3); shot("s20-tutte"); tap(*SI); check("Installa tutte", wait(lambda: len(ci()) == 17, 60), ci()); time.sleep(1.5); shot("s21-tutte-fatte"); tap(*HOME); time.sleep(.3); shot("s22-home-piena"); check("ancora viva", p.poll() is None)
+    tap(*TUTTE); time.sleep(.3); shot("s20-tutte"); tap(*SI); check("Installa tutte", wait(lambda: len(ci()) == len(IDS), 60), ci()); time.sleep(1.5); shot("s21-tutte-fatte"); tap(*HOME); time.sleep(.3); shot("s22-home-piena"); check("ancora viva", p.poll() is None)
     # senza rete
     os.remove(RUN+"/negozio/catalogo"); open(RUN+"/negozio.conf", "w").write("http://127.0.0.1:9/neg\n"); tap(*casa("store")); time.sleep(1); shot("s23-senza-rete"); check("senza rete si vedono quelle installate", p.poll() is None)
     tap(200, 66); time.sleep(.2); tap(*HOME)
     # in verticale: girando a mano le coordinate (vedi test_verticale.py)
     open(RUN+"/negozio.conf", "w").write(f"http://127.0.0.1:{sito.server_port}/neg\n"); wr(RUN+"/sensori", "300 0 16000"); time.sleep(1.5); vt = lambda x, y: tap(y, 767-x)
-    vt(*cella(23, 24, 1)); time.sleep(1); shot("s24-verticale"); vt(200, 146); time.sleep(.4); shot("s25-verticale-scheda"); check("in verticale", p.poll() is None); wr(RUN+"/sensori", "300 -16000 0"); time.sleep(1.2)
+    vt(*cella(len(IDS)+6, len(IDS)+7, 1)); time.sleep(1); shot("s24-verticale"); vt(200, 146); time.sleep(.4); shot("s25-verticale-scheda"); check("in verticale", p.poll() is None); wr(RUN+"/sensori", "300 -16000 0"); time.sleep(1.2)
 finally: p.kill(); p.wait()
 # ---- app che si rompono (senza elenco: nello store si vedono solo quelle installate)
 os.path.exists(RUN+"/negozio/catalogo") and os.remove(RUN+"/negozio/catalogo"); open(RUN+"/negozio.conf", "w").write("http://127.0.0.1:9/neg\n")

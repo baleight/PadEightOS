@@ -1,0 +1,9 @@
+#!/bin/busybox sh
+# entra - chi si collega alla porta 23 (tcpsvd, init.sh) ha una shell di root senza password. Solo dal cavo USB: ascoltare su 192.168.7.2 non
+# basta, perche' Linux risponde a quell'indirizzo anche ai pacchetti arrivati dal Wi-Fi, e quindi si guarda anche chi chiama. E solo se in
+# Rete "Accesso dal PC" e' acceso: e' il ventottesimo numero di ui.conf, 2 = spento. All'avvio si aspetta che le impostazioni siano state lette.
+case $TCPREMOTEADDR in 192.168.7.*) ;; *) exit 1 ;; esac
+i=0; while [ ! -e ${T:=/tmp}/memoria.fatto ] && [ $i -lt 30 ]; do i=$((i + 1)); /bin/busybox sleep 1; done
+set -- $(/bin/busybox cat $T/ui.conf 2>/dev/null)
+[ "${28}" = 2 ] && { echo "ACCESSO SPENTO: sull'iPad, in Rete, accendi Accesso dal PC"; exit 1; }
+exec /bin/busybox telnetd -i -l /bin/sh

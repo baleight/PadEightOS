@@ -36,7 +36,7 @@ Levetta sul fianco: blocca la rotazione, oppure toglie l'audio. Si sceglie in Si
 
 # Le app
 
-Con il Wi-Fi collegato funzionano da sole, senza PC. Solo YouTube ha bisogno del PC.
+Con il Wi-Fi collegato funzionano da sole, senza PC. Solo YouTube e Pannello hanno bisogno del PC.
 
 ## AppStorEight
 Un tocco su un'app mostra che cosa fa, quanto pesa e i bottoni per installarla, aggiornarla o toglierla. Le app restano anche dopo lo spegnimento. Togliendone una, i suoi documenti restano sull'iPad.
@@ -90,8 +90,12 @@ Servono il cavo USB e i programmi che si trovano insieme all'installatore.
 Funziona solo con il cavo collegato e con servizi.sh acceso sul PC. Se manca uno dei due, la pagina lo dice: sistemalo e tocca Ricarica.
 ## Musica, video, foto e i tuoi libri
 Si copiano dal PC con archivio.py e restano sull'iPad: poi il cavo non serve più.
+## Pannello
+L'iPad sulla scrivania mostra lo stato del PC e lo comanda: volume, musica, programmi, blocco dello schermo. Sul PC deve girare pannello.py, che si trova con le istruzioni insieme alle app di AppStorEight. Se usi Claude Code, da qui rispondi anche ai permessi che chiede.
 ## Condividere i documenti
 In Rete, il pulsante della condivisione mostra i Documenti al PC, soltanto attraverso il cavo USB. Per farne una copia sul PC c'è documenti.py.
+## Accesso dal PC
+Chi ha il cavo può entrare nell'iPad dal PC, senza password: serve per aggiornarlo e per copiare i documenti. Si spegne in Rete, con «Accesso dal PC»; per aggiornare va riacceso.
 
 # Se qualcosa non va
 

@@ -1,7 +1,7 @@
 # Linux per iPad 1
 
 Trasforma un iPad di prima generazione (2010) in un tablet Linux: un browser che apre i siti di oggi, note, file, orologio, Wi-Fi e uno
-store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 17 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
+store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 18 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
 compare un conto alla rovescia di 5 secondi e parte Linux, in tutto circa un minuto.
 
 *[English summary below](#in-english)*
@@ -10,7 +10,7 @@ compare un conto alla rovescia di 5 secondi e parte Linux, in tutto circa un min
 |---|---|---|
 | <img src="immagini/home.png" width="330" alt="La Home con le app del sistema: Internet, Note, Orologio, File, Rete, Sistema e AppStorEight"> | <img src="immagini/negozio.png" width="330" alt="AppStorEight: l'elenco delle app, ognuna col bottone Installa"> | <img src="immagini/avvio.png" width="186" alt="Avvio fermato: i bottoni Avvia Linux, Riavvia e Spegni"> |
 | **Il centro di controllo** | **Tema, colore e icone a scelta** | **Il tema scuro**, con tutte le app |
-| <img src="immagini/centro.png" width="330" alt="Il centro di controllo: Wi-Fi, tema, rotazione, luce e volume"> | <img src="immagini/aspetto.png" width="330" alt="La pagina Aspetto: tema chiaro, scuro o automatico, colore principale e icone"> | <img src="immagini/scuro.png" width="330" alt="La Home col tema scuro e le 24 app"> |
+| <img src="immagini/centro.png" width="330" alt="Il centro di controllo: Wi-Fi, tema, rotazione, luce e volume"> | <img src="immagini/aspetto.png" width="330" alt="La pagina Aspetto: tema chiaro, scuro o automatico, colore principale e icone"> | <img src="immagini/scuro.png" width="330" alt="La Home col tema scuro e tutte le app installate"> |
 
 > [!WARNING]
 > L'installazione divide in due la memoria dell'iPad. I tuoi file in iOS restano, ma un errore o la corrente che manca nel momento
@@ -67,13 +67,15 @@ Col cavo collegato, l'iPad e il PC formano una piccola rete: l'iPad è `192.168.
 | `./servizi.sh` | Internet attraverso il cavo e l'app YouTube, che ha bisogno del PC (`ffmpeg`, `node` e `yt-dlp`). Con un firewall: `sudo ./servizi.sh` |
 | `python3 -I archivio.py CARTELLA` | copia sull'iPad musica, video, foto e libri, convertendoli (serve `ffmpeg`) |
 | `python3 -I documenti.py` | copia di sicurezza dei Documenti dell'iPad; `--rimetti` li riporta indietro |
+| `pannello.py`, in [AppStorEight](https://github.com/baleight/AppStorEight/tree/main/pannello) | con l'app Pannello l'iPad sulla scrivania mostra lo stato del PC e lo comanda |
 | `./ipad-ferma` | come premere Home: tiene l'iPad in iOS alla prossima accensione |
 | `./ipad-ssh` | un terminale su iOS |
 | `./partizioni list` | le partizioni dell'iPad |
 
 ### Quello che è bene sapere
 
-- Chi collega l'iPad a un computer può comandarlo senza password (`telnet 192.168.7.2`). Dal Wi-Fi no.
+- Chi collega l'iPad a un computer può comandarlo senza password (`telnet 192.168.7.2`). Dal Wi-Fi no. Serve ad aggiornarlo e a copiare i
+  documenti; si spegne sull'iPad, in **Rete**, con «Accesso dal PC».
 - Le password del Wi-Fi e della posta restano nella memoria dell'iPad senza cifratura.
 - Alcune app chiedono dati a servizi esterni: ricerche, mappe, meteo, traduzioni. Mandano solo quello che scrivi o guardi.
 
@@ -134,7 +136,7 @@ da iOS, sul tuo PC e sul tuo iPad.
 ## In English
 
 This turns a first-generation iPad (2010, `iPad1,1`) into a Linux tablet: a browser that opens today's websites, notes, files, clock, Wi-Fi, and an
-app store, [AppStorEight](https://github.com/baleight/AppStorEight), with 17 more apps. iOS stays on the iPad and works as the boot loader. The
+app store, [AppStorEight](https://github.com/baleight/AppStorEight), with 18 more apps. iOS stays on the iPad and works as the boot loader. The
 interface, the installer and the documentation are in Italian.
 
 - **You need** an iPad 1 on iOS 5.1.1, jailbroken, with OpenSSH, and a Linux PC with Python 3, `ssh`, `openssl`, `mke2fs` and `usbmuxd`.
