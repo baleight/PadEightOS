@@ -1,0 +1,16 @@
+fb_toolbar_layout:q
+fb_furniture_size:0
+target_blank:0
+send_referer:1
+enable_javascript:1
+font_size:140
+font_min_size:100
+accept_language:it,en;q=0.7
+memory_cache_size:12582912
+disc_cache_size:0
+max_fetchers:8
+max_fetchers_per_host:4
+curl_fetch_timeout:30
+background_images:1
+animate_images:0
+fb_font_cachesize:1024

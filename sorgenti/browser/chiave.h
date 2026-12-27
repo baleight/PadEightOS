@@ -1,0 +1,6 @@
+/* chiave.h - la chiave pubblica di AppStorEight (Ed25519): il sistema accetta solo i cataloghi firmati con la privata corrispondente, che sta
+ * sul PC di chi pubblica le app (~/.config/appstoreight/chiave.pem) e non va mai in un repository. Chi vuole un negozio suo mette qui la
+ * propria chiave ("negozio.py chiave" la crea e scrive questo file) e il proprio indirizzo in etc/negozio.conf. */
+static const unsigned char ng_key[32] = {
+	0xcc, 0xb5, 0x3a, 0xcd, 0xbd, 0xd6, 0xa3, 0xff, 0xa9, 0x34, 0x52, 0x3c, 0x30, 0x8f, 0xa6, 0x13,
+	0xd8, 0x9e, 0xf0, 0x9a, 0x43, 0xae, 0x74, 0x56, 0x64, 0xae, 0x15, 0x40, 0x0d, 0x43, 0x3c, 0x49};

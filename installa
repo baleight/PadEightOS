@@ -1,0 +1,3 @@
+#!/bin/sh
+# Installa Linux sull'iPad, o lo aggiorna: ./installa --help
+exec python3 -I "$(dirname "$0")/avviatore/install" "$@"

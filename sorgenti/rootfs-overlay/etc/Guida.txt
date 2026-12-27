@@ -1,0 +1,107 @@
+# Guida dell'iPad
+
+Le pagine si girano toccando i lati dello schermo o trascinando il dito. In basso, Indice porta ai capitoli e alla ricerca di una parola.
+
+## Per cominciare
+Da Rete, Wi-Fi, scegli la tua rete e scrivi la password: l'iPad la ricorda.
+Da AppStorEight scegli le app che vuoi. Quelle spiegate qui che non sono ancora sull'iPad si trovano lì.
+In Sistema, Collaudo guidato prova con te touch, tasti, suono e sensori: ci vogliono tre minuti.
+
+## Gesti
+Dal bordo in basso, dito verso l'alto: si torna alla Home.
+Dal bordo in basso, dito verso l'alto e poi fermo: app recenti. Un tocco le riapre, la crocetta le chiude.
+Barra in alto, un tocco o dito verso il basso: centro di controllo, con luce, volume, Wi-Fi e musica. «Luce calda» riposa gli occhi la sera.
+Due dita: ingrandiscono foto, pagine PDF, siti e mappe. Anche un doppio tocco ingrandisce le foto.
+Nella Home, dito verso il basso: Cerca.
+
+## Cerca
+È la casella in alto nella Home. Mentre scrivi trova app, note, impegni, libri, musica e video che hai sull'iPad, e fa i conti.
+I pulsanti in basso cercano le stesse parole in Internet, Wikipedia, Dizionario, YouTube e Mappe. Dopo aver aperto un risultato, Indietro riporta all'elenco.
+
+## Copiare e incollare
+Tieni fermo il dito su una parola, poi trascinalo per scegliere il testo: compare Copia, con Traduci e Cerca. Funziona in Internet, Libri, Notizie, Wiki, Note e Terminale.
+Per incollare tocca «Incolla» sopra la tastiera, oppure tieni fermo il dito nel punto giusto.
+In Internet, il dito fermo su un collegamento lo apre in un'altra scheda o ne copia l'indirizzo, e su un'immagine la salva nei Documenti.
+Nelle Note, Annulla torna indietro di un passo.
+
+## Aspetto
+In Sistema, Aspetto: tema chiaro, scuro o automatico (scuro la sera, agli orari che vuoi tu), il colore principale e le icone. Il cambiamento vale subito per tutto l'iPad. Il tema si cambia anche dal centro di controllo.
+Per avere una foto dietro la Home, aprila con Foto e tocca Sfondo.
+
+## Tasti
+Home: torna alla Home. Due volte di fila: app recenti.
+Power: spegne lo schermo. Tenuto premuto: Sospendi, Riavvia o Spegni.
+Power e Home insieme: istantanea dello schermo, che resta nei Documenti e si vede con Foto.
+Levetta sul fianco: blocca la rotazione, oppure toglie l'audio. Si sceglie in Sistema.
+
+# Le app
+
+Con il Wi-Fi collegato funzionano da sole, senza PC. Solo YouTube ha bisogno del PC.
+
+## AppStorEight
+Un tocco su un'app mostra che cosa fa, quanto pesa e i bottoni per installarla, aggiornarla o toglierla. Le app restano anche dopo lo spegnimento. Togliendone una, i suoi documenti restano sull'iPad.
+Se un'app si blocca più volte, l'iPad la ferma da solo: da qui si può riprovare o reinstallarla.
+## Internet
+Tocca «Cerca o indirizzo» in basso per scrivere un sito o una ricerca. I siti molto pesanti possono non vedersi bene.
+Il numero nel quadratino apre le schede: fino a otto pagine insieme, e si cambia con un tocco.
+Il pulsante Leggi mostra solo il testo della pagina, come in un libro. Inizio riporta alla ricerca, ai preferiti e alle ultime pagine viste.
+I file si scaricano toccandoli: con l'app Libri i PDF e i libri EPUB si aprono da soli, e Indietro riporta alla pagina. Per tenerli tocca Salva nella striscia in basso; con Chiudi spariscono.
+## Posta
+La prima volta scrivi nome, indirizzo e password. Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail non si possono usare.
+Un tocco apre il messaggio; tenendolo premuto se ne scelgono più d'uno. Un messaggio non spedito resta come bozza. Gli allegati si aprono o si salvano nei Documenti.
+La password resta scritta nella memoria dell'iPad, senza cifratura: chi ha in mano l'iPad può leggere la posta. In Account si può togliere.
+## Contatti
+Per averli tutti, esporta la rubrica del telefono in un file .vcf e spediscilo a te stesso: aprendolo da Posta i contatti restano sull'iPad. I compleanni compaiono in Agenda.
+## Libri
+Il pulsante Biblioteca cerca fra i libri gratuiti di Project Gutenberg, con i classici italiani: si scaricano con un tocco e restano sull'iPad. Il pulsante Elimina toglie quelli già letti.
+Mentre leggi, Indice mostra i capitoli, una barra per andare avanti o indietro e la ricerca di una parola nel testo.
+Una parola tenuta premuta apre il suo significato nel dizionario, se c'è l'app Wiki; Indietro riporta alla pagina.
+PDF ed EPUB nei Documenti compaiono qui e si aprono anche da File, da Posta e da Internet. Nei PDF due dita ingrandiscono la pagina; Testo la mostra come un libro, a caratteri grandi.
+## Notizie e Wiki
+Mostrano solo il testo, quindi sono le più veloci. Con il pulsante Internet si apre la pagina completa, con Salva si legge anche senza Wi-Fi.
+In Wiki, Dizionario cerca il significato di una parola e Traduttore traduce una frase da o verso l'italiano, in inglese, francese, spagnolo e tedesco.
+## Meteo e Mappe
+Scegli la città o cerca un posto: vengono ricordati.
+## Musica e radio
+Suona i brani copiati dal PC, le radio e i podcast, anche a schermo spento. Per aggiungere una radio scrivi nel file radio.txt dei Documenti una riga così: Nome|indirizzo.
+## Agenda
+Tocca un giorno per scrivere un impegno; con un orario davanti, per esempio 15:30, l'iPad avvisa. Un tocco su un impegno lo mostra per intero. Gli inviti ricevuti per posta (file .ics) ci finiscono aprendoli.
+## Note
+Sopra la tastiera ci sono le parole suggerite: un tocco finisce la parola che stai scrivendo, con gli accenti giusti.
+Il pulsante Elenco mette una casella davanti alla riga: tocca la casella per spuntarla. A tastiera chiusa basta toccare la voce.
+## Orologio
+Sveglia, timer e cronometro; la sveglia suona anche con lo schermo spento, non a iPad spento.
+Modalità comodino mostra l'ora grande e tenue per la notte. Si esce con un tocco.
+## Giochi
+Memoria, Quindici, Campo minato, Quattro in fila, Scacchi, Sudoku, Solitario e 2048. Una partita lasciata a metà si ritrova finché l'iPad resta acceso.
+Nel Solitario un tocco manda la carta al suo posto; oppure la si trascina. In 2048 le caselle si spostano facendo scorrere il dito.
+## Wi-Fi
+Le reti già usate vengono ricordate, fino a otto: l'iPad si collega da solo a quella che trova. Da Rete, Wi-Fi, se ne può dimenticare una.
+
+# I documenti
+
+Note, disegni, impegni e tutto quello che sta nei Documenti si salvano da soli nella memoria interna, pochi secondi dopo ogni modifica, e restano anche dopo lo spegnimento.
+
+# Con il PC
+
+Servono il cavo USB e i programmi che si trovano insieme all'installatore.
+
+## YouTube
+Funziona solo con il cavo collegato e con servizi.sh acceso sul PC. Se manca uno dei due, la pagina lo dice: sistemalo e tocca Ricarica.
+## Musica, video, foto e i tuoi libri
+Si copiano dal PC con archivio.py e restano sull'iPad: poi il cavo non serve più.
+## Condividere i documenti
+In Rete, il pulsante della condivisione mostra i Documenti al PC, soltanto attraverso il cavo USB. Per farne una copia sul PC c'è documenti.py.
+
+# Se qualcosa non va
+
+## Lo schermo non risponde
+Tieni premuti insieme Power e Home per circa dieci secondi. L'iPad si riavvia da solo.
+## Un'app è bloccata
+Apri le app recenti e chiudila con la crocetta.
+## Dopo un aggiornamento mancano delle app
+Vanno aggiornate anche loro: l'iPad lo dice quando parte, e in AppStorEight basta un tocco. I loro documenti restano al loro posto.
+## Batteria
+A luce piena si consuma in fretta: abbassa la luminosità dal centro di controllo, oppure accendi Luce automatica.
+## Tornare a iOS
+Quando all'accensione compare il conto alla rovescia, premi Home: l'iPad resta in iOS.

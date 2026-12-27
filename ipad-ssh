@@ -1,0 +1,3 @@
+#!/bin/sh
+# Un terminale sull'iPad mentre e' in iOS, col cavo: ./ipad-ssh [COMANDO]
+exec "$(dirname "$0")/avviatore/scripts/ipad-ssh" "$@"

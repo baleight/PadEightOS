@@ -1,0 +1,3 @@
+#!/bin/sh
+# Le partizioni dell'iPad, mentre e' in iOS: ./partizioni --help
+exec python3 -I "$(dirname "$0")/avviatore/partition" "$@"

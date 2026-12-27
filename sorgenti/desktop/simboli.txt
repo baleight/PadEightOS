@@ -1,0 +1,23 @@
+# I simboli dell'interfaccia (Material Symbols Rounded), un nome dopo l'altro; quelli col + sono pieni. Poi: genera.sh
+# Quelli nuovi SOLO IN FONDO: il numero di ognuno e' il suo posto nell'elenco, ed e' scritto dentro le app gia' installate.
+# barra in alto
+wifi usb music_note battery_full battery_charging_full battery_alert
+# navigazione
+home arrow_back arrow_forward chevron_right chevron_left expand_more expand_less close check add remove search refresh delete edit info help more_horiz
+# sistema
+settings palette light_mode dark_mode routine brightness_medium brightness_auto volume_up volume_off screen_rotation screen_lock_rotation nightlight bedtime power_settings_new restart_alt lock touch_app bolt timer adjust developer_board schedule memory tablet_mac apps restart_alt+ checklist menu_book colorize
+# file
+folder+ draft image movie audio_file picture_as_pdf hard_drive content_copy content_paste download open_in_new
+# musica e comandi
+play_arrow+ pause+ skip_next+ skip_previous+ mic mic_off
+# pannello
+device_thermostat storage swap_vert desktop_windows language terminal web_asset lan
+# tastiera
+backspace keyboard_return shift shift_lock keyboard_hide keyboard_arrow_up keyboard_arrow_down keyboard_arrow_left keyboard_arrow_right
+monitoring tune memory_alt robot_2 arrow_downward arrow_upward warning
+# orologio, note, rete, internet
+alarm hourglass_empty timer_play undo note_add sync cable keyboard star star+ text_fields contrast toc history tab search_off dictionary calculate wifi_find wifi_off key content_cut
+# store, collaudo, lettore
+bookmark check_circle cancel radio_button_unchecked error pinch headphones speaker toggle_on power deployed_code_update new_releases screen_rotation_up
+# app
+translate swap_horiz newspaper fullscreen fullscreen_exit replay delete_sweep slideshow wallpaper send photo_library broken_image graphic_eq shuffle radio podcasts partly_cloudy_day humidity_percentage air umbrella water_drop edit_location_alt location_on cake event event_available today contacts person_add call mail work sticky_note_2 library_books text_increase text_decrease flag attach_file reply reply_all forward account_circle mark_email_unread drafts inbox

@@ -1,0 +1,79 @@
+#!/bin/sh
+# memo - documenti, impostazioni e app installate nella memoria interna. Si lavora sempre in RAM: la NAND si legge una volta
+# all'avvio e si scrive in secondo piano, solo quando qualcosa cambia. Sono due archivi separati (memoria.c): i documenti, e /app.
+#   memo carica    all'avvio, prima dell'interfaccia
+#   memo guardia   in secondo piano: salva pochi secondi dopo l'ultima modifica
+#   memo salva     subito, se c'e' qualcosa di nuovo (prima di spegnere o riavviare)
+# Esito in /tmp/memoria.stato (documenti) e /tmp/app.stato: ESITO BYTE_USATI BYTE_TOTALI  (ESITO: ok, salvo, errore, pieno)
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+COSA="documenti tmp/ui.conf tmp/touch.cal tmp/wpa.conf tmp/wifi.off tmp/posta.conf tmp/negozio.serie"; A=/tmp/memoria.arc; L=/tmp/memoria.log
+P=/tmp/app.arc; Q=/tmp/app.log
+misura() { TOT=$(busybox grep -x '[0-9][0-9]*' /tmp/memoria.max 2>/dev/null | busybox tail -n 1); TOT=${TOT:-30171136}; }; misura      # quanto sta in un archivio: dipende dal chip
+metti() { echo "$2 ${3:-0} $TOT" >/tmp/$1.st~ && busybox mv /tmp/$1.st~ /tmp/$1.stato; }
+stato() { metti memoria "$@"; }
+usati() { read -r _ u _ 2>/dev/null </tmp/${1:-memoria}.stato; echo ${u:-0}; }
+firma() { cd / && busybox find $COSA ! -name '*~' -exec busybox stat -c '%n %s %y %f' {} + 2>/dev/null | busybox md5sum; }
+firma_app() { cd / && { busybox find app -name '.?*' -prune -o -type f -exec busybox stat -c '%n %s %i' {} +; busybox cat app/*/app.txt; } 2>/dev/null | busybox md5sum; }
+uso() { i=0; while ! busybox mkdir /tmp/memoria.uso 2>/dev/null; do i=$((i + 1)); [ $i -gt 60 ] && break; busybox sleep 1; done; trap 'busybox rmdir /tmp/memoria.uso; busybox rm -f $A $P' EXIT; }
+[ -d /documenti ] || busybox mkdir -p /documenti
+[ -d /app ] || busybox mkdir -p /app
+salva_doc() {
+    # se il caricamento e' fallito non si salva: si coprirebbero i documenti veri con una cartella vuota
+    [ -e /tmp/memoria.stato ] || return 1
+    read -r e _ </tmp/memoria.stato; [ "$e" = errore ] && [ ! -e /tmp/memoria.blocchi ] && return 1
+    f=$(firma); [ "$f" = "$(busybox cat /tmp/memoria.firma 2>/dev/null)" ] && return 0
+    [ -s /tmp/memoria.blocchi ] || /bin/memoria controlla >$L 2>&1 || { stato errore $(usati); return 1; }
+    u=$(usati); stato salvo $u; c=; for x in $COSA; do [ -e /$x ] && c="$c $x"; done
+    busybox tar czf $A -C / $c 2>>$L || { stato errore $u; return 1; }
+    n=$(busybox stat -c %s $A); [ $n -le $TOT ] || { stato pieno $n; return 1; }
+    if /bin/memoria scrivi $A >>$L 2>&1; then echo "$f" >/tmp/memoria.firma; stato ok $n; else stato errore $u; return 1; fi
+}
+salva_app() {                                   # come i documenti: se all'avvio non si sono lette, non si coprono con una cartella vuota
+    [ -e /tmp/app.stato ] && [ ! -e /app/.uso ] || return 1
+    read -r e _ </tmp/app.stato; [ "$e" = errore ] && [ ! -e /tmp/memoria.blocchi.app ] && [ ! -e /tmp/app.lette ] && return 1
+    f=$(firma_app); [ "$f" = "$(busybox cat /tmp/app.firma 2>/dev/null)" ] && return 0
+    u=$(usati app); metti app salvo $u
+    [ -s /tmp/memoria.blocchi.app ] || /bin/memoria -a controlla >$Q 2>&1 || { metti app errore $u; return 1; }
+    cd / && busybox tar czf $P $(for x in app/*/app.txt; do [ -f $x ] && echo ${x%/*}; done) app/.serie 2>/dev/null
+    [ -s $P ] || { metti app errore $u; return 1; }
+    n=$(busybox stat -c %s $P); [ $n -le $TOT ] || { metti app pieno $n; return 1; }
+    if /bin/memoria -a scrivi $P >>$Q 2>&1; then echo "$f" >/tmp/app.firma; metti app ok $n; else metti app errore $u; return 1; fi
+}
+case $1 in
+carica)
+    [ -x /bin/memoria ] || exit 1
+    echo 1 >/app/.serie
+    /bin/memoria capienza >/tmp/memoria.max 2>$L; r=$?
+    [ $r = 0 ] || busybox rm -f /tmp/memoria.max; misura
+    [ $r = 4 ] && { busybox touch /tmp/memoria.fatto; exit 1; }         # su questo chip non si salva: solo RAM
+    for i in 1 2 3; do
+        /bin/memoria leggi $A >$L 2>&1; r=$?
+        if [ $r = 3 ]; then stato ok; break; fi
+        if [ $r = 0 ]; then
+            if busybox tar xzf $A -C / 2>>$L; then stato ok $(busybox stat -c %s $A); break; fi
+        fi
+        stato errore
+    done
+    busybox rm -f $A; firma >/tmp/memoria.firma
+    for i in 1 2 3; do
+        /bin/memoria -a leggi $P >$Q 2>&1; r=$?
+        if [ $r = 3 ]; then metti app ok; busybox touch /tmp/app.lette; break; fi
+        if [ $r = 0 ] && busybox tar xzf $P -C / 2>>$Q; then metti app ok $(busybox stat -c %s $P); busybox touch /tmp/app.lette; break; fi
+        metti app errore
+    done
+    busybox rm -f $P; firma_app >/tmp/app.firma
+    busybox touch /tmp/memoria.fatto
+    read -r e _ </tmp/memoria.stato; [ "$e" = ok ] ;;
+salva) uso; salva_doc; r=$?; salva_app; exit $r ;;
+guardia)
+    read -r e _ </tmp/memoria.stato; [ "$e" = ok ] || exit 1
+    busybox renice 19 $$ >/dev/null 2>&1
+    busybox sleep 20; [ -s /tmp/memoria.blocchi ] || /bin/memoria controlla >/tmp/memoria.blocchi.log 2>&1
+    p=; while :; do
+        busybox sleep 4; n="$(firma) $(firma_app)"
+        # il controllo sta a priorita' 19; il salvataggio, breve, a 5: senno' con il processore occupato arriva tardi
+        if [ "$n" != "$(busybox cat /tmp/memoria.firma) $(busybox cat /tmp/app.firma)" ] && [ "$n" = "$p" ]; then busybox nice -n -14 /bin/memo salva || busybox sleep 60; fi
+        p=$n
+    done ;;
+*) echo "uso: memo carica|guardia|salva"; exit 2 ;;
+esac

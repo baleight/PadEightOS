@@ -1,0 +1,95 @@
+#!/bin/sh
+# wifi - Wi-Fi dell'iPad (solo kernel 6.12). Uso: wifi stato|cerca|collega|spegni|pausa|riprendi
+# collega legge /tmp/wpa.conf, scritto dall'interfaccia (fino a otto reti ricordate). Righe in uscita:
+#   S messaggio | E errore | K indirizzo | N nome della rete | righe di scan_results (con TAB)
+# L'indirizzo lo chiede "wpa_cli -a", che richiama questo file con "wlan0 CONNECTED" ogni volta che una rete ricordata torna a
+# portata: vale all'avvio, al risveglio e quando si cambia posto. /tmp/wifi.ok esiste solo a collegamento fatto.
+# pausa e riprendi: radio spenta durante la sospensione a batteria (circa 30 mA in meno).
+# initial_freq_list in wpa.conf: la frequenza dell'ultima volta, l'unica guardata dalla prima ricerca dopo l'accensione.
+PATH=/bin:/sbin:/usr/bin:/usr/sbin; D=/lib/wifi; I=wlan0; T=${RADICE:-}/tmp; OK=$T/wifi.ok; LOG=$T/wifi.log
+cli() { wpa_cli -p $T/wpa -i $I "$@" 2>/dev/null; }
+unito() { cli status | busybox grep -q '^wpa_state=COMPLETED'; }
+if [ -n "$interface" ]; then                    # richiamato da udhcpc
+    case $1 in bound|renew)
+        busybox ifconfig $interface $ip netmask ${subnet:-255.255.255.0}
+        while busybox route del default dev $interface 2>/dev/null; do :; done
+        for r in $router; do busybox route add default gw $r dev $interface; break; done
+        mkdir -p /etc; : >/etc/resolv.conf; for d in $dns; do echo "nameserver $d" >>/etc/resolv.conf; done ;;
+    deconfig) busybox ifconfig $interface 0.0.0.0 up ;; esac
+    exit 0
+fi
+ora() {     # al piu' ogni 6 ore. L'interfaccia mostra l'orologio cosi' com'e', quindi va messa l'ora italiana (come ora.py)
+    read -r u _ </proc/uptime; u=${u%.*}; p=$(busybox cat $T/wifi.ora 2>/dev/null)
+    [ -n "$p" ] && [ $((u - p)) -lt 21600 ] && return
+    busybox timeout 20 busybox ntpd -n -q -p pool.ntp.org >>$LOG 2>&1 || return
+    echo $u >$T/wifi.ora
+    z=$(TZ=CET-1CEST,M3.5.0,M10.5.0/3 busybox date +%z); case $z in +0[12]00) h=${z#+0}; busybox date -s @$(( $(busybox date +%s) + ${h%00} * 3600 )) >/dev/null ;; esac
+}
+dhcp() { busybox ${1:-pgrep} -f "udhcpc -i $I" >/dev/null 2>&1; }         # per nome no: il processo si chiama busybox
+indirizzo() {
+    dhcp pkill
+    busybox udhcpc -i $I -t 8 -T 2 -n -s /bin/wifi </dev/null >>$LOG 2>&1 || { rm -f $OK; return 1; }
+    busybox ifconfig $I | busybox sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' >$OK.n; busybox mv $OK.n $OK
+    f=$(cli status | busybox sed -n 's/^freq=//p')
+    [ -z "$f" ] || busybox grep -q "^initial_freq_list=$f\$" $T/wpa.conf || {
+        busybox sed "/^initial_freq_list=/d;s/^country=.*/&\ninitial_freq_list=$f/" $T/wpa.conf >$T/wpa.conf.n && busybox mv $T/wpa.conf.n $T/wpa.conf; }
+    ora </dev/null >/dev/null 2>&1 &
+}
+case $2 in                                      # richiamato da wpa_cli
+CONNECTED) indirizzo; exit ;;
+DISCONNECTED) ( busybox sleep 8; unito || rm -f $OK ) </dev/null >/dev/null 2>&1 & exit ;;      # le cadute brevi non contano
+esac
+accendi() {
+    [ -d /sys/class/net/$I ] || {
+        [ -f $D/brcmfmac.ko ] || { echo "E Manca il driver Wi-Fi"; exit 1; }
+        case $(uname -r) in 6.12.*) ;; *) echo "E Il Wi-Fi funziona solo col kernel 6.12"; exit 1 ;; esac
+        echo "S Accendo il Wi-Fi..."
+        # feature_disable=0x2000 = niente supplicant nel firmware (col BCM4329 di Apple la sua conclusione non arriva mai al
+        # driver: "password sbagliata" con le reti WPA2/WPA3). Sta anche nella riga del kernel, ma insmod non la legge.
+        busybox insmod $D/brcmutil.ko 2>>$LOG
+        busybox insmod $D/brcmfmac.ko feature_disable=0x2000 2>>$LOG        # brcmfmac-wcc lo chiede il kernel a /sbin/modprobe
+        n=0; while [ ! -d /sys/class/net/$I ]; do n=$((n+1)); [ $n -gt 20 ] && { echo "E Il chip Wi-Fi non risponde"; exit 1; }; busybox sleep 1; done
+    }
+    rm -f $T/wifi.pausa; busybox ifconfig $I up 2>>$LOG
+    cli ping | busybox grep -q PONG || {
+        [ -f $T/wpa.conf ] || printf 'ctrl_interface=/tmp/wpa\ncountry=IT\n' >$T/wpa.conf
+        wpa_supplicant -B -D nl80211 -i $I -c $T/wpa.conf >>$LOG 2>&1 || { echo "E wpa_supplicant non parte"; exit 1; }
+        nuovo=1; n=0; until cli ping | busybox grep -q PONG; do n=$((n+1)); [ $n -gt 30 ] && break; busybox usleep 100000; done; }
+    busybox pgrep -f 'wpa_cli.*-a /bin/wifi' >/dev/null || wpa_cli -p $T/wpa -i $I -B -a /bin/wifi >>$LOG 2>&1
+}
+canale() { [ -z "$1" ] || cli list_networks | while read -r n _; do case $n in [0-9]*) cli set_network $n scan_freq $1 >/dev/null ;; esac; done; }
+detto() { echo "K $(busybox cat $OK)"; n=$(cli status | busybox sed -n 's/^ssid=//p'); echo "N $n"; }
+case $1 in
+stato) if [ -f $OK ] && unito; then detto; else echo "S Non collegato"; fi ;;
+cerca) accendi; echo "S Cerco le reti..."; cli scan >/dev/null
+    # le due bande richiedono 6-12 s: si aspetta la fine, poi un secondo tentativo
+    n=0; while busybox sleep 1; n=$((n+1)); [ $n -lt 20 ]; do
+        [ $n = 10 ] && cli scan >/dev/null
+        [ $n -ge 4 ] && cli scan_results | busybox grep -q '^..:' && break
+    done
+    busybox sleep 2; cli scan_results | busybox grep '^..:' ; if [ -f $OK ]; then detto; else echo "S Tocca una rete per collegarti"; fi ;;
+collega)
+    rm -f $OK $T/wifi.off; nuovo=; accendi; echo "S Mi collego..."
+    [ -n "$nuovo" ] || { cli reconfigure >/dev/null; cli reassociate >/dev/null; }      # appena partito fa gia' da solo
+    n=0; until unito; do n=$((n+1)); [ $n -gt 100 ] && { echo "E Collegamento non riuscito: controlla la password"; exit 1; }; busybox usleep 250000; done
+    echo "S Chiedo l'indirizzo..."
+    n=0; until [ -f $OK ]; do n=$((n+1)); [ $n -gt 96 ] && { echo "E La rete non assegna un indirizzo"; exit 1; }
+        [ $n = 8 ] && ! dhcp && [ ! -f $OK ] && indirizzo        # l'avviso di wpa_cli non e' arrivato
+        busybox usleep 250000; done
+    detto ;;
+pausa)
+    [ ! -e $T/wifi.off ] && [ ! -e $T/wifi.pausa ] && cli ping | busybox grep -q PONG || exit 0
+    cli status | busybox sed -n 's/^freq=//p' >$T/wifi.freq
+    rm -f $OK; dhcp pkill; busybox ifconfig $I down; : >$T/wifi.pausa ;;
+riprendi)
+    [ -e $T/wifi.pausa ] || exit 0
+    # prima si cerca solo sulla frequenza di prima: un secondo invece dei sette delle due bande
+    canale "$(busybox cat $T/wifi.freq 2>/dev/null)"; busybox ifconfig $I up; cli reassociate >/dev/null
+    n=0; while [ ! -f $OK ] && [ $n -lt 40 ]; do                                                # al piu' 12 s
+        n=$((n+1)); busybox usleep 300000
+        [ $n = 10 ] && ! unito && { canale 0; cli reassociate >/dev/null; }
+    done
+    canale 0
+    rm -f $T/wifi.pausa; if [ -f $OK ]; then detto; else echo "S Non collegato"; fi ;;
+spegni) rm -f $OK $T/wifi.pausa; : >$T/wifi.off; dhcp pkill; busybox killall wpa_cli wpa_supplicant 2>/dev/null; busybox ifconfig $I down 2>/dev/null; echo "S Wi-Fi spento" ;;
+esac

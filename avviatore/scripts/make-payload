@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""make-payload [--device DEVICE] ZIMAGE DTB [INITRAMFS] OUT: the payload.bin a Linux system for
+ipad-bootloader carries as /boot/payload.bin in its ext4 (docs/IMAGES.md). DEVICE: a directory
+of devices/ (default ipad1_1).
+
+On the iPad 1, iBEC starts it at 0x40000000, at most 8 MiB: the trampoline
+(prebuilt/ipad1_1/trampoline.bin, from devices/ipad1_1/trampoline.S, exactly 4096 bytes), the
+zImage with the device tree appended, and,
+optionally, the initramfs (after padding to 4 KiB). With an initramfs, the trampoline's last
+16 bytes become its header ("IRD1", the initramfs's offset in the payload, its length, 0): the
+trampoline copies it to INITRD_PHYS, and the device tree's /chosen linux,initrd-start and
+-end, which must exist, are set to match. Without one, the kernel brings its own (built in)
+or none.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "host"))
+from ipadkit import payload  # noqa: E402
+
+
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def main(argv):
+    device = "ipad1_1"
+    if argv[:1] == ["--device"] and len(argv) > 1:
+        device, argv = argv[1], argv[2:]
+    if len(argv) not in (3, 4):
+        sys.stderr.write(__doc__)
+        return 2
+    initrd = read(argv[2]) if len(argv) == 4 else b""
+    try:
+        out = payload.build(read(argv[0]), read(argv[1]), initrd, device)
+    except payload.PayloadError as e:
+        sys.exit("make-payload: %s" % e)
+    with open(argv[-1], "wb") as f:
+        f.write(out)
+    print("%s: %d bytes (%d below 8 MiB)%s" % (argv[-1], len(out), payload.PAYLOAD_MAX - len(out),
+                                              ", initramfs %d bytes" % len(initrd) if initrd else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

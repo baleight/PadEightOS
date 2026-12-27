@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Installa Linux su un iPad 1 (iPad1,1) con iOS 5.1.1, jailbreak e OpenSSH, attraverso il cavo.
+
+Va per passi: ognuno prima controlla, poi spiega cosa cambia e chiede. Si può rilanciare quando si vuole:
+ricomincia dai controlli e salta quello che c'è già. Così si aggiorna anche Linux, con l'iPad acceso in Linux
+o in iOS: documenti e app restano."""
+import argparse
+import os
+import shutil
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "host"))
+from ipadkit import state, steps, switch, ui, usbmux  # noqa: E402
+
+# what this computer needs, and the package it is in
+NEEDS = {"ssh": "openssh-client (o openssh)", "ssh-keygen": "openssh-client (o openssh)", "openssl": "openssl",
+         "mke2fs": "e2fsprogs"}
+
+
+def pick():
+    missing = sorted({NEEDS[t] for t in NEEDS if not shutil.which(t)})
+    if missing:
+        ui.stop("su questo PC manca: %s" % ", ".join(missing))
+    if not switch.on_usb() and switch.leave_linux():
+        time.sleep(5)                   # sshd starts a little after the countdown
+    if not usbmux.available():
+        ui.stop(usbmux.NOT_RUNNING)
+    found = usbmux.devices()
+    if not found:
+        ui.stop("nessun iPad sul cavo: collegalo e rilancia ./installa")
+    want = os.environ.get("IPAD_UDID")
+    if want:
+        found = [d for d in found if d["udid"] == want]
+    if len(found) != 1:
+        ui.stop("c'è più di un iPad collegato (o nessuno con quell'IPAD_UDID): scegli con IPAD_UDID=...")
+    return found[0]["udid"]
+
+
+def main():
+    p = argparse.ArgumentParser(prog="installa", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--ipsw", metavar="FILE", help="iOS 5.1.1 di Apple per iPad 1 (.ipsw), se l'hai già scaricato")
+    p.add_argument("--image", metavar="FILE", help="un altro sistema da scrivere al posto di quello di questa "
+                   "cartella: un'immagine ext4 con /boot/payload.bin (avviatore/docs/IMAGES.md)")
+    args = p.parse_args()
+    print("Linux per iPad 1")
+    udid = pick()
+    ctx = steps.Context(udid, state.State(udid), args)
+    total = len(steps.STEPS) + len(steps.LATER)
+    try:
+        for n, (title, run) in enumerate(steps.STEPS, 1):
+            ui.title(n, total, title)
+            run(ctx)
+            ctx.state.set("done_%d" % n, True)
+    finally:
+        ctx.s.close()
+    print()
+    print("Finito: all'accensione l'iPad avvia Linux. Il tasto Home durante il conto alla rovescia, o ./ipad-ferma")
+    print("dal PC, lo tengono in iOS. Per aggiornare Linux: scarica la versione nuova e rilancia ./installa.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)

@@ -1,0 +1,3 @@
+#!/bin/sh
+# L'iPad resta in iOS invece di avviare Linux: si lancia, poi si accende o si riavvia l'iPad
+exec python3 -I "$(dirname "$0")/avviatore/scripts/ipad-hold" "$@"

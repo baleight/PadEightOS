@@ -1,0 +1,34 @@
+#!/bin/sh
+# ora - orologio del PMU (D1815, i2c 0, 0x74), lo stesso che usa iOS.
+#   ora              all'avvio: legge l'ora e regola quella di Linux
+#   ora salva UTC    scrive l'ora (secondi Unix, UTC) nel PMU, come fa iOS quando la regola (lo fa ora.py dal PC)
+# Ora UTC = contatore dei secondi (0x4c-0x4f) + scarto (0x84-0x87). Si scrive solo lo scarto.
+# L'interfaccia mostra l'orologio cosi' com'e': si mette l'ora italiana come se fosse UTC (vedi ora.py).
+b() { v=$(busybox i2cget -y 0 0x74 $1 2>/dev/null) || exit 1; echo $((v)); }
+u32() { echo $(( $(b $1) | $(b $2) << 8 | $(b $3) << 16 | $(b $4) << 24 )); }
+conta() {                                       # il contatore avanza durante la lettura: due letture vicine
+    n=0; while :; do
+        c=$(u32 0x4c 0x4d 0x4e 0x4f) || exit 1; d=$(u32 0x4c 0x4d 0x4e 0x4f) || exit 1
+        [ $((d - c)) -ge 0 ] && [ $((d - c)) -le 1 ] && break
+        n=$((n + 1)); [ $n -ge 5 ] && exit 1
+    done
+    echo $d
+}
+plausibile() { [ $1 -gt 1735689600 ] && [ $1 -lt 2524608000 ]; }
+[ -c ${I2C:-/dev/i2c-0} ] || exit 1
+
+if [ "$1" = salva ]; then
+    case $2 in ''|*[!0-9]*|???????????*) echo "uso: ora salva SECONDI_UTC" >&2; exit 1 ;; esac
+    plausibile $2 || { echo "ora: $2 non plausibile" >&2; exit 1; }
+    d=$(conta) || exit 1; o=$(( ($2 - d) & 0xffffffff )); i=0
+    for r in 0x84 0x85 0x86 0x87; do busybox i2cset -y 0 0x74 $r $(( o >> i & 255 )) || exit 1; i=$((i + 8)); done
+    [ "$(u32 0x84 0x85 0x86 0x87)" = $o ] || { echo "ora: scrittura non riuscita" >&2; exit 1; }
+    echo "ora: salvata nel PMU"; exit 0
+fi
+
+d=$(conta) || exit 1
+s=$(u32 0x84 0x85 0x86 0x87) || exit 1; u=$(( (d + s) & 0xffffffff ))
+plausibile $u || { echo "ora: orologio del PMU non plausibile ($u)"; exit 1; }
+z=$(TZ=CET-1CEST,M3.5.0,M10.5.0/3 busybox date -d @$u +%z)
+case $z in +0200) u=$((u + 7200)) ;; *) u=$((u + 3600)) ;; esac
+busybox date -u -s @$u >/dev/null && echo "ora: $(busybox date -u '+%d/%m/%Y %H:%M:%S')"

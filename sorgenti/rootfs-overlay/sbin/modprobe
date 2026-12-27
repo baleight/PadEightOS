@@ -1,0 +1,5 @@
+#!/bin/sh
+# Chiamato dal kernel: qui servono solo i moduli del Wi-Fi, senza modules.dep.
+for m; do :; done
+[ -f "/lib/wifi/$m.ko" ] && exec /bin/busybox insmod "/lib/wifi/$m.ko"
+exit 1

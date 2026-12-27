@@ -1,0 +1,54 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Installing changes nothing at boot: bootloader mode is turned on by
+# `ipad-boot enable` (the installer's last step). An upgrade keeps the mode
+# that was set; when it is on, enabling again covers jobs added to the list.
+[ "$1" = configure ] || exit 0
+chown root:wheel /usr/libexec/ipad-boot /Library/LaunchDaemons/local.ipad-bootloader.plist \
+    /Library/LaunchDaemons/local.ipad-bootloader.console.plist \
+    /Library/LaunchDaemons/local.ipad-bootloader.fastboot.plist /etc/ipad-bootloader.conf \
+    /usr/share/ipad-bootloader/disable.list
+chmod 755 /usr/libexec/ipad-boot
+chmod 644 /Library/LaunchDaemons/local.ipad-bootloader.plist \
+    /Library/LaunchDaemons/local.ipad-bootloader.console.plist \
+    /Library/LaunchDaemons/local.ipad-bootloader.fastboot.plist /etc/ipad-bootloader.conf \
+    /usr/share/ipad-bootloader/disable.list
+mkdir -p /var/db/ipad-bootloader
+
+# sshd's own host keys are RSA and DSA signed with SHA-1, which current SSH
+# clients refuse; OpenSSH 6.7 also serves ed25519. The key is made once, and
+# sshd_config gains its HostKey line only when the edited file passes
+# sshd -t (the original is kept as sshd_config.ipad-bootloader). launchd
+# starts sshd for each connection, so the next one uses it.
+key=/etc/ssh/ssh_host_ed25519_key
+conf=/etc/ssh/sshd_config
+if [ -x /usr/bin/ssh-keygen ] && [ -f "$conf" ]; then
+    [ -f "$key" ] || /usr/bin/ssh-keygen -q -t ed25519 -N "" -f "$key" || true
+    if [ -f "$key" ] && ! grep -q "^HostKey $key\$" "$conf"; then
+        { echo "HostKey $key"; cat "$conf"; } > "$conf.new" &&
+            /usr/sbin/sshd -t -f "$conf.new" &&
+            { [ -f "$conf.ipad-bootloader" ] || cp -p "$conf" "$conf.ipad-bootloader"; } &&
+            chmod 644 "$conf.new" && mv "$conf.new" "$conf"
+        rm -f "$conf.new"
+    fi
+fi
+
+# In fastboot mode SSH is off: launchd starts sshd through this script for each connection,
+# and it turns them away while the bootloader's file is there (gone at each start of iOS).
+wrapper=/usr/libexec/sshd-keygen-wrapper
+gate='[ ! -e /var/run/ipad-boot.nossh ] || exit 0 # ipad-bootloader'
+if [ "$(head -c 9 "$wrapper" 2>/dev/null)" = "#!/bin/sh" ] && ! grep -q "# ipad-bootloader\$" "$wrapper"; then
+    { echo "#!/bin/sh"; echo "$gate"; sed 1d "$wrapper"; } > "$wrapper.new" &&
+        sh -n "$wrapper.new" && chown root:wheel "$wrapper.new" && chmod 755 "$wrapper.new" &&
+        mv "$wrapper.new" "$wrapper"
+    rm -f "$wrapper.new"
+fi
+enabled=no
+while IFS='= ' read -r key value; do
+    [ "$key" != enabled ] || enabled=$value
+done < /etc/ipad-bootloader.conf
+if [ "$enabled" = yes ]; then
+    /usr/libexec/ipad-boot enable || true
+fi
+sync
+exit 0

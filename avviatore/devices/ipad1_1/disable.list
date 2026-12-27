@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# launchd jobs that bootloader mode disables on the iPad1,1 (iOS 5.1.1),
+# one label per line: /System/Library/LaunchDaemons/<label>.plist.
+# `ipad-boot enable` unloads them with -w (launchd's overrides database),
+# `ipad-boot disable` loads them back; a label whose plist is missing is
+# skipped. Each was stopped at run time without harm to SSH, Wi-Fi or the
+# Linux start. scripts/test refuses the untether and the services that
+# keep iOS reachable here, and so does ipad-boot.
+com.apple.SpringBoard
+com.apple.BTServer
+com.apple.CommCenter
+com.apple.CommCenterClassic
+com.apple.mediaserverd
+com.apple.mediaremoted
+com.apple.locationd
+com.apple.imagent
+com.apple.apsd
+# iapd owns /dev/tty.iap, the dock UART that the rescue console uses.
+com.apple.iapd
+com.apple.aggregated
+# These compete with the bootloader for the one CPU core at boot: without
+# them the countdown starts about 3 s sooner. Without installd, apps cannot
+# be installed from a computer in bootloader mode; dpkg does not use it.
+com.apple.itunesstored
+com.apple.itunescloudd
+com.apple.softwareupdateservicesd
+com.apple.mobile.softwareupdated
+com.apple.atc
+com.apple.atc.atwakeup
+com.apple.MobileInternetSharing
+com.apple.mobile.installd
+com.apple.OTACrashCopier
+com.apple.DumpPanic
+com.apple.daily
+com.apple.mediastream.mstreamd
+com.apple.backupd
+# Everything else iOS launches by itself (at boot, on a timer or on an event)
+# that neither the bootloader nor SSH, USB or Wi-Fi needs. Jobs that only
+# start on demand are left alone: nothing asks for them.
+com.apple.AOSNotification
+com.apple.assistivetouchd
+com.apple.calaccessd
+com.apple.cfnetwork.cfnetworkagent
+com.apple.coreservices.appleid.authentication
+com.apple.CrashHousekeeping
+com.apple.dataaccess.dataaccessd
+com.apple.geod
+com.apple.gmmd
+com.apple.hpfd.mobile
+com.apple.librariand
+com.apple.managedconfiguration.mdmd
+com.apple.managedconfiguration.profiled
+com.apple.mobile.accessory_device_arbitrator
+com.apple.mobile.audio_device_arbitrator
+com.apple.mobile.deleted
+com.apple.mobile.lockbot
+com.apple.mobile.profile_janitor
+com.apple.mobile.ptp_device_arbitrator
+com.apple.mobile.storage_mounter
+com.apple.mobile.usb_device_arbitrator
+com.apple.mobile.vendor_device_arbitrator
+com.apple.mtmergeprops
+com.apple.networkd
+com.apple.powerlog
+com.apple.printd
+com.apple.sharktrace
+com.apple.syncdefaultsd
+com.apple.timed
+com.apple.ubd
+ftp-proxy

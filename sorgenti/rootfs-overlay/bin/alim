@@ -1,0 +1,26 @@
+#!/bin/sh
+# alim - alimentazione dell'iPad 1 (kernel 6.12). Uso: alim spegni|riavvia
+# Spegnere: stessa sequenza sul PMU D1815 (I2C 0, 0x74) di iOS 5.1.1 ("pmu go stdby" in AppleD1815PMU) e di iBEC
+# (0x5ff074fc). Non cambiare registri o valori: altri bloccano il PMU.
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
+g() { busybox i2cget -y 0 0x74 $1 2>/dev/null; }
+s() { busybox i2cset -y 0 0x74 $1 $2 2>/dev/null || { echo "E il PMU non risponde (registro $1)"; exit 1; }; }
+busybox sync; [ -x /bin/memo ] && /bin/memo salva        # documenti e impostazioni nella memoria interna
+case $1 in
+riavvia) busybox reboot -f ;;
+spegni)
+    [ -c /dev/i2c-0 ] || { echo "E serve il kernel 6.12"; exit 1; }
+    v=$(g 0x12); case $v in 0x??) ;; *) echo "E il PMU non risponde"; exit 1 ;; esac
+    touch /tmp/touch.off; busybox pkill touchd
+    [ -e /sys/class/backlight/backlight/brightness ] && echo 0 >/sys/class/backlight/backlight/brightness
+    s 0x68 0x00
+    for r in 1 2 3 4 5 6; do g $r >/dev/null; done                              # eventi in sospeso: la lettura li azzera
+    s 0x0c 0xc0; s 0x0d 0x67; s 0x0e 0x00; s 0x0f 0xff; s 0x10 0xae; s 0x11 0xfc # cosa puo' riaccenderlo
+    s 0x81 0x00
+    for r in 0x50 0x51 0x52 0x53 0x54 0x55 0x56 0x57 0x58 0x59; do              # uscite del PMU: a riposo
+        x=$(g $r); [ $((x)) -ge 96 ] && s $r $((x & 0xfd))
+    done
+    s 0x12 $((v | 1))                                                           # standby: qui si spegne
+    busybox sleep 5; echo "E l'iPad non si e' spento"; exit 1 ;;
+*) echo "uso: alim spegni|riavvia"; exit 2 ;;
+esac

@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Host tests; nothing here needs the iPad. With the iOS toolchain configured (local.conf:
+# IOS_LD, LDID), each device's iOS programs are also rebuilt and must match prebuilt/DEVICE
+# byte for byte.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cd "$root"
+san=(-std=gnu11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined)
+
+# The shared parts.
+cc "${san[@]}" -Icommon common/test/test_screen.c common/screen.c common/fonts.c -o "$out/test_screen"
+"$out/test_screen"
+python3 -I host/tests/test_ipadkit.py -q >/dev/null 2>&1 || { python3 -I host/tests/test_ipadkit.py; exit 1; }
+cc "${san[@]}" -Icommon common/test/fastboot_tcp.c common/fastboot.c common/bootlogic.c -o "$out/fastboot_tcp"
+python3 -I host/tests/test_fastboot.py "$out/fastboot_tcp" > "$out/fastboot.log" 2>&1 || { cat "$out/fastboot.log"; exit 1; }
+echo "fastboot: the iPad's code answers $(command -v fastboot >/dev/null && echo "the fastboot program" || echo "(skipped: no fastboot)") as specified"
+echo "ipadkit: the GPT parser, the flash check and the device descriptions behave as specified"
+ios/launcher/test/run.sh | tail -n 1
+cc "${san[@]}" ios/partition/test/test_gpt_plan.c ios/partition/gpt_plan.c -o "$out/test_gpt_plan"
+"$out/test_gpt_plan"
+python3 -I scripts/make-payload 2>/dev/null && exit 1
+echo "make-payload: refuses to run without its arguments"
+
+# make-image, on a stand-in for a build's output: the owners, modes and device nodes of the root
+# file system survive, and the launcher's ext4 reader finds the payload.
+if command -v fakeroot mke2fs debugfs > /dev/null; then
+    mkdir -p "$out/images" "$out/rootfs/bin" "$out/rootfs/dev"
+    python3 -I - "$out/images" <<'PY'
+import struct, sys
+z = bytearray(8192); struct.pack_into("<I", z, 0x24, 0x016F2818)
+open(sys.argv[1] + "/zImage", "wb").write(z)
+open(sys.argv[1] + "/board.dtb", "wb").write(struct.pack(">II", 0xD00DFEED, 8))
+PY
+    echo program > "$out/rootfs/bin/su"
+    fakeroot -- sh -c 'chown -R 0:0 "$1" && chmod 4755 "$1/bin/su" && mknod "$1/dev/console" c 5 1 &&
+        tar -C "$1" -cf "$2/rootfs.tar" .' sh "$out/rootfs" "$out/images"
+    scripts/make-image --label Test "$out/images" "$out/system.ext4" > /dev/null
+    stat_of() { debugfs -R "stat $1" "$out/system.ext4" 2>/dev/null; }
+    stat_of /bin/su | grep -q 'Mode:  04755' && stat_of /bin/su | grep -qE 'User: +0 +Group: +0' &&
+        stat_of /dev/console | grep -q 'character special' ||
+        { echo "make-image: owners, modes or device nodes were lost" >&2; exit 1; }
+    cc -O2 -Wall -Wextra -Werror -o "$out/ext4-cat" ios/launcher/test/ext4-cat.c
+    "$out/ext4-cat" "$out/system.ext4" /boot/payload.bin > "$out/payload.back"
+    [ "$(stat -c%s "$out/payload.back")" = $((4096 + 8192 + 8)) ] && [ "$("$out/ext4-cat" "$out/system.ext4" --label)" = Test ] ||
+        { echo "make-image: the launcher's reader does not find the payload" >&2; exit 1; }
+    echo "make-image: keeps owners, modes and device nodes; the launcher's reader finds the payload"
+else
+    echo "make-image: skipped (needs fakeroot, mke2fs and debugfs)"
+fi
+
+[ ! -f local.conf ] || . ./local.conf
+for conf in devices/*/device.conf; do
+    d=$(dirname "$conf")
+    device=$(basename "$d")
+    echo "== $device"
+    # The decisions and the disable list; the flash check against the device's profile.
+    cc "${san[@]}" -Icommon common/test/test_bootlogic.c common/bootlogic.c -o "$out/test_bootlogic"
+    "$out/test_bootlogic" "$d/disable.list"
+    cc "${san[@]}" -I"$d" ios/lib/test/test_flash_check.c ios/lib/flash_check.c -o "$out/test_flash_check"
+    "$out/test_flash_check"
+
+    # The prebuilt programs must have been built from the current sources.
+    [ "$(cat "prebuilt/$device/SOURCES")" = "$(scripts/sources-digest "$device")" ] ||
+        { echo "prebuilt/$device is older than its sources: run scripts/build-ios $device" >&2; exit 1; }
+    echo "prebuilt: the iOS programs match their sources"
+    if [ -n "${IOS_LD:-}" ] && [ -n "${LDID:-}" ]; then
+        scripts/build-ios "$device" "$out/ios-$device" > "$out/build-ios.log" 2>&1 ||
+            { cat "$out/build-ios.log" >&2; exit 1; }
+        ! grep -v -E '^[0-9a-f]{64}  [a-z0-9.-]+$' "$out/build-ios.log" ||
+            { echo "build-ios: the build printed warnings (above)" >&2; exit 1; }
+        for program in $(awk '{print $2}' "$out/build-ios.log"); do
+            cmp -s "$out/ios-$device/$program" "prebuilt/$device/$program" ||
+                { echo "build-ios: the rebuilt $program differs from prebuilt/$device/$program" >&2; exit 1; }
+        done
+        echo "build-ios: builds without warnings, imports no division helper and matches prebuilt/$device"
+    else
+        echo "build-ios: skipped (no IOS_LD and LDID in local.conf)"
+    fi
+
+    # The plists must be well-formed and run ipad-boot as specified.
+    python3 - "$d" <<'PY'
+import plistlib, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+daemon = plistlib.loads((d / "local.ipad-bootloader.plist").read_bytes())
+console = plistlib.loads((d / "local.ipad-bootloader.console.plist").read_bytes())
+assert daemon["Label"] == "local.ipad-bootloader"
+assert daemon["ProgramArguments"] == ["/usr/libexec/ipad-boot", "daemon"]
+assert daemon["RunAtLoad"] is True and daemon.get("KeepAlive", False) is False
+fastboot = plistlib.loads((d / "local.ipad-bootloader.fastboot.plist").read_bytes())
+assert fastboot["ProgramArguments"] == ["/usr/libexec/ipad-boot", "fastboot"] and fastboot["RunAtLoad"] is True
+assert fastboot["Disabled"] is True and fastboot["KeepAlive"] == {"SuccessfulExit": False}
+assert console["Label"] == "local.ipad-bootloader.console"
+assert console["ProgramArguments"] == ["/usr/libexec/ipad-boot", "console"]
+assert console["KeepAlive"] is True and console["RunAtLoad"] is True
+print("plists: the daemon runs once at load, the console is kept alive, fastboot waits for enable")
+PY
+
+    # The package writer, on the prebuilt programs and stand-ins for Apple's files.
+    apple=$out/apple-$device/usr/local/ipad-bootloader
+    mkdir -p "$apple"
+    for name in $(sed -n 's/^apple_files=//p' "$conf" | tr -d '"'); do printf '%s stand-in' "$name" > "$apple/$name"; done
+    python3 -I scripts/make-package.py 9.9.9 "$device" "$out/apple-$device" "$out/test.deb" > /dev/null
+    python3 -I scripts/make-package.py 9.9.9 "$device" "$out/apple-$device" "$out/again.deb" > /dev/null
+    cmp -s "$out/test.deb" "$out/again.deb" || { echo "package: not reproducible" >&2; exit 1; }
+    python3 -I - "$out/test.deb" "$device" <<'PY'
+import io, sys, tarfile
+from pathlib import Path
+sys.path.insert(0, "host")
+from ipadkit import device as devices
+data = open(sys.argv[1], "rb").read()
+dev = devices.load(sys.argv[2])
+d = Path(dev.dir)
+binary = open(dev.prebuilt("ipad-boot"), "rb").read()
+assert data[:8] == b"!<arch>\n"
+members, at = {}, 8
+while at < len(data):
+    name, size = data[at:at + 16].decode().strip(), int(data[at + 48:at + 58])
+    members[name] = data[at + 60:at + 60 + size]
+    at += 60 + size + size % 2
+assert list(members) == ["debian-binary", "control.tar.gz", "data.tar.gz"] and members["debian-binary"] == b"2.0\n"
+control = {m.name: m for m in tarfile.open(fileobj=io.BytesIO(members["control.tar.gz"]))}
+ctar = tarfile.open(fileobj=io.BytesIO(members["control.tar.gz"]))
+fields = dict(line.split(": ", 1) for line in ctar.extractfile("./control").read().decode().splitlines())
+assert fields["Package"] == dev.package and fields["Version"] == "9.9.9"
+assert fields["Architecture"] == "iphoneos-arm"
+assert "Depends" not in fields
+assert ctar.extractfile("./conffiles").read() == b"/etc/ipad-bootloader.conf\n"
+for script in ("preinst", "postinst", "prerm", "postrm"):
+    member = control["./" + script]
+    assert member.mode == 0o755, script
+    text = ctar.extractfile(member).read()
+    assert text.startswith(b"#!/bin/sh\n") and text == (d / "debian" / script).read_bytes(), script
+preinst = ctar.extractfile("./preinst").read()
+assert dev.model.encode() in preinst and dev.build.encode() in preinst
+assert b"ipad-boot enable" in ctar.extractfile("./postinst").read()
+assert b"ipad-boot disable" in ctar.extractfile("./prerm").read()
+assert b"/var/db/ipad-bootloader" in ctar.extractfile("./postrm").read()
+
+dtar = tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"]))
+files = {m.name: m for m in dtar}
+assert all(m.uid == 0 and m.gid == 0 for m in list(files.values()) + list(control.values()))
+expected = {
+    "./usr/libexec/ipad-boot": 0o755,
+    "./Library/LaunchDaemons/local.ipad-bootloader.plist": 0o644,
+    "./Library/LaunchDaemons/local.ipad-bootloader.console.plist": 0o644,
+    "./Library/LaunchDaemons/local.ipad-bootloader.fastboot.plist": 0o644,
+    "./usr/share/ipad-bootloader/VERSION": 0o644,
+    "./etc/ipad-bootloader.conf": 0o644,
+    "./usr/share/ipad-bootloader/disable.list": 0o644,
+    "./usr/libexec/ipad-bootloader-helper": 0o755,
+    "./usr/libexec/ipad-partition": 0o755,
+}
+expected.update({"./usr/local/ipad-bootloader/" + n: int(m, 8) for n, m in dev.loader_files})
+expected.update({"./usr/local/ipad-bootloader/" + n: 0o644 for n in dev.apple_files})
+for path, mode in expected.items():
+    assert path in files and files[path].isfile(), path
+    assert files[path].mode == mode, (path, oct(files[path].mode))
+assert dtar.extractfile("./usr/libexec/ipad-boot").read() == binary
+for n in dev.apple_files:
+    assert dtar.extractfile("./usr/local/ipad-bootloader/" + n).read() == (n + " stand-in").encode()
+link = files["./usr/bin/ipad-boot"]
+assert link.issym() and link.linkname == "/usr/libexec/ipad-boot"
+for m in files.values():
+    assert m.mode & 0o022 == 0 or m.issym(), m.name  # launchd refuses writable plists
+    parent = m.name.rstrip("/").rsplit("/", 1)[0]
+    assert m.name.rstrip("/") == "." or files[parent].isdir(), m.name
+conf = dtar.extractfile("./etc/ipad-bootloader.conf").read().decode()
+assert "enabled=no" in conf.splitlines() and "helper=" in conf.splitlines()
+print("package: the .deb has the expected paths, modes, root ownership, conffile and maintainer scripts")
+PY
+
+    # The maintainer scripts must at least parse.
+    for script in "$d"/debian/*; do sh -n "$script"; done
+    echo "debian: the maintainer scripts parse"
+done

@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Scrive un sistema (un'immagine ext4 con /boot/payload.bin, docs/IMAGES.md) in una partizione dell'iPad,
+col cavo e l'iPad in iOS. L'immagine viene controllata prima e riletta dopo."""
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "host"))
+from ipadkit import state, steps, ui  # noqa: E402
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--partition", default="Linux", metavar="NOME",
+                   help="la partizione (./partizioni le elenca); se non si dice, Linux")
+    p.add_argument("image", metavar="FILE", help="l'immagine ext4")
+    args = p.parse_args()
+    if not os.path.isfile(args.image):
+        ui.stop("%s non è un file" % args.image)
+    udid = steps.one_ipad()
+    ctx = steps.Context(udid, state.State(udid), argparse.Namespace(image=args.image, ipsw=None))
+    try:
+        steps.attach(ctx)
+        steps.write_system(ctx, args.image, name=args.partition)
+        if ui.ask("Riavvio l'iPad?", True):
+            ctx.s.run("sync; (sleep 1; reboot) >/dev/null 2>&1 &", check=False)
+            ui.ok("riavvio")
+    finally:
+        ctx.s.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)

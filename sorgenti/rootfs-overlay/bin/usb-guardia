@@ -1,0 +1,85 @@
+#!/bin/sh
+# usb-guardia - rimette in piedi l'USB quando il cavo viene staccato e riattaccato: il controller resta bloccato
+# (sul PC: errore -71) finche' non si stacca e riattacca il driver. Lo stato del kernel non basta, puo' restare
+# "configured": si guarda anche il numero di frame del bus (DSTS, 0x86100808, bit 8-21), che col PC vivo cambia ogni
+# millisecondo. Registro in /tmp/usb.log.
+# Regola anche la ricarica (vedi carica) e legge la batteria per ipadui (vedi batteria). Argomento: secondi prima di poter riattaccare il driver.
+R=${RADICE:-}                                   # solo per le prove sul PC (test/test_carica.py)
+D=$R/sys/bus/platform/drivers/dwc2; N=86100000.usb
+frame() { echo $(( $(busybox devmem 0x86100808) >> 8 & 0x3fff )); }
+vivo() {
+    s=$(busybox cat $R/sys/class/udc/$N/state 2>/dev/null); f=-
+    [ "$s" = configured ] || return 1
+    a=$(frame); for i in 1 2 3; do f=$(frame); [ "$f" != "$a" ] && { f=scorre; return 0; }; done
+    f=fermo; return 1
+}
+
+# RICARICA. Il caricatore (LTC4099, I2C 0 indirizzo 0x09) limita la corrente presa dall'USB, e Linux eredita quel che
+# lascia iOS: avviando col cavo del PC restavano circa 100 mA e la batteria si scaricava a 0,3 A. Valori e ordine sono
+# quelli del driver AppleLTC4099Charger di iOS 5.1.1: registro 0 = limite d'ingresso (bit 7-5), carica 625 mA (bit 4-2
+# a zero), bit 1; il GPIO hi_i moltiplica il limite per 5/3. Il registro 1 (tensione di fine carica, timer) resta
+# quello di iOS. I registri non si rileggono: il solo byte leggibile e' lo stato, bit 7 = alimentazione presente.
+#   PC: 500 mA (USB 2.0); con "carica veloce" (13o numero di ui.conf = 2) 835. Alimentatore senza dati: 1000.
+# Stato in /tmp/carica.stato ("pc 500"), registro in /tmp/carica.log.
+HI=0xbfa0025c                                   # GPIO hi_i; si tocca solo se e' configurato come uscita
+hi() { case $(busybox devmem $HI 32) in 0x0000021[23]) busybox devmem $HI 32 0x21$1 ;; esac; }
+applica() {                                     # mA. Prima si toglie hi_i: mai oltre il limite nuovo o il vecchio
+    r=0x22; [ $1 = 1000 ] && r=0x82
+    hi 2
+    busybox i2cset -y 0 0x09 0x00 $r || return 1
+    [ $1 != 835 ] || hi 3
+}
+ma=; da=; via=; ospite=; tetto=; alzato=0; giri=0; detto=
+carica() {                                      # $1 = 0 se dall'altra parte c'e' un PC vivo
+    [ -e $R/dev/i2c-0 ] || return
+    st=$(busybox i2cget -y 0 0x09 0x02 2>/dev/null); case $st in 0x??) ;; *) return ;; esac
+    read -r t _ <$R/proc/uptime; t=${t%.*}
+    if [ $((st & 0x80)) = 0 ]; then             # niente alimentazione
+        # caduta subito dopo aver alzato il limite: la fonte non ce la fa, si resta a 500 finche' non la si stacca
+        if [ "$da" ] && [ ${ma:-0} -gt 500 ] && [ $((t - alzato)) -lt 15 ]; then tetto=500; fi
+        [ "$via" ] || via=$t
+        [ $((t - via)) -lt 60 ] || tetto=
+        da=; ospite=; voglio=500; chi=batteria
+    else
+        via=; [ "$da" ] || da=$t
+        [ $1 != 0 ] || ospite=1                 # un PC sospeso resta un PC finche' il cavo non si stacca
+        if [ "$ospite" ]; then
+            modo=; [ ! -r $R/tmp/ui.conf ] || read -r _ _ _ _ _ _ _ _ _ _ _ _ modo _ <$R/tmp/ui.conf
+            chi=pc; voglio=500; [ "$modo" != 2 ] || voglio=835
+        elif [ $((t - da)) -ge 40 ]; then chi=alimentatore; voglio=1000
+        else chi=attesa; voglio=500; fi
+        [ -z "$tetto" ] || [ $voglio -le $tetto ] || voglio=$tetto
+    fi
+    giri=$((giri + 1))                          # ogni tanto si riscrive comunque
+    if [ $voglio != "$ma" ] || [ $giri -ge 20 ]; then
+        applica $voglio || return
+        [ $voglio -le ${ma:-500} ] || alzato=$t
+        ma=$voglio; giri=0
+    fi
+    if [ "$chi $ma" != "$detto" ]; then
+        detto="$chi $ma"; echo "$detto" >$R/tmp/carica.stato; echo "${t}s: $detto ($st)" >>$R/tmp/carica.log
+    fi
+}
+
+# La batteria si legge qui: il suo chip risponde in 0,1 s e ipadui, leggendolo da se', fermerebbe lo schermo.
+B=$R/sys/class/power_supply/battery; lette=9
+batteria() {
+    lette=$((lette + 1)); [ $lette -ge 5 ] && [ -r $B/capacity ] || return
+    lette=0; read -r bc <$B/capacity && read -r bs _ <$B/status && read -r bv <$B/voltage_now && read -r bk <$B/temp && read -r t _ <$R/proc/uptime &&
+        echo "${t%.*} $bc $bs $bv $bk" >$R/tmp/batteria
+}
+
+[ -e $D/$N ] || exit 0
+trap '' HUP
+read -r t _ <$R/proc/uptime; pronto=$(( ${t%.*} + ${1:-30} )); male=0; attesa=2; prima=
+while :; do
+    busybox sleep 3; batteria; vivo; v=$?
+    carica $v
+    [ "$s $f" = "$prima" ] || { prima="$s $f"; echo "$(busybox cut -d. -f1 /proc/uptime)s: $prima" >>$R/tmp/usb.log; }
+    if [ $v = 0 ]; then male=0; attesa=2; continue; fi
+    read -r t _ <$R/proc/uptime; [ ${t%.*} -ge $pronto ] || continue
+    male=$((male + 1)); [ $male -lt $attesa ] && continue
+    male=0; [ $attesa -lt 8 ] && attesa=$((attesa + 2))         # senza cavo: da ogni 6 s a ogni 24
+    echo $N >$D/unbind; busybox sleep 1; echo $N >$D/bind; busybox sleep 1
+    busybox ifconfig usb0 192.168.7.2 netmask 255.255.255.0 up 2>/dev/null
+done

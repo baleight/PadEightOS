@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Le partizioni dell'iPad, col cavo e l'iPad in iOS.
+
+Ogni cambiamento viene prima calcolato e controllato, mostrato e chiesto; la tabella di prima si salva su questo
+PC; poi l'iPad si riavvia e si controlla il risultato. Quelle di iOS (System e Data) non si tolgono mai."""
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "host"))
+from ipadkit import parts, state, steps, ui  # noqa: E402
+
+
+def show(t):
+    ui.info("\n".join(t.describe()))
+    if t.pending:
+        ui.warn("iOS usa ancora la tabella di prima: quella nuova vale dal prossimo riavvio")
+
+
+def plan(ctx, tool, args):
+    out, code = parts.run(ctx, tool, args)
+    if code or out.get("plan_check", [""])[-1] != "passed":
+        ui.stop("non si può: %s; non ho cambiato niente" % out.get("error", ["stato %d" % code])[-1])
+    return out
+
+
+def ready(ctx, tool, t):
+    """stops when the table cannot change now; restarts first when a change waits"""
+    if t.pending:
+        ui.warn("c'è una tabella nuova che aspetta un riavvio")
+        if not ui.ask("Riavvio l'iPad?", True):
+            ui.stop("non ho cambiato niente")
+        steps.restart(ctx, "iOS deve ancora vedere le partizioni nuove")
+        t = parts.status(ctx, tool)
+        show(t)
+    if t.one("data_grow_mib"):
+        ui.warn("iOS usa %s MB in meno di quelli che ha" % t.one("data_grow_mib"))
+        ui.stop("prima lancia ./partizioni grow-data, poi ripeti")
+    if t.one("error"):
+        ui.stop("la tabella non si può cambiare: %s" % t.one("error"))
+    return t
+
+
+def after_restart(ctx, tool, check, what):
+    steps.restart(ctx, "iOS deve vedere la tabella nuova")
+    t = parts.status(ctx, tool)
+    show(t)
+    if not check(t):
+        ui.stop("dopo il riavvio la tabella non è come previsto (%s). Quella di prima è in %s" %
+                (what, ctx.state.dir))
+    return t
+
+
+def add(ctx, tool, t, name, mib):
+    t = ready(ctx, tool, t)
+    if t.named(name):
+        ui.stop("la partizione %s c'è già" % name)
+    p = plan(ctx, tool, "add %s %d" % (name, mib))
+    before, after = p["plan_data_mib"][-1].split()
+    first, last, size = p["plan_range"][-1].split()
+    ui.ok("calcolato e controllato, non ho ancora scritto niente:")
+    if p["plan_change"][-1] == "append":
+        ui.info("iOS        da %s a %s MB (i suoi file restano, cede solo spazio libero)" % (before, after))
+    else:
+        ui.info("iOS        non cambia (uso lo spazio libero, settori %s-%s)" % (first, last))
+    ui.info("%-10s nuova, %s MB, settori %s-%s" % (name, size, first, last))
+    if not ui.ask("Scrivo questa tabella?"):
+        ui.stop("non ho cambiato niente")
+    steps.apply(ctx, tool, "add %s %d" % (name, mib), "aggiunta di %s" % name)
+    ui.ok("scritta, riletta e giusta")
+    after_restart(ctx, tool, lambda t: t.named(name) and t.named(name).mib == mib, "manca %s" % name)
+    ui.ok("%s c'è: %d MB. Per metterci un sistema: avviatore/flash --partition %s FILE" % (name, mib, name))
+
+
+def remove(ctx, tool, t, name, keep_free):
+    target = t.named(name)
+    if not target:
+        ui.stop("non c'è una partizione %s" % name)
+    if name in parts.PROTECTED:
+        ui.stop("%s è di iOS: non si toglie" % name)
+    t = ready(ctx, tool, t)
+    target = t.named(name)
+    why = parts.in_use(ctx, target)
+    if why:
+        ui.stop("%s non si può togliere: %s" % (name, why))
+    p = plan(ctx, tool, "remove %s%s" % (name, " --keep-free" if keep_free else ""))
+    before, after = p["plan_data_mib"][-1].split()
+    gives_back = before != after
+    ui.ok("calcolato e controllato, non ho ancora scritto niente:")
+    ui.info("%-10s tolta: %d MB, %s, si perde tutto" % (name, target.mib, target.contents))
+    if gives_back:
+        ui.info("iOS        da %s a %s MB (se li prende dopo il riavvio)" % (before, after))
+    else:
+        ui.info("iOS        non cambia; lo spazio resta libero per ./partizioni add")
+    later = [q for q in t.partitions if q.n > target.n]
+    if later:
+        ui.warn("le partizioni che la seguono cambiano numero dopo il riavvio: %s" %
+                ", ".join("%s %d -> %d" % (q.name, q.n, q.n - 1) for q in later))
+    if not ui.ask_typed("Per toglierla scrivi il suo nome, %s:" % name, name):
+        ui.stop("non ho cambiato niente")
+    steps.apply(ctx, tool, "remove %s%s" % (name, " --keep-free" if keep_free else ""), "togliere %s" % name)
+    ui.ok("scritta, riletta e giusta")
+    t = after_restart(ctx, tool, lambda t: not t.named(name), "%s c'è ancora" % name)
+    ui.ok("%s non c'è più" % name)
+    if gives_back and t.one("data_grow_mib"):
+        grow(ctx, tool, t)
+
+
+def grow(ctx, tool, t):
+    if not t.one("data_grow_mib"):
+        ui.ok("iOS usa già tutto il suo spazio")
+        return
+    if t.pending:
+        ui.stop("la tabella nuova aspetta un riavvio: riavvia l'iPad e ripeti")
+    p, code = parts.run(ctx, tool, "grow-data")
+    if code:
+        ui.stop("non si può: %s" % p.get("error", ["stato %d" % code])[-1])
+    fs, size = p["plan_grow"][-1].split()
+    ui.info("spazio usato da iOS: da %s a %s MB (iOS resta acceso)" % (fs, size))
+    if not ui.ask("Lo allargo?", True):
+        ui.stop("non ho cambiato niente; lo fa ./partizioni grow-data quando vuoi")
+    done, code = parts.run(ctx, tool, "grow-data --yes")
+    if code:
+        ui.stop("non riuscito: %s" % done.get("error", ["stato %d" % code])[-1])
+    ui.ok("fatto")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="partizioni", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command")
+    sub.add_parser("list", help="le partizioni, cosa contengono, lo spazio libero")
+    a = sub.add_parser("add", help="una partizione nuova (MIB in MB), dallo spazio libero o da quello di iOS")
+    a.add_argument("name")
+    a.add_argument("mib", type=int)
+    r = sub.add_parser("remove", help="toglie una partizione e tutto quello che contiene")
+    r.add_argument("name")
+    r.add_argument("--keep-free", action="store_true",
+                   help="lascia libero il suo spazio invece di ridarlo a iOS")
+    sub.add_parser("grow-data", help="fa usare a iOS tutto il suo spazio")
+    args = p.parse_args()
+    udid = steps.one_ipad()
+    ctx = steps.Context(udid, state.State(udid), argparse.Namespace(image=None, ipsw=None))
+    try:
+        steps.attach(ctx, launcher=False)
+        tool = parts.tool(ctx)
+        t = parts.status(ctx, tool)
+        show(t)
+        if args.command == "add":
+            add(ctx, tool, t, args.name, args.mib)
+        elif args.command == "remove":
+            remove(ctx, tool, t, args.name, args.keep_free)
+        elif args.command == "grow-data":
+            grow(ctx, tool, t)
+        else:
+            ui.info("una nuova può andare da %s a %s MB, a passi di %s (%s dallo spazio libero, %s da iOS, che tiene %s MB liberi)"
+                    % (t.one("min_mib"), t.one("max_mib"), t.one("chunk_mib"), t.one("max_free_mib"),
+                       t.one("max_data_mib"), t.one("reserve_mib")))
+    finally:
+        ctx.s.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)

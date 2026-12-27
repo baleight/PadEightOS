@@ -1,0 +1,35 @@
+#!/bin/sh
+# app - le app di AppStorEight. Stanno in /app/ID, in RAM; memo le tiene anche nella memoria interna, a parte dai documenti.
+#   app installa FILE.app    la mette, o la aggiorna; l'interfaccia se ne accorge da sola entro un secondo
+#   app togli ID             toglie l'app, non i suoi documenti
+#   app elenco               ID, versione e nome di quelle installate
+# Un pacchetto e' un .tar.gz con app.txt (righe "chiave valore": app, nome, versione, api...), ID.mod e gli altri file dell'app, senza cartelle.
+# Esito 0, o 1 col motivo. La firma l'ha gia' controllata chi l'ha scaricato (../../browser/negozio.h).
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin; A=${APPDIR:-/app}; R=${RUNDIR:-/tmp}; N=$A/.nuova; V=$A/.vecchia
+no() { echo "$*"; exit 1; }
+campo() { busybox sed -n "s/^$1 //p" "$2" 2>/dev/null | busybox head -n 1; }
+solo() { i=0; busybox mkdir -p $A; while ! busybox mkdir $A/.uso 2>/dev/null; do i=$((i + 1)); [ $i -gt 40 ] && break; busybox sleep 1; done; trap 'busybox rm -rf $N $V $A/.uso' EXIT; }     # una alla volta
+case $1 in
+installa)
+    [ -s "$2" ] || no "Il pacchetto non c'è"
+    solo; busybox rm -rf $N $V; busybox mkdir $N; busybox tar xzf "$2" -C $N 2>/dev/null || no "Il pacchetto è rovinato"
+    [ -f $N/app.txt ] && [ -z "$(busybox find $N -mindepth 1 ! -type f)" ] || no "Il pacchetto è rovinato"
+    id=$(campo app $N/app.txt); case $id in ''|*[!a-z0-9]*) no "Il pacchetto è rovinato" ;; esac
+    [ -f $N/$id.mod ] || no "Il pacchetto è rovinato"
+    [ "$(campo api $N/app.txt)" = "${API:-$(busybox cat /etc/app.api 2>/dev/null)}" ] || no "È fatta per un'altra versione del sistema"
+    busybox chmod 755 $N/*
+    for f in $N/*; do                           # un programma che c'e' gia' in un'altra app non si tiene due volte
+        n=${f##*/}; case $n in *.mod|app.txt) continue ;; esac
+        for o in $A/*/$n; do [ -f "$o" ] && [ "$o" != "$A/$id/$n" ] && busybox cmp -s "$f" "$o" && busybox ln -f "$o" "$f" && break; done
+    done
+    [ -d $A/$id ] && busybox mv $A/$id $V
+    busybox mv $N $A/$id || { [ -d $V ] && busybox mv $V $A/$id; no "Memoria piena"; }
+    [ -f $R/app.guaste ] && busybox sed -i "/^$id /d" $R/app.guaste
+    campo nome $A/$id/app.txt ;;
+togli)
+    case $2 in ''|*[!a-z0-9]*) no "Quale app?" ;; esac
+    solo; [ -d $A/$2 ] || no "Quest'app non c'è"
+    busybox rm -rf $V; busybox mv $A/$2 $V; [ -f $R/app.guaste ] && busybox sed -i "/^$2 /d" $R/app.guaste; exit 0 ;;
+elenco) for d in $A/*/app.txt; do [ -f "$d" ] && echo "$(campo app $d) $(campo versione $d) $(campo nome $d)"; done; exit 0 ;;
+*) echo "uso: app installa FILE | togli ID | elenco"; exit 2 ;;
+esac

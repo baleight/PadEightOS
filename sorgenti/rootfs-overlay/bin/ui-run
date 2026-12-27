@@ -1,0 +1,22 @@
+#!/bin/sh
+# ui-run - tiene viva l'interfaccia. Se si chiude per colpa di un'app, l'interfaccia lo scrive in /tmp/app.caduta (desktop/guasti.h); qui il
+# nome passa in app.dire, e lei appena riparte lo dice. Dopo due volte quell'app la lascia ferma: si riparte e basta. Se invece si chiude con un errore 3 volte di fila (ogni volta entro un minuto)
+# e non si sa perche', si prova senza le app ("ipadui sicura"); se non basta, dopo altre 2 volte si passa al vecchio desktop fbdesk.
+# Forzare il vecchio desktop: touch /tmp/ui.off; busybox pkill ipadui
+FBDESK=${FBDESK:-/bin/fbdesk}; UI=${UI:-/bin/ipadui}; R=${RUNDIR:-/tmp}
+now() { read up _ </proc/uptime; echo "${up%%.*}"; }
+fails=0
+while :; do
+    if [ -x $UI ] && [ $fails -lt 5 ] && [ ! -e $R/ui.off ]; then
+        m=; [ $fails -ge 3 ] && m=sicura
+        t=$(now); busybox mv -f $R/app.caduta $R/app.dire 2>/dev/null || busybox rm -f $R/app.dire
+        $UI $m >$R/ipadui.log 2>&1
+        rc=$?
+        echo "$(now)s: ipadui $m uscito (rc=$rc) $(busybox cat $R/app.caduta 2>/dev/null)" >>$R/ipadui.exit
+        if [ $rc = 0 ] || [ $(($(now) - t)) -gt 60 ]; then fails=0; fi
+        [ $rc = 0 ] || [ -s $R/app.caduta ] || fails=$((fails + 1))
+    else
+        "$FBDESK" >/dev/null 2>&1
+    fi
+    busybox sleep 1
+done

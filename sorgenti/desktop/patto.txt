@@ -1,0 +1,639 @@
+# Generato da desktop/moduli.py: le cose del sistema usate dalle app pubblicate, com'erano quando sono state compilate.
+APP_API	2
+A	nome extern struct app*AP[48],no_app,*A;
+ADDR_H	macro  60
+AP	nome extern struct app*AP[48],no_app,*A;
+APPDIR	macro  "/app"
+APP_DARK	numero 1
+APP_TAP2	numero 4
+APP_USKB	numero 2
+ARCDIR	macro  "/archivio"
+AS_HUES	macro  24
+B	nome extern struct btn B[160];
+BK_COLS	macro  (PORT||bk_one?1:2)
+BK_TXT	macro  (4<<20)
+B_ACDEL	numero 276
+B_ACSAVE	numero 275
+B_ADEL	numero 146
+B_AGENDA	numero 141
+B_ANEW	numero 145
+B_ANEXT	numero 143
+B_APREV	numero 142
+B_ATODAY	numero 144
+B_BFM	numero 138
+B_BFP	numero 139
+B_BKDEL	numero 193
+B_BKEEP	numero 200
+B_BNEXT	numero 137
+B_BOTTOM	numero 9
+B_BPREV	numero 136
+B_BTHEME	numero 140
+B_BWEB	numero 187
+B_CALC	numero 46
+B_CKEY	numero 60
+B_CLEAR	numero 8
+B_CODEL	numero 281
+B_COEDIT	numero 279
+B_COL	numero 90
+B_CONEW	numero 278
+B_CONT	numero 277
+B_COSAVE	numero 280
+B_CPATT	numero 271
+B_CPCC	numero 272
+B_CPDEL	numero 273
+B_CPNEW	numero 274
+B_CPSEND	numero 270
+B_DNEW	numero 27
+B_DOPEN	numero 28
+B_DRAW	numero 19
+B_DSAVE	numero 29
+B_ERASE	numero 30
+B_FDOC	numero 31
+B_FONT	numero 7
+B_GAMES	numero 160
+B_GFLAG	numero 162
+B_GLEV	numero 189
+B_GM	numero 165
+B_GNEW	numero 161
+B_GUNDO	numero 188
+B_IXOPEN	numero 196
+B_KBD	numero 6
+B_KILL	numero 11
+B_LBTOP	numero 192
+B_LIB	numero 191
+B_LIBRI	numero 135
+B_METEO	numero 174
+B_MON	numero 4
+B_MSADD	numero 264
+B_MSALL	numero 259
+B_MSANX	numero 266
+B_MSDEL	numero 262
+B_MSDN	numero 257
+B_MSFW	numero 260
+B_MSMORE	numero 261
+B_MSOPEN	numero 268
+B_MSORIG	numero 265
+B_MSRE	numero 258
+B_MSSAVE	numero 269
+B_MSUNR	numero 263
+B_MSUP	numero 256
+B_MUSIC	numero 130
+B_NEWS	numero 182
+B_NKBD	numero 22
+B_NO	numero 17
+B_NUNDO	numero 231
+B_PDFOL	numero 207
+B_PDMINE	numero 206
+B_PFPAG	numero 195
+B_PFTXT	numero 194
+B_PHDEL	numero 124
+B_PHN	numero 123
+B_PHOTO	numero 105
+B_PHP	numero 122
+B_PHSEND	numero 284
+B_PHSHOW	numero 164
+B_PHWALL	numero 163
+B_POACC	numero 255
+B_POALL	numero 252
+B_POD	numero 205
+B_PODEL	numero 254
+B_POFIND	numero 248
+B_POMORE	numero 249
+B_PONEW	numero 250
+B_POREF	numero 247
+B_POSEEN	numero 253
+B_POSEL	numero 251
+B_POSTA	numero 246
+B_ROW	numero 420
+B_SIZE	numero 100
+B_SORT	numero 10
+B_TERM	numero 3
+B_TUBE	numero 45
+B_UNDO	numero 26
+B_VIDEOS	numero 159
+B_VM10	numero 48
+B_VP10	numero 49
+B_VPAUSE	numero 47
+B_VSIZE	numero 51
+B_VSND	numero 50
+B_WIKI	numero 183
+B_WKDICT	numero 201
+B_WKFIELD	numero 185
+B_WKSEARCH	numero 186
+C	macro (ruolo) as_c[C_##ruolo]
+CM	macro (i) (1<<CM_##i)
+C_BOX_LOWEST	numero 25
+C_N	numero 44
+C_ON_SURFACE	numero 30
+DL_DIR	macro  RUNDIR "/scarico"
+DOCDIR	macro  "/documenti"
+F	nome extern struct fent{char name[100];char dir,reg;unsigned long size;}F[500];
+FM_ASC	numero 0
+FM_NAME	numero 2
+FM_PW	numero 1
+FM_TEXT	numero 3
+FOTOBIN	macro  PROG("foto","foto")
+H	nome extern int W,H,orient;
+ICON	macro  52
+IX_MAX	macro  1500
+KBH	macro  296
+KBY	macro  (NAVY-KBH-(sg_on()?46:0))
+KILL	macro  kill
+K_CTRL	numero 2
+K_DEL	numero 14
+K_HIDE	numero 8
+K_INT	numero 7
+K_UP	numero 3
+LB_DIR	macro  DOCDIR "/Libri"
+LB_TOT	macro  (8<<20)
+MB	nome extern struct{char id[24],why[96];}MB[48];
+NAVH	macro  56
+NAVY	macro  (H-NAVH)
+NSDIR	macro  "/browser"
+OX	macro  ((W-1024)/2)
+OY	macro  ((H-768)/2)
+PC_IP	macro  "192.168.7.1"
+PG_AREA	macro  (768*932)
+PG_H	macro  (NAVY-TOPH)
+PORT	macro  (orient>=2)
+PROCDIR	macro  "/proc"
+PROG	macro (id,n) APPDIR "/" id "/" n
+PROXY_IP	macro  PC_IP
+RGB	macro (r,g,b) (((unsigned)(r)<<16)|((unsigned)(g)<<8)|(unsigned)(b))
+RUNDIR	macro  "/tmp"
+SERV	macro (r,n,a) {#n,(void**)&n},
+ST_ACC	numero 1
+ST_CHIP	numero 14
+ST_CHON	numero 15
+ST_DIS	numero 17
+ST_KEY	numero 3
+ST_NORM	numero 0
+ST_OUT	numero 10
+ST_RED	numero 2
+ST_ROW	numero 7
+ST_SW	numero 8
+ST_TXT	numero 11
+SY_account_circle	macro  "\356\202\252"
+SY_add	macro  "\356\200\217"
+SY_arrow_downward	macro  "\356\201\233"
+SY_arrow_upward	macro  "\356\201\234"
+SY_attach_file	macro  "\356\202\246"
+SY_backspace	macro  "\356\201\216"
+SY_bookmark	macro  "\356\201\264"
+SY_broken_image	macro  "\356\202\214"
+SY_cake	macro  "\356\202\230"
+SY_call	macro  "\356\202\236"
+SY_cancel	macro  "\356\201\266"
+SY_check	macro  "\356\200\216"
+SY_checklist	macro  "\356\200\262"
+SY_chevron_left	macro  "\356\200\212"
+SY_chevron_right	macro  "\356\200\211"
+SY_close	macro  "\356\200\215"
+SY_contacts	macro  "\356\202\234"
+SY_contrast	macro  "\356\201\251"
+SY_delete	macro  "\356\200\223"
+SY_delete_sweep	macro  "\356\202\207"
+SY_developer_board	macro  "\356\200\254"
+SY_dictionary	macro  "\356\201\256"
+SY_download	macro  "\356\200\276"
+SY_drafts	macro  "\356\202\254"
+SY_edit	macro  "\356\200\224"
+SY_error	macro  "\356\201\270"
+SY_event	macro  "\356\202\231"
+SY_event_available	macro  "\356\202\232"
+SY_expand_more	macro  "\356\200\213"
+SY_flag	macro  "\356\202\245"
+SY_folder_f	macro  "\356\200\265"
+SY_forward	macro  "\356\202\251"
+SY_fullscreen	macro  "\356\202\204"
+SY_fullscreen_exit	macro  "\356\202\205"
+SY_hard_drive	macro  "\356\200\273"
+SY_inbox	macro  "\356\202\255"
+SY_info	macro  "\356\200\225"
+SY_keyboard	macro  "\356\201\245"
+SY_language	macro  "\356\201\212"
+SY_library_books	macro  "\356\202\242"
+SY_location_on	macro  "\356\202\227"
+SY_mail	macro  "\356\202\237"
+SY_mark_email_unread	macro  "\356\202\253"
+SY_memory	macro  "\356\200\256"
+SY_more_horiz	macro  "\356\200\227"
+SY_movie	macro  "\356\200\270"
+SY_note_add	macro  "\356\201\242"
+SY_open_in_new	macro  "\356\200\277"
+SY_pause_f	macro  "\356\201\201"
+SY_person_add	macro  "\356\202\235"
+SY_photo_library	macro  "\356\202\213"
+SY_picture_as_pdf	macro  "\356\200\272"
+SY_play_arrow_f	macro  "\356\201\200"
+SY_podcasts	macro  "\356\202\220"
+SY_refresh	macro  "\356\200\222"
+SY_replay	macro  "\356\202\206"
+SY_reply	macro  "\356\202\247"
+SY_reply_all	macro  "\356\202\250"
+SY_search	macro  "\356\200\221"
+SY_search_off	macro  "\356\201\255"
+SY_send	macro  "\356\202\212"
+SY_slideshow	macro  "\356\202\210"
+SY_star	macro  "\356\201\246"
+SY_sticky_note_2	macro  "\356\202\241"
+SY_swap_horiz	macro  "\356\202\202"
+SY_swap_vert	macro  "\356\201\210"
+SY_sync	macro  "\356\201\243"
+SY_text_decrease	macro  "\356\202\244"
+SY_text_fields	macro  "\356\201\250"
+SY_text_increase	macro  "\356\202\243"
+SY_toc	macro  "\356\201\252"
+SY_today	macro  "\356\202\233"
+SY_translate	macro  "\356\202\201"
+SY_tune	macro  "\356\201\230"
+SY_undo	macro  "\356\201\241"
+SY_usb	macro  "\356\200\201"
+SY_volume_off	macro  "\356\200\240"
+SY_volume_up	macro  "\356\200\237"
+SY_wallpaper	macro  "\356\202\211"
+SY_warning	macro  "\356\201\235"
+SY_wifi_off	macro  "\356\201\261"
+SY_work	macro  "\356\202\240"
+S_AGENDA	numero 18
+S_BOOKS	numero 16
+S_CALC	numero 10
+S_COMP	numero 31
+S_CONT	numero 33
+S_DRAW	numero 5
+S_FILE	numero 4
+S_FILM	numero 35
+S_GAME	numero 21
+S_GAMES	numero 20
+S_HOME	numero 0
+S_LIB	numero 26
+S_MACC	numero 32
+S_MAIL	numero 30
+S_METEO	numero 22
+S_MON	numero 2
+S_MUSIC	numero 15
+S_NEWS	numero 24
+S_PHOTO	numero 13
+S_POD	numero 28
+S_READ	numero 17
+S_TERM	numero 1
+S_VID	numero 9
+S_VIDEOS	numero 19
+S_WEB	numero 8
+S_WIKI	numero 25
+TN_PLAIN	numero 0
+TN_WARN	numero 4
+TOPH	macro  36
+TUBE	macro  "http:
+T_CANCEL	numero 3
+T_DOWN	numero 0
+T_GRAB	numero 4
+T_HOLD	numero 5
+T_MOVE	numero 1
+T_SWIPE	numero 6
+T_TAP	numero 7
+T_UP	numero 2
+W	nome extern int W,H,orient;
+action	nome extern void action(int id);
+add	nome extern void add(int id,int x,int y,int w,int h,int st,const char*lab);
+ag_show	servizio SERV(int,ag_show,(long day))
+ap_hush	nome extern void ap_hush(void);
+ap_want	nome extern int ap_want(const char*name);
+app_tile	nome extern void app_tile(const struct icon*ic,int hue,const char*name,void(*more)(int x,int y,int s,unsigned c,unsigned bg),int x,int y,int s,int down);
+as_c	nome extern const unsigned*as_c;
+as_dark	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+as_dk	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+as_from	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+as_hue	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+as_icon	nome extern const unsigned as_icon[24][2][2];
+as_mode	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+as_mono	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+as_roles	nome extern const unsigned as_roles[24+1][2][C_N];
+as_to	nome extern int as_mode,as_hue,as_mono,as_from,as_to,as_dark,as_dk;
+ask	nome extern void ask(int act,const char*title,const char*l1,const char*yes,int danger);
+ask_more	nome extern void ask_more(const char*title,const char*l1,void(*more)(void),int tall);
+bar	nome extern void bar(const struct scroll*s);
+base	nome extern const char*base(const char*p);
+bb	nome extern unsigned*fb,bb[(1024*768)];
+bk_again	nome extern void bk_again(void);
+bk_article	nome extern int bk_article(int from,const char*file,const char*title,const char*when);
+bk_free	nome extern int bk_free,bk_gen,bk_last;
+bk_from	nome extern int bk_from;
+bk_gen	nome extern int bk_free,bk_gen,bk_last;
+bk_hy	nome extern int bk_it,bk_hy;
+bk_img	nome extern int bk_img,bk_one,bk_low,bk_kept;
+bk_inv	nome extern int bk_size,bk_theme,bk_inv,bk_lw,bk_lf;
+bk_it	nome extern int bk_it,bk_hy;
+bk_kept	nome extern int bk_img,bk_one,bk_low,bk_kept;
+bk_kind	nome extern char bk_txt[(4<<20)+8],bk_kind[24],bk_url[400];
+bk_last	nome extern int bk_free,bk_gen,bk_last;
+bk_len	nome extern int bk_len,bk_pg[30000],bk_np,bk_page,bk_pos;
+bk_lf	nome extern int bk_size,bk_theme,bk_inv,bk_lw,bk_lf;
+bk_live	nome extern int bk_live(void);
+bk_low	nome extern int bk_img,bk_one,bk_low,bk_kept;
+bk_lw	nome extern int bk_size,bk_theme,bk_inv,bk_lw,bk_lf;
+bk_nav	nome extern void bk_nav(int id,const char*l);
+bk_np	nome extern int bk_len,bk_pg[30000],bk_np,bk_page,bk_pos;
+bk_one	nome extern int bk_img,bk_one,bk_low,bk_kept;
+bk_page	nome extern int bk_len,bk_pg[30000],bk_np,bk_page,bk_pos;
+bk_pg	nome extern int bk_len,bk_pg[30000],bk_np,bk_page,bk_pos;
+bk_pos	nome extern int bk_len,bk_pg[30000],bk_np,bk_page,bk_pos;
+bk_show	nome extern void bk_show(int from,const char*kind,const char*url);
+bk_size	nome extern int bk_size,bk_theme,bk_inv,bk_lw,bk_lf;
+bk_step	nome extern void bk_step(int d);
+bk_take	nome extern void bk_take(int from);
+bk_theme	nome extern int bk_size,bk_theme,bk_inv,bk_lw,bk_lf;
+bk_turns	nome extern void bk_turns(void);
+bk_txt	nome extern char bk_txt[(4<<20)+8],bk_kind[24],bk_url[400];
+bk_url	nome extern char bk_txt[(4<<20)+8],bk_kind[24],bk_url[400];
+blit	nome extern void blit(const unsigned*s,int x0,int y0,int x1,int y1,int orient);
+btn	nome extern struct btn*btn(int id);
+c_show	servizio SERV(int,c_show,(double v))
+card	nome extern void card(int x,int y,int w,int h);
+cb	nome extern unsigned short cb[60000];
+cb_from8	nome extern int cb_from8(const char*s,int n);
+cb_n	nome extern int cb_n,cb_new;
+cb_new	nome extern int cb_n,cb_new;
+cc_inval	nome extern void cc_inval(void);
+cc_on	nome extern int cc_on,sl_who,nbs,nbd,gst;
+ck_ring	nome extern void ck_ring(const char*title,const char*l);
+clip	nome extern const char*clip(const struct font*f,const char*s,int w);
+co_bday	servizio SERV(int,co_bday,(int day,int nth,char*o,int n))
+co_look	servizio SERV(int,co_look,(int i))
+co_mail	servizio SERV(int,co_mail,(const char*q,int nth,int whole,char*name,int n,char*mail,int m))
+co_new	servizio SERV(int,co_new,(const char*name,const char*mail))
+co_with	servizio SERV(int,co_with,(const char*mail))
+cp_new	servizio SERV(int,cp_new,(int kind,const char*to))
+cp_uses	servizio SERV(int,cp_uses,(const char*path))
+cpu_pct	nome extern int cpu_pct,ram_pct;
+cpu_ticks	nome extern unsigned long cpu_ticks(const char*s);
+cpy32	nome extern void cpy32(unsigned*d,const unsigned*s,int n);
+ctrl	nome extern int kbd_on,tsz,shift,ctrl;
+cx0	nome extern int cx0,cy0,cx1,cy1;
+cx1	nome extern int cx0,cy0,cx1,cy1;
+cy0	nome extern int cx0,cy0,cx1,cy1;
+cy1	nome extern int cx0,cy0,cx1,cy1;
+d_civil	nome extern void d_civil(long z,int*y,int*m,int*d);
+d_from	nome extern long d_from(int y,int m,int d);
+d_gone	servizio SERV(int,d_gone,(const char*path))
+d_open	servizio SERV(int,d_open,(const char*path))
+d_sc	nome extern struct scroll*d_sc;
+d_wd	nome extern int d_wd(long day);
+d_x	nome extern int d_x,d_y;
+d_y	nome extern int d_x,d_y;
+dir_clean	nome extern void dir_clean(const char*dir);
+disk	nome extern void disk(int cx,int cy,int r,unsigned c);
+dl_name	nome extern char dl_name[128];
+dlg	nome extern struct{const char*title,*l1;char l2[96];const char*yes;int act,danger;void(*more)(void);int tall;}dlg;
+dlg_on	nome extern int dlg_on;
+down_on	nome extern int down_on(int id);
+dr	nome extern struct{int x0,y0,x1,y1;}dr[16];
+draw	nome extern void draw(void);
+edge	nome extern void edge(int x,int y,int w,int h,int r,int t,unsigned c);
+empty	nome extern void empty(int y,const char*s,const char*t,const char*u);
+empty_in	nome extern void empty_in(int x,int w,int y,const char*s,const char*t,const char*u);
+ends	nome extern int ends(const char*s,const char*e);
+eqi	nome extern int eqi(const char*a,const char*b);
+exists	nome extern int exists(const char*p);
+f_big	nome extern const struct font f_big;
+f_choose	nome extern void f_choose(void);
+f_lab	nome extern const struct font f_lab;
+f_m10	nome extern const struct font f_m10;
+f_m13	nome extern const struct font f_m13;
+f_m8	nome extern const struct font f_m8;
+f_mid	nome extern const struct font f_mid;
+f_small	nome extern const struct font f_small;
+f_title	nome extern const struct font f_title;
+f_txt	nome extern const struct font f_txt;
+fast_chg	nome extern int show_cur,fast_chg;
+fb	nome extern unsigned*fb,bb[(1024*768)];
+fd_add	nome extern void fd_add(const char*lab,int i,const char*t,const char*d);
+fd_all	nome extern const char*fd_all(const char*s);
+fill	nome extern void fill(int x,int y,int w,int h,unsigned c);
+fill_a	nome extern void fill_a(int x,int y,int w,int h,unsigned c,int a);
+find	nome extern const struct glyph*find(const struct font*f,int cp);
+find_box	nome extern void find_box(int id,int x,int y,int w,int h,const char*s,const char*hint,int edit);
+flash	nome extern int press,press_in,flash;
+fm_add	nome extern void fm_add(char*s,int n,const char*lab,const char*hint,int kind);
+fm_c	nome extern int fm_k,fm_on,fm_c,fm_o,fm_lw;
+fm_clear	nome extern void fm_clear(void);
+fm_draw	nome extern void fm_draw(void);
+fm_focus	nome extern void fm_focus(int i,int x);
+fm_k	nome extern int fm_k,fm_on,fm_c,fm_o,fm_lw;
+fm_lw	nome extern int fm_k,fm_on,fm_c,fm_o,fm_lw;
+fm_o	nome extern int fm_k,fm_on,fm_c,fm_o,fm_lw;
+fm_on	nome extern int fm_k,fm_on,fm_c,fm_o,fm_lw;
+fm_place	nome extern void fm_place(int i,int x,int y,int w);
+frame	nome extern void frame(int x,int y,int w,int h,int r,unsigned c);
+g_nm	nome extern const char*const g_nm[7];
+gauge	nome extern void gauge(int x,int y,int w,int f,unsigned c);
+glyph	nome extern void glyph(const struct font*f,const struct glyph*g,int x,int base,unsigned c);
+go	nome extern void go(int s);
+go_ret	nome extern void go_ret(void);
+gst	nome extern int cc_on,sl_who,nbs,nbd,gst;
+held	nome extern unsigned held(unsigned c,unsigned on);
+hhmm	nome extern void hhmm(char*o,long s);
+hi	nome extern struct{char u[400],t[100];}hi[8];
+hsize	nome extern void hsize(char*o,int n,unsigned long b);
+iabs	funzione static int iabs(int v){return v<0?-v:v;}
+imax	funzione static int imax(int a,int b){return a>b?a:b;}
+imin	funzione static int imin(int a,int b){return a<b?a:b;}
+in_dir	nome extern int in_dir(const char*p,const char*d);
+in_docs	nome extern int in_docs(const char*p);
+inval	nome extern void inval(int x,int y,int w,int h);
+inval_all	nome extern void inval_all(void);
+inval_btn	nome extern void inval_btn(int id);
+io	nome extern char io[60000*3+1];
+is_ext	nome extern int is_ext(const char*n,const char*e);
+is_img	nome extern int is_img(const char*n);
+item	nome extern void item(int id,int x,int y,int w,int h,const char*s,int tone,const char*t,const char*sub,const char*val,int on);
+ix_at	nome extern int ix_at[1500],ix_pg[1500];
+ix_back	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_edit	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_fold	nome extern int ix_fold(int c);
+ix_found	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_from	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_il	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_m	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_n	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_on	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_pg	nome extern int ix_at[1500],ix_pg[1500];
+ix_scroll	nome extern void ix_scroll(void);
+ix_sl	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+ix_to	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
+kb_on	nome extern int kb_on(void);
+kbd_on	nome extern int kbd_on,tsz,shift,ctrl;
+key	nome extern unsigned long key(const char*t,const char*k);
+layout	nome extern void layout(void);
+lb_part	nome extern int lb_part(char*o,const char*s,int max);
+lb_used	nome extern long lb_used(void);
+line	nome extern void line(int x,int y,int w);
+lk_drag	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
+lk_min	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
+lk_x	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
+lock_on	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
+locked	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
+m_nm	nome extern const char*const m_nm[12];
+m_playing	servizio SERV(int,m_playing,(void))
+m_shuf	nome extern int m_shuf,r_last;
+m_toggle	servizio SERV(void,m_toggle,(void))
+mask_at	nome extern void mask_at(const unsigned char*m,int n,int x,int y,int s,unsigned c);
+mask_px	nome extern int mask_px(const unsigned char*m,int n,int i,int j,int s);
+mem_tot	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
+mem_used	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
+mix	funzione static unsigned mix(unsigned d,unsigned c,unsigned a){unsigned rb=d&0xff00ff,g=d&0xff00;rb=((rb<<8)+((c&0xff00ff)-rb)*a)>>8;g=((g<<8)+((c&0xff00)-g)*a)>>8;return(rb&0xff00ff)|(g&0xff00);}
+mmss	nome extern void mmss(char*o,int n,int ms);
+mp_look	servizio SERV(int,mp_look,(const char*q))
+n_body	nome extern void n_body(void);
+n_dirty	nome extern int n_ro,n_dirty,n_kbd;
+n_draw	nome extern void n_draw(void);
+n_emb	nome extern int n_emb,fm_on;
+n_kbd	nome extern int n_ro,n_dirty,n_kbd;
+n_ro	nome extern int n_ro,n_dirty,n_kbd;
+n_show	nome extern void n_show(int from);
+n_size	nome extern void n_size(void);
+n_wrap	nome extern void n_wrap(void);
+nav	nome extern void nav(int id,int x,int w,int st,const char*lab);
+nav_inval	nome extern void nav_inval(int x,int w);
+nb	nome extern int nb;
+nbd	nome extern int cc_on,sl_who,nbs,nbd,gst;
+nbs	nome extern int cc_on,sl_who,nbs,nbd,gst;
+nc	nome extern int nl,nc;
+net_rx	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
+net_tx	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
+new_name	nome extern void new_name(char*o,int n,const char*pre,const char*ext);
+next_pair	nome extern int next_pair(char**s,char**name,char**url,int max);
+nl	nome extern int nl,nc;
+no_app	nome extern struct app*AP[48],no_app,*A;
+notice	nome extern int notice(int x,int y,int w,const char*s,int tone,const char*t);
+now_ms	nome extern long now_ms(void);
+nt_on	nome extern int nt_on;
+nu_c	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
+nu_cnt	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
+nu_h	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
+nu_k	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
+nu_n	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
+num	nome extern unsigned long num(const char*s);
+num_fmt	nome extern int num_fmt(char*o,double v);
+nw_err	nome extern char nw_err[96];
+nw_fields	nome extern int nw_fields(char*l,char**f,int n);
+nw_read	nome extern int nw_read(const char*file,char*b,int max);
+nw_start	nome extern int nw_start(const char*app,const char*mode,const char*arg,const char*out);
+orient	nome extern int W,H,orient;
+over	nome extern int over;
+para	nome extern int para(const struct font*f,int x,int y,int w,const char*s,unsigned c);
+para_h	nome extern int para_h(const struct font*f,int w,const char*s);
+parse_stat	nome extern int parse_stat(int pid,struct proc*p);
+pipe_sig	nome extern void pipe_sig(int ignora);
+po_ready	servizio SERV(int,po_ready,(void))
+press	nome extern int press,press_in,flash;
+press_in	nome extern int press,press_in,flash;
+put_file	nome extern int put_file(const char*p,const void*d,int n);
+r_last	nome extern int m_shuf,r_last;
+ram_pct	nome extern int cpu_pct,ram_pct;
+rate	nome extern void rate(char*o,int n,unsigned long b);
+raw_x	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+raw_y	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+rc_on	nome extern int rc_on;
+rd_from	nome extern int scr,rd_from,rd_gen;
+rd_gen	nome extern int scr,rd_from,rd_gen;
+rdfile	nome extern int rdfile(const char*p,char*b,int max);
+rrect	nome extern void rrect(int x,int y,int w,int h,int r,unsigned c,int a);
+rt_by	nome extern int rt_by(int tile);
+rt_held	nome extern int rt_n,rt_on,rt_thru,rt_held;
+rt_here	nome extern int rt_here(void);
+rt_n	nome extern int rt_n,rt_on,rt_thru,rt_held;
+rt_on	nome extern int rt_n,rt_on,rt_thru,rt_held;
+rt_thru	nome extern int rt_n,rt_on,rt_thru,rt_held;
+run_bg	nome extern int run_bg(char*const av[],int*out);
+save_conf	nome extern void save_conf(void);
+say	nome extern void say(const char*s);
+scr	nome extern int scr,rd_from,rd_gen;
+scroll_to	nome extern int scroll_to(struct scroll*s,int p);
+scroller	nome extern struct scroll*scroller(void);
+seen	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+set32	nome extern void set32(unsigned*d,unsigned c,int n);
+set_orient	nome extern void set_orient(int o);
+sf_set	nome extern void sf_set(const char*p);
+sg_on	nome extern int sg_on(void);
+shift	nome extern int kbd_on,tsz,shift,ctrl;
+show_cur	nome extern int show_cur,fast_chg;
+skip	nome extern const char*skip(const char*s,int n);
+sl_who	nome extern int cc_on,sl_who,nbs,nbd,gst;
+slider	nome extern void slider(int x,int y,int w,int f);
+spawn	nome extern int spawn(char**av,char**ev,const char*log,int*in,int*out);
+special	nome extern int special(const struct keydef*k);
+stem	nome extern void stem(char*o,int n,const char*p);
+struct ap_word	tipo struct ap_word{short id;const char*name,*also,*kind;}
+struct app	tipo struct app{int api,size;const char*id,*name;const char*tile;short home,ord;unsigned flags;unsigned char scr[8];const struct ap_word*words;const char*seek[2];short seek_w[2],find_ord;int*ev[2];const struct icon*sym;short hue;void(*icon)(int x,int y,int s,unsigned c,unsigned bg);void(*start)(void);void(*stop)(void);void(*close)(void);int(*reopen)(int s);void(*save)(void);void(*leave)(int to);void(*enter)(int from);void(*layout)(void);void(*draw)(void);int(*dark)(void);const char*(*title)(char*b,int n);int(*action)(int id);int(*confirm)(int act);int(*back)(void);int(*kb)(void);void(*key)(const struct keydef*k,int sp,int c);const char*(*typing)(void);void(*field)(int i);struct scroll*(*scroller)(void);int(*touch)(int ev,int x,int y);int(*pinch)(int ev,int x1,int y1,int x2,int y2);int(*pick)(int ev,int x,int y);int(*menu)(int*x,int*ya,int*yb);int(*copy)(char*o,int n);void(*paste)(void);int(*zoom)(int x);int(*turn)(int o);void(*turned)(void);void(*tick)(void);void(*second)(void);void(*reaped)(int pid);int(*busy)(void);int(*line)(int where,char*o,int n);int(*open)(const char*path,int from);void(*hush)(void);void(*sleep)(int on);void(*find)(int load);int(*found)(int i);void(*lookup)(int k,const char*q);const unsigned*(*row)(int y);int(*link)(int at);void(*page)(void);int(*suggest)(const char*t,char o[3][64]);int(*chosen)(int i,char*o,int n);void(*file)(const char*path);}
+struct btn	tipo struct btn{short x,y,w,h,id,st;const char*lab;}
+struct fent	tipo struct fent{char name[100];char dir,reg;unsigned long size;}
+struct field	tipo struct field{char*s;short n,kind;const char*lab,*hint;short x,y,w;}
+struct font	tipo struct font{const struct glyph*g;const unsigned char*px;int n,asc,h;}
+struct glyph	tipo struct glyph{unsigned off;unsigned short cp;unsigned char w,h;signed char x,y;unsigned char adv;}
+struct icon	tipo struct icon{unsigned char px[52*52];}
+struct keydef	tipo struct keydef{short w;unsigned short a,b;const char*lab;}
+struct proc	tipo struct proc{int pid,ppid,cpu;unsigned long rss,tick,start;char st,name[20];}
+struct scroll	tipo struct scroll{int x,y,w,h,pos,max,v,dir;}
+struct wnet	tipo struct wnet{char ssid[33];int len,sig,sec,sav;}
+sym	nome extern void sym(int x,int y,const char*s,unsigned c);
+sym_at	nome extern void sym_at(int x,int y,int s,const char*t,unsigned c);
+t_ms	nome extern long t_ms;
+tdown	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+text	nome extern int text(const struct font*f,int x,int y,const char*s,unsigned c);
+textc	nome extern void textc(const struct font*f,int x,int y,int w,int h,const char*s,unsigned c);
+textr	nome extern void textr(const struct font*f,int x1,int y,const char*s,unsigned c);
+tick	nome extern void tick(int x,int y,int on);
+toast	nome extern char toast[96];
+today	nome extern long today(void);
+touch_ok	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+tsz	nome extern int kbd_on,tsz,shift,ctrl;
+two	nome extern char*two(char*o,int v);
+two_lines	nome extern void two_lines(const char*title,const char*s);
+tx	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+ty	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+type_bar	nome extern void type_bar(const char*ic,const char*s,const char*hint);
+u8put	nome extern int u8put(char*o,int c);
+uptime_s	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
+url_q	nome extern void url_q(char*o,int n,const char*pre,const char*t);
+utf8	nome extern int utf8(const char**s);
+v_left	nome extern int v_left;
+veil	nome extern void veil(int id,int x,int y,int w,int h,int r);
+w_back	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_ch	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_ck	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_cmd	nome extern void w_cmd(const char*s);
+w_cy	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_edit	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_ev	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_fwd	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_in	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_kbd	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_load	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_max	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_name	nome extern const char*w_name(char*b,int n);
+w_off	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_pid	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_pos	nome extern int w_pid,w_in,w_ev,w_load,w_back,w_fwd,w_pos,w_max;
+w_sel	nome extern int w_ck,w_cy,w_ch,w_kbd,w_edit,w_sel,w_off;
+w_start	nome extern void w_start(const char*url);
+w_title	nome extern char w_url[1024],w_title[128];
+w_url	nome extern char w_url[1024],w_title[128];
+w_visit	nome extern void w_visit(const char*url);
+wall	nome extern long wall(void);
+width	nome extern int width(const struct font*f,const char*s);
+wifi_on	nome extern int wifi_on(void);
+wk_trad	servizio SERV(int,wk_trad,(const char*s))
+wk_word	servizio SERV(int,wk_word,(const char*w))
+wn	nome extern struct wnet{char ssid[33];int len,sig,sec,sav;}wn[9];
+wt	nome extern struct{char u[200],t[100];int par,load;unsigned seen;short w,h;unsigned px[(768*932)/16];}wt[8];
+wt_drop	nome extern void wt_drop(int tube);
+wt_last	nome extern int wt_last(int tube);
+wt_show	nome extern void wt_show(int i);
+yt_open	servizio SERV(int,yt_open,(const char*id))
+zm	nome extern struct{int z,vx,vy,bx,by,bw,bh;const unsigned*s;int stride,sw,sh;int hi,hw,hh,seq,fine;int d0,mx,my,z0,x0,y0;char path[400],file[64];}zm;
+zm_begin	nome extern void zm_begin(const unsigned*src,int stride,int x,int y,int w,int h,const char*path,const char*file,int to);
+zm_big	nome extern void zm_big(int seq,int w,int h);
+zm_draw	nome extern void zm_draw(unsigned bg,unsigned inv);
+zm_free	nome extern void zm_free(void);
+zm_reset	nome extern void zm_reset(void);
