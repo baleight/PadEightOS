@@ -10,7 +10,7 @@ def ed(p, rs):
     open(p, "w").write(s)
 FB = "netsurf/frontends/framebuffer/"
 MODIFICATO = os.path.exists(os.path.join(T, FB, "ipad_gui.h"))       # se le modifiche ci sono gia', si ricopia solo cio' che e' cambiato
-FILE = [("ipad.c", "libnsfb/src/surface/")] + [(f, FB) for f in ("ipad_gui.h", "ipad_run.h", "rete.h", "testo.h", "app.h", "negozio.h", "chiave.h", "tieni.h", "scarica.h", "schede.h", "../desktop/carica.h")]
+FILE = [("ipad.c", "libnsfb/src/surface/")] + [(f, FB) for f in ("ipad_gui.h", "ipad_run.h", "rete.h", "testo.h", "app.h", "negozio.h", "google.h", "json.h", "chiave.h", "tieni.h", "scarica.h", "schede.h", "../desktop/carica.h")]
 for f, d in FILE:
     d = os.path.join(T, d, os.path.basename(f)); f = os.path.join(H, f)
     if not (os.path.exists(d) and open(d, "rb").read() == open(f, "rb").read()): shutil.copy(f, d)
@@ -86,7 +86,10 @@ a = "\tSETOPT(CURLOPT_URL, nsurl_access(f->url));\n"; agg("netsurf/content/fetch
 a = "        /* create our bitmap */\n"
 agg("libnsbmp/src/libnsbmp.c", [(a, "        if ((uint64_t)bmp->width * bmp->height > (16u << 20)) {        /* ipad */\n                free(bmp->colour_table);\n                bmp->colour_table = NULL;\n                return BMP_DATA_ERROR;\n        }\n\n" + a)])
 agg("libdom/bindings/xml/expat_xmlparser.c", [('\tfh = fopen(system_id, "r");\n', "\tfh = NULL;	/* ipad */\n")])
-if MODIFICATO: sys.exit()
+def google():                                   # "nsfb --google": vedi google.h
+    agg(FB + "gui.c", [('#include "framebuffer/negozio.h"\n', '#include "framebuffer/negozio.h"\n#include "framebuffer/google.h"\n'),
+     ("                return negozio_main(argc - 2, argv + 2);\n", "                return negozio_main(argc - 2, argv + 2);\n        if (argc == 4 && strcmp(argv[1], \"--google\") == 0)\n                return google_main(argv[2], argv[3]);\n")])
+if MODIFICATO: google(); sys.exit()
 ed("netsurf/content/handlers/html/redraw.c", [("pstyle_fill_hback.fill_colour = fstyle->foreground;", "pstyle_fill_hback.fill_colour = 0xffd0b0;	/* ipad: azzurro, come nelle Note */"),
  ("fstyle_hback.foreground = colour_to_bw_furthest(\n\t\t\t\tpstyle_fill_hback.fill_colour);", "fstyle_hback.foreground = 0x202020;")])
 ed("netsurf/desktop/browser_window.c", [("\t\t    bw->history != NULL &&\n\t\t    bw->history->current != NULL) {\n\t\t\tbrowser_window_history_update(bw, bw->current_content);\n\t\t}\n\t\treturn true;",
@@ -112,3 +115,4 @@ ed(FB + "gui.c", [
  ("\t\t.layout = framebuffer_layout_table,\n", "\t\t.layout = framebuffer_layout_table,\n\t\t.download = &ipad_download_table,\n"),
  ("\tnsfb = framebuffer_initialise(fename,", "\tipad = strcmp(fename, \"ipad\") == 0;\n\tnsfb = framebuffer_initialise(fename,"),
 ])
+google()

@@ -29,6 +29,10 @@ static void gu_sig(int sig, void *info, unsigned long *u)
     if (!m && sp < gu_top && gu_top - sp < 8 << 20) for (p = (unsigned long *)sp; !m && p < (unsigned long *)gu_top; p++) m = gu_in(*p);
     n = snprintf(b, sizeof b, "%s %d %lx\n", m ? m->id : "-", sig, pc - (m && gu_in(pc) ? (unsigned long)m->e.b : 0));
     write(1, "guasto: ", 8); write(1, b, n);
+#ifdef UI_TEST                                  // alle prove: da dove ci si e' arrivati (test/a-caso.sh): gli indirizzi di codice che sono nella pila
+    { extern char __executable_start, etext; struct mod *q; char c[160]; int k = 0; write(1, c, snprintf(c, sizeof c, "dato: %lx da %lx a %lx, %lx, pagina %lx + %d, schermata %d, %dx%d\n", u[26], u[10], u[9], u[15], (unsigned long)w_px, w_off, scr, W, w_pw)); if (sp < gu_top && gu_top - sp < 8 << 20) for (p = (unsigned long *)sp; k < 24 && p < (unsigned long *)gu_top; p++)
+        if ((q = gu_in(*p)) || (*p > (unsigned long)&__executable_start && *p < (unsigned long)&etext)) { write(1, c, snprintf(c, sizeof c, "pila: %s %lx\n", q ? q->id : "-", *p - (q ? (unsigned long)q->e.b : 0))); k++; } }
+#endif
     if (m && (fd = open(GU_FILE, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644)) >= 0) { write(fd, b, n); close(fd); }
     if (m && (fd = open(GU_NEW, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644)) >= 0) { write(fd, m->id, strlen(m->id)); close(fd); }
     _exit(128 + sig);

@@ -34,7 +34,7 @@ indirizzo() {
     busybox ifconfig $I | busybox sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' >$OK.n; busybox mv $OK.n $OK
     f=$(cli status | busybox sed -n 's/^freq=//p')
     [ -z "$f" ] || busybox grep -q "^initial_freq_list=$f\$" $T/wpa.conf || {
-        busybox sed "/^initial_freq_list=/d;s/^country=.*/&\ninitial_freq_list=$f/" $T/wpa.conf >$T/wpa.conf.n && busybox mv $T/wpa.conf.n $T/wpa.conf; }
+        (umask 077; busybox sed "/^initial_freq_list=/d;s/^country=.*/&\ninitial_freq_list=$f/" $T/wpa.conf >$T/wpa.conf.n) && busybox mv $T/wpa.conf.n $T/wpa.conf; }
     ora </dev/null >/dev/null 2>&1 &
 }
 case $2 in                                      # richiamato da wpa_cli
@@ -55,6 +55,7 @@ accendi() {
     rm -f $T/wifi.pausa; busybox ifconfig $I up 2>>$LOG
     cli ping | busybox grep -q PONG || {
         [ -f $T/wpa.conf ] || printf 'ctrl_interface=/tmp/wpa\ncountry=IT\n' >$T/wpa.conf
+        busybox chmod 600 $T/wpa.conf
         wpa_supplicant -B -D nl80211 -i $I -c $T/wpa.conf >>$LOG 2>&1 || { echo "E wpa_supplicant non parte"; exit 1; }
         nuovo=1; n=0; until cli ping | busybox grep -q PONG; do n=$((n+1)); [ $n -gt 30 ] && break; busybox usleep 100000; done; }
     busybox pgrep -f 'wpa_cli.*-a /bin/wifi' >/dev/null || wpa_cli -p $T/wpa -i $I -B -a /bin/wifi >>$LOG 2>&1

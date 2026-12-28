@@ -31,15 +31,15 @@ do_busybox() {
     "${M[@]}" oldconfig </dev/null; "${M[@]}" busybox; llvm-objcopy --strip-all "$T/busybox/src/busybox" "$R/bin/busybox"; chmod 755 "$R/bin/busybox"
 }
 do_wifi() {
-    arm; apri "$W/src/libnl-3.12.0" "$W/dl/libnl-3.12.0.tar.gz"; apri "$W/src/wpa_supplicant-2.12" "$W/dl/wpa_supplicant-2.12.tar.gz"
+    arm; apri "$W/src/libnl-3.12.0" "$W/dl/libnl-3.12.0.tar.gz"; apri "$W/src/wpa_supplicant-2.12.2" "$W/dl/wpa_supplicant-2.12.2.tar.gz"
     local F="-Os -ffunction-sections -fdata-sections -fno-sanitize=undefined"
     if [ ! -f "$W/inst/lib/libnl-genl-3.a" ]; then ( cd "$W/src/libnl-3.12.0"
         ./configure --host=arm-linux-musleabihf --prefix="$W/inst" --disable-shared --enable-static --disable-cli --disable-pthreads CC="$A-cc" AR="$A-ar" RANLIB="$A-ranlib" CFLAGS="$F"
         make -j"$J"; make install ); fi
-    cp "$QUI/wpa_supplicant.config" "$W/src/wpa_supplicant-2.12/wpa_supplicant/.config"
+    cp "$QUI/wpa_supplicant.config" "$W/src/wpa_supplicant-2.12.2/wpa_supplicant/.config"
     PKG_CONFIG_LIBDIR="$W/inst/lib/pkgconfig" CFLAGS="$F" LDFLAGS="-static -Wl,--gc-sections -Wl,-z,noexecstack -L$W/inst/lib" \
-        make -C "$W/src/wpa_supplicant-2.12/wpa_supplicant" CC="$A-cc" wpa_supplicant wpa_cli -j"$J"
-    for p in wpa_supplicant wpa_cli; do llvm-objcopy --strip-all "$W/src/wpa_supplicant-2.12/wpa_supplicant/$p" "$R/bin/$p"; chmod 755 "$R/bin/$p"; done
+        make -C "$W/src/wpa_supplicant-2.12.2/wpa_supplicant" CC="$A-cc" wpa_supplicant wpa_cli -j"$J"
+    for p in wpa_supplicant wpa_cli; do llvm-objcopy --strip-all "$W/src/wpa_supplicant-2.12.2/wpa_supplicant/$p" "$R/bin/$p"; chmod 755 "$R/bin/$p"; done
 }
 do_browser() { arm; J="$J" bash "$S/browser/build-arm.sh" "$B"; cp -r "$B/arm-out/browser/." "$R/browser/"; }
 do_browser_pc() { bash "$S/browser/build-pc.sh" "$B"; }

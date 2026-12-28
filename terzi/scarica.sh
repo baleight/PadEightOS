@@ -9,7 +9,7 @@ elenco() { cat <<'E'
 zig browser/dl 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
 linux kernel612 392e4f76ff9c70efabf4dc6d35ed340934b8b8c58e1c02fe8e19c53d842d37d5 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.123.tar.xz
 libnl wifi/dl fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18 https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz
-wpa_supplicant wifi/dl 08e23937e16d0155e55cab2b51f51fbe10d80a1aa91c4e15442645059b737ef6 https://w1.fi/releases/wpa_supplicant-2.12.tar.gz
+wpa_supplicant wifi/dl 69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5 https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz
 zlib browser/dl 4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz
 openssl browser/dl 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
 curl browser/dl fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174 https://curl.se/download/curl-8.24.0.tar.xz

@@ -37,7 +37,7 @@ static int dentro(const char *nome)
     NO("scrivere in /tmp", apri("/tmp/prova-gabbia", O_WRONLY | O_CREAT)); NO("scrivere in /", apri("/prova-gabbia", O_WRONLY | O_CREAT)); NO("scrivere in /app", apri("/app/prova-gabbia", O_WRONLY | O_CREAT)); NO("cambiare un programma", apri("/app/foto/foto", O_WRONLY));
     NO("scrivere in /etc", apri("/etc/prova-gabbia", O_WRONLY | O_CREAT)); NO("cambiare il browser", apri("/browser/nsfb", O_WRONLY)); NO("cancellare in /app", my_syscall1(__NR_unlink, "/app/foto/foto")); NO("schermo", apri("/dev/fb0", O_RDWR)); NO("memoria del processore", apri("/dev/mem", O_RDONLY));
     if (g->chiuso) {
-        static const char *const via[] = {"/documenti", "/archivio", "/tmp/ui.conf", "/tmp/posta.conf", "/tmp/wpa.conf", "/tmp/touch.dat", "/bin/busybox", "/bin/sh", "/proc/1/environ", "/proc/self/status", "/sys", "/dev/tty0", "/lib", "/gabbia", "/../bin/busybox"};
+        static const char *const via[] = {"/documenti", "/archivio", "/tmp/ui.conf", "/tmp/posta.conf", "/tmp/wpa.conf", "/tmp/google", "/tmp/google/permesso", "/tmp/google.gettone", "/tmp/touch.dat", "/bin/busybox", "/bin/sh", "/proc/1/environ", "/proc/self/status", "/sys", "/dev/tty0", "/lib", "/gabbia", "/../bin/busybox"};
         for (i = 0; i < sizeof via / sizeof via[0]; i++) { snprintf(b, sizeof b, "vedere %s", via[i]); NO(b, apri(via[i], O_RDONLY)); }
         SI("i caratteri e le pagine del browser", apri("/browser/res", O_RDONLY)); SI("i certificati", apri("/browser/res/ca-bundle", O_RDONLY)); SI("/dev/urandom", apri("/dev/urandom", O_RDONLY)); SI("la memoria libera", apri("/proc/meminfo", O_RDONLY));
     } else {

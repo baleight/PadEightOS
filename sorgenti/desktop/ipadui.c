@@ -241,15 +241,15 @@ static void disk(int cx, int cy, int r, unsigned c) { rrect(cx - r, cy - r, 2 * 
 // ------------------------------------------------------------ date
 static long d_from(int y, int m, int d)         // giorni dal 1/1/1970
 {
-    int e; unsigned yoe, doy, doe; y -= m <= 2; e = y / 400; yoe = y - e * 400; doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1; doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    int e; unsigned yoe, doy, doe; y -= m <= 2; e = (y < 0 ? y - 399 : y) / 400; yoe = y - e * 400; doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1; doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     return e * 146097L + (long)doe - 719468;
 }
 static void d_civil(long z, int *y, int *m, int *d)
 {
-    long e; unsigned doe, yoe, doy, mp; z += 719468; e = z / 146097; doe = z - e * 146097; yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; doy = doe - (365 * yoe + yoe / 4 - yoe / 100); mp = (5 * doy + 2) / 153;
+    long e; unsigned doe, yoe, doy, mp; z += 719468; e = (z < 0 ? z - 146096 : z) / 146097; doe = z - e * 146097; yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; doy = doe - (365 * yoe + yoe / 4 - yoe / 100); mp = (5 * doy + 2) / 153;
     *d = doy - (153 * mp + 2) / 5 + 1; *m = mp < 10 ? mp + 3 : mp - 9; *y = yoe + e * 400 + (*m <= 2);
 }
-static int d_wd(long day) { return (day + 3) % 7; }                 // 0 = lunedi' (il 1/1/1970 era giovedi')
+static int d_wd(long day) { return ((day + 3) % 7 + 7) % 7; }       // 0 = lunedi' (il 1/1/1970 era giovedi'); vale anche prima del 1970
 static long today(void) { return wall() / 86400; }
 static char *two(char *o, int v) { *o++ = '0' + v / 10 % 10; *o++ = '0' + v % 10; return o; }
 
@@ -637,7 +637,7 @@ static void go(int s)
     if (s == S_CAL) { pre_cal = orient; set_orient(0); }        // i bersagli valgono per lo schermo diritto
     else if (scr == S_CAL) set_orient(pre_cal);
     if (s == S_READ) { rd_from = bk_from; rd_gen = bk_gen; }
-    scr = s; A = ap_of(s); press = 0; shift = ctrl = 0; toast_t = 0; toast[0] = 0; 
+    scr = s; A = ap_of(s); if (s == S_WEB) w_view(); press = 0; shift = ctrl = 0; toast_t = 0; toast[0] = 0; 
     A->enter(i);                                               // dopo: puo' lasciare un messaggio
     if ((sc = scroller())) sc->v = 0;
     inval_all();

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """test_navigatore_pc.py NV CARTELLA - prova la parte del PC del Navigatore (AppStorEight/navigatore: navigatore.py e schermo.py) con nv vero (NV: nv.c
 compilato per il PC) e Chrome vero, in un profilo nuovo e senza audio. L'iPad lo fa questa prova: manda tocchi e testo, e guarda la pagina.
-Le pagine stanno su un server suo (127.0.0.2): Internet non serve. Senza Chrome o bubblewrap prova solo il resto."""
+Le pagine stanno su un server suo (127.0.0.2), e Google e' quello finto di google_finto.py: Internet non serve. Senza Chrome o bubblewrap prova solo il resto."""
 import collections, http.server, json, mmap, os, re, shutil, signal, struct, subprocess, sys, threading, time, zlib
 NV, T = map(os.path.abspath, sys.argv[1:3]); SHOT = sys.argv[3] if len(sys.argv) > 3 else None; QUI = os.path.dirname(os.path.abspath(__file__)); bad = 0
-RAD = os.path.dirname(os.path.abspath(os.environ.get("APP") or QUI+"/../app")); sys.path.insert(0, RAD+"/navigatore"); sys.dont_write_bytecode = True; import navigatore as N, schermo as S
+RAD = os.path.dirname(os.path.abspath(os.environ.get("APP") or QUI+"/../app")); sys.path[:0] = [RAD+"/navigatore", QUI]; sys.dont_write_bytecode = True; import navigatore as N, schermo as S, google_finto as G, urllib.error, urllib.request
 def check(n, ok, x=""):
     global bad; print("OK  " if ok else "ERR ", n, "" if ok else x, flush=True); bad += not ok
 def wait(f, t=5):
@@ -51,6 +51,13 @@ for r in ("", "t", "t g", "t g x y z", "t g 0 -50 99999", "t z 0 1 1", "s 0 0", 
 f = n.S.fatto; check("i tocchi restano dentro la pagina", ("tocco", "g", 0, 0, 675) in f and not any(x[0] == "tocco" and x[1] == "z" for x in f), f); check("il testo perde i caratteri di controllo", ("scrivi", "ciao\x7f") in f or ("scrivi", "ciao") in f, f)
 check("le misure restano ragionevoli", ("ridimensiona", 320, 320) in f and ("ridimensiona", 1024, 1024) in f, f); check("si aprono solo indirizzi http", n.copione is None); check("un tasto che non c'e' non fa niente", S.Schermo.comando(SF(), "rm -rf") is False)
 
+# ------------------------------------------------ il client di Google: lo si scarica dal proprio progetto
+os.environ["XDG_CONFIG_HOME"] = T+"/conf"; CL = T+"/conf/navigatore/google.json"
+def google(*a): return subprocess.run([sys.executable, "-B", RAD+"/navigatore/navigatore.py", "google", *a], capture_output=True, text=True)
+r = google(); check("senza client dice che cosa serve", r.returncode == 0 and "GOOGLE.md" in r.stdout, r.stdout+r.stderr); json.dump({"web": {"client_id": G.CLIENTE, "client_secret": G.SEGRETO}}, open(T+"/web.json", "w")); r = google(T+"/web.json"); check("uno per siti web non va, e si dice quale serve", r.returncode and "App desktop" in r.stderr and not os.path.exists(CL), r.stderr)
+for n, d in (("vuoto", ""), ("lista", "[]"), ("storto", '{"installed": {"client_id": "x y", "client_secret": "z"}}'), ("numeri", '{"installed": {"client_id": 3, "client_secret": 4}}')): open(T+"/no.json", "w").write(d); r = google(T+"/no.json"); check(f"un file {n} si rifiuta, senza guai", r.returncode == 1 and "Traceback" not in r.stderr and not os.path.exists(CL), r.stderr)
+json.dump({"installed": {"client_id": G.CLIENTE, "client_secret": G.SEGRETO, "project_id": "prova", "redirect_uris": ["http://localhost"]}}, open(T+"/si.json", "w")); r = google(T+"/si.json"); check("quello giusto si', e lo legge solo chi usa il PC", r.returncode == 0 and os.stat(CL).st_mode & 0o777 == 0o600 and G.SEGRETO not in r.stdout+r.stderr and "Tolto" not in r.stdout, r.stdout+r.stderr); check("togli", google("togli").returncode == 0 and not os.path.exists(CL))
+
 # ------------------------------------------------ Chrome vero
 if not (N.browser() and shutil.which("bwrap")): print("Chrome o bubblewrap non ci sono: il resto e' saltato"); print("ERRORI:", bad); sys.exit(bad != 0)
 os.makedirs(T+"/sito"); visti = []
@@ -66,6 +73,9 @@ class Sito(http.server.BaseHTTPRequestHandler):
         s.send_response(200 if b else 404); s.send_header("Content-Type", t); b = (b or "").encode(); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.2", 0), Sito); PO = srv.server_address[1]; threading.Thread(target=srv.serve_forever, daemon=True).start(); PAG["/dentro"] = PAG["/dentro"] % PO; BASE = f"http://127.0.0.2:{PO}"
+g = G.Google(T); os.environ["NAVIGATORE_GOOGLE"] = f"{g.ip}:{g.porta}:{g.ca}"          # per Chrome sta in Internet, non su questo PC: le regole per chi ci arriva da fuori valgono
+g.pagine["/ladro"] = "<!doctype html><title>?</title><script>Promise.all([31325,31326,31327].map(p=>fetch('http://127.0.0.1:'+p+'/?state=x&code=rubato',{mode:'no-cors'}).then(()=>'si',()=>'no'))).then(r=>document.title='ladro '+r)</script>"
+OPZ = f"--mute-audio '--host-resolver-rules=MAP *.google.com {g.ip}:{g.porta}' --ignore-certificate-errors-spki-list={g.spki} --ip-address-space-overrides={g.ip}:{g.porta}=public"
 class Finto:                                    # l'iPad: nv, e al posto dell'interfaccia questa prova
     def __init__(s, w=1024, h=676):
         s.W, s.H, s.righe, s.tit, s.campo, s.fot = w, h, [], "", "0", 0; r, w3 = os.pipe(); s.r3 = r; s.porta = 3900+os.getpid() % 900
@@ -73,7 +83,7 @@ class Finto:                                    # l'iPad: nv, e al posto dell'in
         s.di(f"V 1 {w} {h} 0 e4ecee"); s.di("v 1"); threading.Thread(target=s.leggi, daemon=True).start(); wait(lambda: os.path.exists(T+"/navi.fb") and os.path.getsize(T+"/navi.fb")); s.m = mmap.mmap(os.open(T+"/navi.fb", os.O_RDONLY), 768*932*4, prot=mmap.PROT_READ)
     def pc(s):
         s.log = open(T+"/navigatore.log", "a"); s.p = subprocess.Popen([sys.executable, "-B", RAD+"/navigatore/navigatore.py", "--dove", f"127.0.0.1:{s.porta}"], stderr=s.log, stdout=s.log,
-            env={**os.environ, "XDG_DATA_HOME": T+"/dati", "XDG_RUNTIME_DIR": T+"/corsa", "NAVIGATORE_MUTO": "1", "NAVIGATORE_SCARICATI": T+"/scaricati", "NAVIGATORE_OPZIONI": "--mute-audio"})
+            env={**os.environ, "XDG_DATA_HOME": T+"/dati", "XDG_RUNTIME_DIR": T+"/corsa", "NAVIGATORE_MUTO": "1", "NAVIGATORE_SCARICATI": T+"/scaricati", "NAVIGATORE_OPZIONI": OPZ})
     def di(s, x): s.nv.stdin.write((x+"\n").encode()); s.nv.stdin.flush()
     def leggi(s):
         b = b""
@@ -114,6 +124,16 @@ try:
     f.W, f.H = 768, 932; f.di("s 768 932"); check("girando l'iPad la pagina si ridispone", f.titolo("largo 768"), f.tit); f.W, f.H = 1024, 676; f.di("s 1024 676"); check("e torna", f.titolo("largo 1024"), f.tit); time.sleep(.3)
     # ---- il recinto e le regole
     f.di(f"o {BASE}/dentro"); check("un sito non arriva ne' al PC ne' all'iPad, e per lui e' un Chrome normale", f.titolo("raggiunti no,no false", 8), f.tit); check("al server e' arrivato solo dal suo indirizzo", all(p != "/" or a == "127.0.0.1" or a == "127.0.0.2" for a, p in visti), visti[-5:]); f.di("k chiudi"); f.titolo(lambda t: not t.startswith("raggiunti"))
+    # ---- il permesso per le altre app: si da' nella pagina di Google, e torna su 127.0.0.1
+    n = len(f.righe); f.di("g ?"); check("senza il client si dice", f.dopo(n, "O manca"), f.righe[n:]); google(T+"/si.json"); n = len(f.righe); f.di("g ?"); check("col client e' pronto", f.dopo(n, "O pronto"), f.righe[n:]); prima = f.tit; O = lambda n: [r for r in f.righe[n:] if r[0] == "O"]
+    n = len(f.righe); f.di("g posta,agenda,niente"); check("si apre la pagina di Google", f.titolo("Accedi - Account Google", 10), f.tit); q = g.viste[-1][3] if "scope" in g.viste[-1][3] else next(v[3] for v in reversed(g.viste) if "scope" in v[3]); check("chiede solo quello che serve", q["scope"].split() == ["openid", "email", G.GMA, G.CAL] and q["access_type"] == "offline" and q["redirect_uri"] == "http://127.0.0.1:31325/", q)
+    def bussa(via, **h):
+        try: r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:31325"+via, headers=h), timeout=5); return r.status, r.read().decode()
+        except urllib.error.HTTPError as e: return e.code, ""
+    r = bussa("/?state=sbagliato&code=rubato"); check("una risposta che non e' la sua non vale", "Non collegato" in r[1] and "rubato" not in r[1] and not O(n), (r, O(n))); check("ne' con un altro nome, ne' altre pagine", bussa("/", Host="altrove.example")[0] == 404 and bussa("/altro")[0] == 404 and not O(n)); f.di("o https://accounts.google.com/ladro"); check("un sito non arriva alla porta", f.titolo("ladro no,no,no", 8), f.tit); f.di("k chiudi"); check("e la pagina di Google e' ancora li'", f.titolo("Accedi - Account Google"), f.tit)
+    f.foto("c07-consenso"); time.sleep(.4); f.tocca(650, CIMA+440); check("Annulla: niente permesso", f.dopo(n, "O no Permesso non dato", 6), f.righe[n:]); check("e lo dice anche la pagina", f.titolo("Non collegato - iPad"), f.tit); f.di("k chiudi"); time.sleep(.5)
+    n = len(f.righe); f.di("g posta,agenda"); f.titolo("Accedi - Account Google", 10); time.sleep(.5); f.tocca(200, CIMA+440); check("Consenti", f.titolo("Fatto - iPad", 8), f.tit); time.sleep(.3); f.foto("c08-fatto"); check("all'iPad arriva il permesso, una volta", wait(lambda: len(O(n)) == 1) and re.fullmatch(rf"O si {G.CLIENTE} {G.SEGRETO} (\S+) posta,agenda {g.chi}", O(n)[0]) and O(n)[0].split()[4] in g.rinnovi, O(n)); check("poi la pagina si chiude da sola", f.titolo(lambda t: t not in ("Fatto - iPad", "Accedi - Account Google"), 6), f.tit)
+    gett = O(n)[0].split()[4] if O(n) else "?"; check("e sul PC non ne resta traccia", gett not in open(T+"/navigatore.log").read() and not subprocess.run(["grep", "-rlF", gett, T+"/conf", T+"/dati", T+"/corsa"], capture_output=True, text=True).stdout); g.togli = {G.GMA, G.CAL}; n = len(f.righe); f.di("g posta,agenda"); f.titolo("Accedi - Account Google", 10); time.sleep(.5); f.tocca(200, CIMA+440); check("niente di spuntato: lo spiega, e non toglie il permesso di prima", wait(lambda: O(n) and "spuntato" in O(n)[0], 6) and gett in g.rinnovi and not any(v[2] == "/revoke" for v in g.viste), O(n)); g.togli = set(); time.sleep(.3); f.di("k chiudi"); time.sleep(.5)
     c = N.Chrome(None); c.p = subprocess.Popen(["true"]); c.p.pid = int(subprocess.run(["pgrep", "-P", str(f.p.pid), "bwrap"], capture_output=True, text=True).stdout.split()[0]); capo = c.capo(); check("Chrome gira nel recinto", capo is not None)
     d = f"/proc/{capo}/root"; check("dove i file del PC non ci sono", not os.path.exists(d+"/home") and not os.path.exists(d+"/root") and sorted(os.listdir(d+"/scaricati")) == ["file.pdf"] and not os.path.exists(d+"/etc/passwd"), os.listdir(d)); st = open(f"/proc/{capo}/status").read(); check("e non ha poteri", "CapEff:\t0000000000000000" in st and "NoNewPrivs:\t1" in st, st)
     # ---- l'iPad va via, e torna; poi si chiude
@@ -126,6 +146,6 @@ try:
 finally:
     for x in (getattr(f, "p", None), f.nv):
         if x and x.poll() is None: x.terminate()
-    time.sleep(.3); srv.shutdown()
+    time.sleep(.3); srv.shutdown(); g.shutdown()
     if bad: print(open(T+"/navigatore.log").read()[-2000:])
 print("ERRORI:", bad); sys.exit(bad != 0)

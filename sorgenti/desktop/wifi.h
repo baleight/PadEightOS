@@ -58,7 +58,8 @@ static int wf_store(const char *ssid, const char *body, char *got, int write)
         if (!m) k++;
     }
     o[n] = 0;
-    return write && put_file(RUNDIR "/wpa.conf", o, n) ? -1 : k;
+    if (write) { if (put_file(RUNDIR "/wpa.conf", o, n)) return -1; my_syscall3(__NR_fchmodat, AT_FDCWD, RUNDIR "/wpa.conf", 0600); }        // ci sono le password
+    return k;
 }
 static int wf_has(const char *ssid) { char g[170]; wf_store(ssid, 0, g, 0); return !!g[0]; }
 static void wf_marks(void) { int i; for (i = 0; i < wf_n; i++) wn[i].sav = wf_has(wn[i].ssid); }

@@ -194,6 +194,7 @@ static void ae_scan(void)                       // rilegge l'elenco e quello che
 }
 
 // ---------------------------------------------------------- scaricare, installare, togliere
+static void gs_tick(void); static void gs_morto(int p);         // google.h
 static void ae_show(void) { if (scr == S_STORE) inval_all(); }
 static const char *ae_proxy(void) { static char px[64]; strlcpy(px, wifi_on() ? "-" : "http://" PROXY_IP ":3128", sizeof px); return px; }
 static int ae_base(char *o, int n)              // dove sta AppStorEight
@@ -248,7 +249,7 @@ static void ae_have(const char *id, char *o, int n)     // la versione che c'e' 
 static void ae_reaped(int pid)
 {
     char b[160], v[24], *e; int k; static char m[120];
-    if (!pid) return;
+    gs_morto(pid); if (!pid) return;
     if (pid == ae_cpid) {
         ae_cpid = 0;
         if (nw_read(AE_ESI, b, sizeof b)) {
@@ -276,7 +277,7 @@ static void ae_reaped(int pid)
 }
 static void ae_tick(void)
 {
-    static char b[64]; static int n; int k, pc = ae_pc;
+    static char b[64]; static int n; int k, pc = ae_pc; gs_tick();
     while (ae_ev >= 0 && (k = read(ae_ev, b + n, sizeof b - 1 - n)) > 0) {
         char *l = b, *e; n += k; b[n] = 0;
         while ((e = strchr(l, '\n'))) { *e = 0; if (l[0] == 'p') ae_pc = imin(100, num(l)); l = e + 1; }
@@ -293,7 +294,8 @@ static void ae_look(const char *name)           // la scheda dell'app con questo
 // L'accesso a Google si fa nella sua pagina, in Chrome (l'app Navigatore, sul PC), e li' resta: qui non passano ne' la password ne' altro. Si sa solo se e' fatto.
 #define GG_N 9
 #define GG_COLS 3
-static int gg_on;                               // si guarda questa pagina
+static int gg_on;                               // si guarda questa pagina; 2: quella delle app dell'iPad (google.h)
+#include "google.h"
 static const struct { const char *l, *u; } gg_sv[GG_N] = {{SY_mail "   Gmail", "https://mail.google.com/"}, {SY_slideshow "   YouTube", "https://www.youtube.com/"}, {SY_event "   Calendar", "https://calendar.google.com/"},
     {SY_photo_library "   Foto", "https://photos.google.com/"}, {SY_folder_f "   Drive", "https://drive.google.com/"}, {SY_draft "   Documenti", "https://docs.google.com/document/"}, {SY_contacts "   Contatti", "https://contacts.google.com/"},
     {SY_location_on "   Maps", "https://www.google.com/maps"}, {SY_sticky_note_2 "   Keep", "https://keep.google.com/"}};
@@ -306,6 +308,7 @@ static int gg_y(void) { return TOPH + 84 + imax(56, para_h(&f_txt, W - 232, gg_w
 static void gg_layout(void)
 {
     int n = nv_stato(), y = gg_y() - 72, i, w = (W - 24 - 24 - (GG_COLS - 1) * 12) / GG_COLS;
+    add(B_GSPAG, 512, y, 232, 48, gs.ri[0] ? ST_NORM : ST_OUT, SY_apps "  Nelle app dell'iPad");
     if (!(n & 1)) { add(B_ACCNV, 148, y, 220, 48, ST_ACC, "Vedi il Navigatore"); return; }
     if (!(n & 4)) add(B_ACCIN, 148, y, 220, 48, ST_ACC, "Entra con Google"); else { add(B_ACCIN, 148, y, 220, 48, ST_NORM, "Gestisci l'account"); add(B_ACCOUT, 380, y, 120, 48, ST_OUT, "Esci"); }
     for (i = 0; i < GG_N; i++) add(B_ACCSV + i, 24 + i % GG_COLS * (w + 12), gg_y() + 56 + i / GG_COLS * 68, w, 56, ST_NORM, gg_sv[i].l);
@@ -321,6 +324,7 @@ static void gg_draw(void)
 }
 static int gg_action(int id)
 {
+    if (gs_azione(id)) return 1;
     if (id == B_ACCNV) { gg_on = 0; strcpy(ae_want, "Navigatore"); ae_look(ae_want); if (ae_want[0]) { if (!ae_cpid) ae_fetch(); if (ae_n && ae_want[0]) say("La cerco in AppStorEight..."); } inval_all(); return 1; }
     if (id == B_ACCIN) return nv_open(nv_stato() & 4 ? "https://myaccount.google.com/" : "https://accounts.google.com/", 1);
     if (id == B_ACCOUT) { ask(B_ACCOUT, "Uscire dall'account Google?", "Si esce da tutti i servizi, nel Chrome dell'iPad.", "Esci", 0); strcpy(dlg.l2, "Quello che usi sul PC non cambia."); return 1; }
@@ -338,7 +342,7 @@ static void ae_layout(void)
 {
     static const char *tn[3]; static char t1[24], t2[32];
     int i, s, x = 12, h = NAVY - 8 - AE_Y, up = 0, no = 0; struct ae_app *a;
-    ae_list(); sc_ae.max = 0; if (gg_on) { gg_layout(); return; }
+    ae_list(); sc_ae.max = 0; if (gg_on == 2) { gs_layout(); return; } if (gg_on) { gg_layout(); return; }
     nav(B_STREF, 292, 130, ae_cpid ? ST_DIS : ST_TXT, SY_refresh " Ricarica"); if (!ae_sel[0]) nav(B_ACC, 866, 150, ST_TXT, SY_account_circle " Account");
     if ((a = ae_id(ae_sel))) {
         s = ae_state(a); ae_put(B_STGO, W - 196, TOPH + 28, 160, 48, s);
@@ -381,7 +385,7 @@ static void ae_two(int x, int y, int w, const char *s)          // al massimo du
 static void ae_draw(void)
 {
     int i, s, x, y, h = NAVY - 8 - AE_Y, sy0 = cy0, sy1 = cy1; struct ae_app *a; char b[160], z[24]; long r = ae_room();
-    if (gg_on) { gg_draw(); return; }
+    if (gg_on == 2) { gs_draw(); return; } if (gg_on) { gg_draw(); return; }
     if ((a = ae_id(ae_sel))) {                  // una sola
         int w = imin(W - 72, 760), t; s = ae_state(a);
         ae_pict(a - AE, 36, TOPH + 28, 92);
@@ -440,6 +444,7 @@ static int ap_want(const char *name)            // quello che si chiede lo fa un
 { static char t[64]; snprintf(t, sizeof t, "Serve l'app %s", name); strlcpy(ae_want, name, sizeof ae_want); ask(B_STORE, t, "Si installa in pochi secondi.", "Vedi l'app", 0); strcpy(dlg.l2, "La trovi in AppStorEight."); return 0; }
 static int ae_confirm(int act)
 {
+    if (gs_conferma(act)) return 1;
     if (act == B_STDEL) ae_del(); else if (act == B_STALL) ae_all(0); else if (act == B_STORE) { gg_on = 0; go(S_STORE); } else if (act == B_ACCOUT) nv_open("https://accounts.google.com/Logout", 1); else return 0;
     return 1;
 }
@@ -471,12 +476,12 @@ static int ae_action(int id)
     else if (k == SV_OPEN) { if ((p = ap_id(a->id)) && p->home) action(p->home); else say(mo_safe ? "Prima tocca «Riavvia con le app»" : "Non è ancora pronta"); }
     return 1;
 }
-static int ae_back(void) { if (!ae_sel[0] && !gg_on) return 0; if (gg_on) gg_on = 0; else ae_sel[0] = 0; inval_all(); return 1; }
+static int ae_back(void) { if (!ae_sel[0] && !gg_on) return 0; if (gg_on) gg_on--; else ae_sel[0] = 0; inval_all(); return 1; }
 static int ae_reopen(int s) { go(s); return 1; }
-static const char *ae_title(char *b, int n) { struct ae_app *a = ae_id(ae_sel); (void)b; (void)n; return gg_on ? "Account" : a ? a->name : 0; }
+static const char *ae_title(char *b, int n) { struct ae_app *a = ae_id(ae_sel); (void)b; (void)n; return gg_on == 2 ? "Account nelle app" : gg_on ? "Account" : a ? a->name : 0; }
 static struct scroll *ae_scroller(void) { return ae_sel[0] || gg_on ? 0 : &sc_ae; }
 static int ae_busy(void) { return ae_pid || ae_cpid; }          // lo schermo resta acceso finche' ha finito
-static void ae_stop(void) { if (ae_pid) KILL(ae_pid, SIGTERM); if (ae_cpid) KILL(ae_cpid, SIGTERM); ae_close(); }
+static void ae_stop(void) { gs_ferma(); if (ae_pid) KILL(ae_pid, SIGTERM); if (ae_cpid) KILL(ae_cpid, SIGTERM); ae_close(); }
 static void ae_find(int load)                   // Cerca: anche quelle che si potrebbero installare
 {
     int i;
@@ -485,7 +490,7 @@ static void ae_find(int load)                   // Cerca: anche quelle che si po
 }
 static int ae_found(int i) { if (i < 0 || i >= ae_n) return 0; strlcpy(ae_want, AE[i].name, sizeof ae_want); go(S_STORE); return 1; }
 static void ae_icon8(int x, int y, int s, unsigned c, unsigned bg) { (void)c; textc(s > 80 ? &f_title : &f_lab, x, y + s * 7 / 92, s, s, "8", bg); }        // sulla borsa
-static const struct ap_word ae_words[] = {{B_STORE, "AppStorEight", "app store negozio installare aggiornare togliere scaricare"}, {B_ACC, "Account Google", "account google accesso login entrare gmail drive calendar keep"}, {0}};
-static struct app st_app = {.api = APP_API, .size = sizeof(struct app), .id = "appstoreight", .name = "AppStorEight", .home = B_STORE, .ord = 900, .scr = {S_STORE}, .words = ae_words, .ev = {&ae_ev}, .find_ord = 28,
+static const struct ap_word ae_words[] = {{B_STORE, "AppStorEight", "app store negozio installare aggiornare togliere scaricare"}, {B_ACC, "Account Google", "account google accesso login entrare collegare gmail drive calendar keep"}, {0}};
+static struct app st_app = {.api = APP_API, .size = sizeof(struct app), .id = "appstoreight", .name = "AppStorEight", .home = B_STORE, .ord = 900, .scr = {S_STORE}, .words = ae_words, .ev = {&ae_ev, &gs_ev}, .find_ord = 28,
     .sym = &ic_shopping_bag, .hue = 0, .icon = ae_icon8, .stop = ae_stop, .reopen = ae_reopen, .enter = ae_enter, .layout = ae_layout, .draw = ae_draw, .title = ae_title, .action = ae_action, .confirm = ae_confirm, .back = ae_back, .scroller = ae_scroller,
-    .tick = ae_tick, .reaped = ae_reaped, .busy = ae_busy, .find = ae_find, .found = ae_found};
+    .tick = ae_tick, .second = gs_secondo, .sleep = gs_dorme, .reaped = ae_reaped, .busy = ae_busy, .find = ae_find, .found = ae_found};

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """posta_finta.py - un server di posta finto (IMAP e SMTP, col TLS) per provare app/posta/motore.c sul PC. Non esce da localhost.
-Usato da test_posta_rete.py; le caselle sono in memoria. Risponde come Dovecot; con "stile" si imitano altri server."""
+Usato da test_posta_rete.py; le caselle sono in memoria. Risponde come Dovecot; con "stile" si imitano altri server. "gettoni": quelli che accetta al posto
+della password (XOAUTH2, come Gmail: https://developers.google.com/workspace/gmail/imap/xoauth2-protocol)."""
 import base64, email, email.policy, email.utils, os, re, socket, ssl, subprocess, threading, time
 
 def certificato(d):
@@ -81,7 +82,7 @@ class Casella:
 
 class Server:
     def __init__(s, d, user="prova@localhost", pw="segreta", stile="dovecot"):
-        s.user, s.pw, s.stile, s.log, s.spediti, s.cade, s.lento = user, pw, stile, [], [], 0, 0
+        s.user, s.pw, s.stile, s.log, s.spediti, s.cade, s.lento, s.gettoni, s.offerti = user, pw, stile, [], [], 0, 0, set(), []
         s.box = [Casella("INBOX"), Casella("Sent", "\\Sent"), Casella("Drafts", "\\Drafts"), Casella("Trash", "\\Trash"), Casella("Spam", "\\Junk"), Casella("Lavoro"), Casella("Attivit&AOA-")]
         k, c = certificato(d); s.ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH); s.ctx.load_cert_chain(c, k); s.ca = c; s.ports = {}
     def avvia(s, base):
@@ -98,6 +99,10 @@ class Server:
             f(c, bool(t))
         except (OSError, ValueError): pass
         finally: c.close()
+    def google(s, b):
+        """la richiesta di XOAUTH2: 0 se va bene, senno' il perche' come lo manda Gmail"""
+        m = re.fullmatch(rb"user=([^\x01]*)\x01auth=Bearer ([^\x01]*)\x01\x01", base64.b64decode(b)); s.offerti.append(m and m.group(2).decode())
+        return 0 if m and m.group(1).decode() == s.user and m.group(2).decode() in s.gettoni else base64.b64encode(b'{"status":"400","schemes":"Bearer","scope":"https://mail.google.com/"}')
     def b(s, n): return next((b for b in s.box if b.name == n or (n.upper() == "INBOX" and b.name == "INBOX")), None)
 
     # ---------------------------------------------------------- IMAP
@@ -106,6 +111,7 @@ class Server:
         def cap():
             r = "IMAP4rev1 SASL-IR LITERAL+ ID ENABLE IDLE"
             if not tls: r += " STARTTLS LOGINDISABLED"
+            elif s.stile == "gmail": r += " AUTH=XOAUTH2 AUTH=PLAIN AUTH=PLAIN-CLIENTTOKEN AUTH=OAUTHBEARER"
             elif s.stile != "vecchio": r += " AUTH=PLAIN AUTH=LOGIN"
             if auth and s.stile == "dovecot": r += " UIDPLUS MOVE SPECIAL-USE"
             return r
@@ -193,6 +199,11 @@ class Server:
             elif cmd == "STARTTLS" and not tls:
                 ok(); c = s.ctx.wrap_socket(c, server_side=True); f = c.makefile("rb"); tls = True; S = lambda b, c=c: c.sendall(b)
             elif not tls: no("[PRIVACYREQUIRED] prima STARTTLS")
+            elif cmd == "AUTHENTICATE" and a[0].upper() == b"XOAUTH2" and s.stile == "gmail":
+                if len(a) < 2: S(b"+ \r\n"); a.append(f.readline().strip())
+                no_ = s.google(a[1]); auth = not no_
+                if auth: S(tag + f" OK [CAPABILITY {cap()}] Success\r\n".encode())
+                else: S(b"+ " + no_ + b"\r\n"); f.readline(); no("[AUTHENTICATIONFAILED] Invalid credentials (Failure)")
             elif cmd == "AUTHENTICATE":
                 if a[0].upper() != b"PLAIN" or s.stile == "vecchio": no("meccanismo sconosciuto"); continue
                 if len(a) < 2: S(b"+ \r\n"); a.append(f.readline().strip())
@@ -254,13 +265,19 @@ class Server:
         S(b"220 localhost pronto\r\n")
         while (l := f.readline()):
             l = l.rstrip(b"\r\n"); cmd = l.split(b" ")[0].upper().decode(); s.log.append("SMTP " + (l.decode("utf-8", "replace") if cmd != "AUTH" else "AUTH"))
-            if cmd in ("EHLO", "HELO"): S(b"250-localhost\r\n250-8BITMIME\r\n" + (b"250-AUTH PLAIN LOGIN\r\n" if tls else b"250-STARTTLS\r\n") + b"250 SIZE 20000000\r\n")
+            if cmd in ("EHLO", "HELO"): S(b"250-localhost\r\n250-8BITMIME\r\n" + ((b"250-AUTH LOGIN PLAIN XOAUTH2 PLAIN-CLIENTTOKEN OAUTHBEARER XOAUTH\r\n" if s.stile == "gmail" else b"250-AUTH PLAIN LOGIN\r\n") if tls else b"250-STARTTLS\r\n") + b"250 SIZE 20000000\r\n")
             elif cmd == "STARTTLS" and not tls: S(b"220 ok\r\n"); c = s.ctx.wrap_socket(c, server_side=True); f = c.makefile("rb"); tls = True; S = lambda b, c=c: c.sendall(b)
             elif cmd == "NOOP": S(b"250 ok\r\n")
             elif cmd == "QUIT": S(b"221 ciao\r\n"); return
             elif not tls: S(b"530 prima STARTTLS\r\n")
             elif cmd == "AUTH":
                 p = l.split(b" ")
+                if p[1].upper() == b"XOAUTH2" and s.stile == "gmail":
+                    if len(p) < 3: S(b"334 \r\n"); p.append(f.readline().strip())
+                    no_ = s.google(p[2]); auth = not no_
+                    if auth: S(b"235 2.7.0 Accepted\r\n")
+                    else: S(b"334 " + no_ + b"\r\n"); f.readline(); S(b"535-5.7.8 Username and Password not accepted.\r\n535 5.7.8 https://support.google.com/mail/?p=BadCredentials\r\n")
+                    continue
                 if p[1].upper() != b"PLAIN": S(b"504 no\r\n"); continue
                 if len(p) < 3: S(b"334 \r\n"); p.append(f.readline().strip())
                 auth = [x.decode() for x in base64.b64decode(p[2]).split(b"\0")[1:]] == [s.user, s.pw]; S(b"235 ok\r\n" if auth else b"535 5.7.8 Authentication failed\r\n")

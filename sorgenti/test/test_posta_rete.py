@@ -19,13 +19,13 @@ def ok(c, s, x=""):
 
 if len(sys.argv) > 1: PROG = sys.argv[1]
 else:
-    PROG = D + "/posta"; open(D + "/p.c", "w").write('#define _GNU_SOURCE\n#include "app/posta/motore.c"\nint main(int c, char **v) { return motore(c - 1, v + 1); }\n')
+    PROG = D + "/posta"; open(D + "/p.c", "w").write('#define _GNU_SOURCE\n#define PO_GETT 3\n#include "app/posta/motore.c"\nint main(int c, char **v) { return motore(c - 1, v + 1); }\n')
     subprocess.run(["gcc", "-g", "-O1", "-w", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-I", RAD, "-I", SRC+"/browser", "-o", PROG, D + "/p.c", "-lcurl"], check=True)
 
 class Motore:
-    def __init__(s, base, ca, ports=(993, 465), user="prova@localhost", pw="segreta", imap="localhost", smtp="localhost", proxy="-"):
+    def __init__(s, base, ca, ports=(993, 465), user="prova@localhost", pw="segreta", imap="localhost", smtp="localhost", proxy="-", google=False):
         s.dir = tempfile.mkdtemp(prefix="m", dir=D); s.conf = s.dir + ".conf"
-        open(s.conf, "w").write(f"nome=Mario Però\nindirizzo=prova@localhost\nutente={user}\npassword={pw}\nimap={imap}:{base+ports[0]}\nsmtp={smtp}:{base+ports[1]}\n")
+        open(s.conf, "w").write(f"nome=Mario Però\nindirizzo=prova@localhost\nutente={user}\npassword={'' if google else pw}\nimap={imap}:{base+ports[0]}\nsmtp={smtp}:{base+ports[1]}\n"+"google=1\n"*google)
         r, w = os.pipe(); s.r = r; s.buf = b""
         def fig():
             os.dup2(w, 3)
@@ -279,6 +279,20 @@ def guai():
     r = m.fine(); ok(r == (0, ""), "chiude bene", r)
     v = server(pieno=False); m = Motore(v.base, v.ca); m.di("L 0 50"); r = m.fino("c"); ok(m.lista() == (0, []), "casella vuota", r); m.di("N 0"); r = m.fino("n "); ok(r[-1].startswith("n 0 1 0"), "casella vuota: niente da leggere", r); m.di("S ciao"); r = m.fino("l s"); ok(r[-1] == "l s", "ricerca nel vuoto", r); r = m.fine(); ok(r == (0, ""), "chiude bene", r)
 
+def google():
+    """l'account Google: un gettone al posto della password, chiesto all'app"""
+    s = server("gmail"); s.gettoni = {"ya29.uno"}; m = Motore(s.base, s.ca, google=True); m.di("T"); r = m.riga(); ok(r == "g 0", "prima chiede il gettone", r); m.di("G 3000 ya29.uno"); r = m.fino("t"); ok(r == ["t"] and s.offerti == ["ya29.uno"]*2, "e con quello entra, in arrivo e in uscita", (r, s.offerti))
+    m.di("L 0 50"); r = m.fino("c"); ok(r[-1] == "c" and not any(x[0] == "g" for x in r) and len(m.lista()[1]) == 13, "poi non lo richiede", r); open(m.dir+"/invia", "w").write("A lia@x.it\nO Da Google\nT\nCiao\n"); m.di("I"); r = m.fino("i"); ok(r[-1] == "i" and len(s.spediti) == 1, "spedisce", r); m.zitto()
+    s.gettoni = {"ya29.due"}; s.cade = 1; m.di(f"R {M['ciao']}"); r = m.fino("g "); ok(r[-1] == "g 1", "rifiutato: ne chiede un altro, e lo dice", r); m.di(f"R {M['alt']}"); m.di("G 3000 ya29.due"); r = m.fino("r ") + m.fino("r "); ok(r == [f"r {M['ciao']}", f"r {M['alt']}"], "i comandi arrivati intanto aspettano, in ordine", r)
+    s.gettoni = {"ya29.tre"}; s.spediti.clear(); open(m.dir+"/invia", "w").write("A lia@x.it\nO Secondo\nT\nCiao di nuovo\n"); m.di("I"); r = m.fino("g "); ok(r[-1] == "g 1", "anche spedendo", r); m.di("G 3000 ya29.tre"); r = m.fino("i"); ok(r[-1] == "i" and len(s.spediti) == 1 and s.spediti[0][2].rstrip().endswith(b"Ciao di nuovo"), "il messaggio parte una volta, intero", (r, s.spediti)); m.zitto()
+    s.gettoni = set(); s.cade = 1; m.di(f"R {M['ciao']}"); r = m.fino("g "); m.di("G 3000 ya29.no"); r = m.fino("g "); ok(r[-1] == "e R Google non accetta il permesso per la posta: collega di nuovo l'account, in AppStorEight", "rifiutato due volte: lo spiega", r); s.offerti.clear(); m.di("L 0 50"); r = m.fino("g "); ok(r[-1] == "g 1", "e non ricorda quello sbagliato", r)
+    m.di("G - L'account Google non è più collegato"); r = m.fino("l "); ok(r[-1] == "e L L'account Google non è più collegato" and not s.offerti, "senza permesso: il motivo arriva com'e'", (r, s.offerti)); s.gettoni = {"ya29.breve"}; m.di("L 0 50"); r = m.fino("g "); ok(r[-1] == "g 0", "poi si riparte", r); m.di("G 1 ya29.breve"); r = m.fino("l "); ok(r[-1] == "l 0", "un gettone che dura un secondo", r); m.zitto(); time.sleep(1.2); s.cade = 1; m.di(f"R {M['ciao']}"); r = m.fino("g "); ok(r[-1] == "g 0", "scaduto: se ne prende uno nuovo", r)
+    for b in ("G", "G x", "G 5", "G -3 ya29.breve", "G 999999999999 ya29.breve", "G 60 "+"y"*3000, "G - ", "G -"): m.di(b); r = m.fino("g "); ok(r[-1].startswith("e R "), "risposta storta: "+b[:20], r); m.di(f"R {M['ciao']}"); r = m.fino("g "); ok(r[-1] == "g 0", "e si continua", r)
+    m.di("L 0 50"); t = time.time(); r = m.fino("e "); ok(r[-1] == "e R AppStorEight non risponde: riprova" and 2 < time.time()-t < 6, "senza risposta non aspetta per sempre", r); r = m.fino("g "); m.di("G 60 ya29.breve"); r = m.fino("l "); ok(r[-1] == "l 0", "e dopo va", r)
+    r = m.fine(); ok(r == (0, ""), "chiude bene", r); e = [x for x in s.log if x.startswith("SMTP AUTH") or x == "AUTHENTICATE"]; ok(e and not any("ya29" in x for x in s.log), "il gettone non finisce fra i comandi", e[:3])
+    s = server("dovecot"); s.gettoni = {"ya29.uno"}; m = Motore(s.base, s.ca, google=True); m.di("T"); m.riga(); m.di("G 3000 ya29.uno"); r = m.fino("t"); ok(r[-1].startswith("e T ") and not s.offerti, "un server che non e' di Google non lo vede", (r, s.offerti)); m.fine()
+    m = Motore(s.base, s.ca, google=True); m.di("L 0 50"); m.riga(); m.p.stdin.close(); ok(m.p.wait(5) == 0, "l'app si chiude mentre aspetta: finisce anche lui")
+
 def tanti():
     s = server(pieno=False); b = s.box[0]
     for i in range(700): b.add(semplice(f"Persona {i} <p{i}@x.it>", f"Messaggio {i} con è", f"Testo numero {i}. " * 20), ["\\Seen"] if i % 3 else [])
@@ -288,7 +302,7 @@ def tanti():
     b.msgs = b.msgs[:-5]; m.di("L 0 50"); m.fino("l "); m.zitto(1); ok(m.lista()[1][0]["ogg"] == "Messaggio 694 con è", "cancellati da un altro apparecchio", m.lista()[1][0]); r = m.fine(); ok(r == (0, ""), "chiude bene", r)
 
 if __name__ == "__main__":
-    prove = [("elenco", elenco), ("lettura", lettura), ("allegati", allegati), ("cartelle dovecot", lambda: cartelle("dovecot")), ("cartelle vecchio", lambda: cartelle("vecchio")), ("cartella sparita", cartella_sparita), ("invio", invio), ("solo invio", solo_invio), ("STARTTLS", lambda: invio((143, 587), "STARTTLS")), ("guai", guai), ("tanti", tanti)]
+    prove = [("elenco", elenco), ("lettura", lettura), ("allegati", allegati), ("cartelle dovecot", lambda: cartelle("dovecot")), ("cartelle vecchio", lambda: cartelle("vecchio")), ("cartella sparita", cartella_sparita), ("invio", invio), ("google", google), ("solo invio", solo_invio), ("STARTTLS", lambda: invio((143, 587), "STARTTLS")), ("guai", guai), ("tanti", tanti)]
     for n, f in prove:
         t = time.time()
         try: f()

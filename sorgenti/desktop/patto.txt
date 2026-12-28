@@ -203,6 +203,7 @@ PROXY_IP	macro  PC_IP
 RGB	macro (r,g,b) (((unsigned)(r)<<16)|((unsigned)(g)<<8)|(unsigned)(b))
 RUNDIR	macro  "/tmp"
 SERV	macro (r,n,a) {#n,(void**)&n},
+STREL	macro  "/etc/versione"
 ST_ACC	numero 1
 ST_CHIP	numero 14
 ST_CHON	numero 15
@@ -351,6 +352,7 @@ S_NEWS	numero 24
 S_PHOTO	numero 13
 S_POD	numero 28
 S_READ	numero 17
+S_STORE	numero 36
 S_TERM	numero 1
 S_VID	numero 9
 S_VIDEOS	numero 19
@@ -374,6 +376,7 @@ action	nome extern void action(int id);
 add	nome extern void add(int id,int x,int y,int w,int h,int st,const char*lab);
 ag_show	servizio SERV(int,ag_show,(long day))
 ap_hush	nome extern void ap_hush(void);
+ap_id	nome extern struct app*ap_id(const char*id);
 ap_n	nome extern int ap_n;
 ap_want	nome extern int ap_want(const char*name);
 app_tile	nome extern void app_tile(const struct icon*ic,int hue,const char*name,void(*more)(int x,int y,int s,unsigned c,unsigned bg),int x,int y,int s,int down);

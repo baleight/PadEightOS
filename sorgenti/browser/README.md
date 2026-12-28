@@ -12,6 +12,7 @@ Lo stesso programma fa da rete per tutto il resto, così curl e i certificati ci
 | `nsfb --testo PROXY INDIRIZZO USCITA` | "Leggi": solo il testo di un articolo |
 | `nsfb --negozio PROXY ...` | AppStorEight: catalogo firmato, icone, pacchetti |
 | `nsfb --app ID ...` | la parte per Internet di un'app aggiuntiva (`motore.mod`) |
+| `nsfb --google PROXY CARTELLA` | impegni, contatti e iscrizioni dell'account Google, e i gettoni per la Posta |
 
 `PROXY` è l'indirizzo del PC quando si naviga dal cavo, `-` quando c'è il Wi-Fi.
 
@@ -26,6 +27,8 @@ Lo stesso programma fa da rete per tutto il resto, così curl e i certificati ci
 - `testo.h`, `rete.h`: da una pagina web a un testo pulito. Li usano anche le app.
 - `negozio.h`, `chiave.h`: lo store. Accetta solo un catalogo firmato con la chiave di `chiave.h`, mai più vecchio dell'ultimo visto, e solo pacchetti con
   l'impronta scritta nel catalogo.
+- `google.h`, `json.h`: l'account Google (facoltativo). Il permesso arriva da stdin e non si scrive; i comandi sono in cima a `google.h`. Quando
+  accenderlo lo decide `../desktop/google.h`.
 - `app.h`, `nomi.c`: il caricatore delle parti per Internet delle app, e l'elenco delle funzioni che possono usare. Aggiungere va bene, togliere no: un'app già
   pubblicata potrebbe averne bisogno.
 - `build-arm.sh`: compila per l'iPad (lo lancia `../../terzi/compila.sh browser`). `build-pc.sh`: compila per il PC, per le prove.

@@ -82,6 +82,8 @@ Col cavo collegato, l'iPad e il PC formano una piccola rete: l'iPad è `192.168.
   «Accesso dal PC». Se lo dimentichi: `python3 -I documenti.py --togli-codice`, oppure `./installa --togli-codice`.
 - **I programmi che aprono cose arrivate da fuori** (pagine, messaggi, foto, video, libri) girano in una gabbia: non possono prendere i tuoi documenti e spedirli.
 - **Le password** del Wi-Fi e della posta sono nella memoria dell'iPad senza cifratura: se lo perdi, cambiale.
+- **L'account Google** è facoltativo. Se lo colleghi a Posta, Agenda e Contatti, anche il permesso sta solo sull'iPad e non è cifrato: se lo perdi, toglilo
+  da [myaccount.google.com/connections](https://myaccount.google.com/connections). [Come funziona](https://github.com/baleight/AppStorEight/blob/main/navigatore/GOOGLE.md).
 - **Non ci sono** pubblicità, statistiche o copie dei tuoi dati. Ogni app parla solo con i servizi che le servono:
   [l'elenco](https://github.com/baleight/AppStorEight/blob/main/LICENZE.md#servizi-su-internet). Internet cerca con DuckDuckGo.
 
@@ -105,7 +107,8 @@ Su un iPad 1 Wi-Fi da 64 GB, con PC Linux:
 | Avvio automatico, aggiornamento con `./installa`, app e documenti che restano dopo il riavvio | provato |
 | Wi-Fi, siti veri, touch, audio, sensori, batteria | provato |
 | Installare, togliere e aggiornare le app | provato |
-| Le novità della 1.2 (codice, gabbie) e le app nuove (YouTube 2.0, Navigatore, Cornice) | provate con tocchi simulati; l'audio non l'ha ancora ascoltato nessuno |
+| Codice per sbloccare, gabbie, YouTube 2, Navigatore e Cornice | provati con tocchi simulati; l'audio non l'ha ancora ascoltato nessuno |
+| Account Google in Posta, Agenda e Contatti | provato sull'iPad con un Google finto; **mai** con un account vero |
 | Prima installazione da zero con questa versione | **mai**: su quell'iPad le partizioni c'erano già |
 | Altre memorie, iPad con 3G, Mac | **mai** |
 | Bottone Spegni della schermata di avvio | **mai** |

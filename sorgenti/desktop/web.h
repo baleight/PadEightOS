@@ -160,7 +160,7 @@ static void w_reaped(int pid)
     inval_all();
     if (t_ms - w_born > 15000) { w_start("file://" HOMEPG); say("Il browser si è chiuso: l'ho riavviato"); }
 }
-static void w_view(void)                        // il campo in cui si scrive resta sopra la tastiera
+static void w_view(void)                        // il campo in cui si scrive resta sopra la tastiera. Si rifa' tornando qui (go): da un'altra schermata w_bot() e' quello della sua tastiera
 {
     int o = w_ck && w_kbd && !w_edit ? imax(0, imin(w_cy + w_ch + 24 - (w_bot() - TOPH), PG_H - (w_bot() - TOPH))) : 0;
     if (o != w_off) { w_off = o; w_page(); }
@@ -343,6 +343,7 @@ static void w_layout(void)
 static void w_draw(void)
 {
     int y, x, bot = w_bot(), sx = cx1;
+    w_off = imin(w_off, PG_H - (bot - TOPH));                   // mai oltre la fine della pagina
     if (!w_px || !w_pid || w_pw != W) {
         fill(0, TOPH, W, bot - TOPH, C(SURFACE));
         empty(220, SY_language, !exists(NSDIR "/nsfb") ? "Il browser non è installato" : w_pid ? w_px ? "Ridispongo la pagina..." : "Apro il browser..." : "Il browser si è chiuso", !w_pid && exists(NSDIR "/nsfb") ? "Torna alla Home e riapri Internet per riavviarlo." : 0);

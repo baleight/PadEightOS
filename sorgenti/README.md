@@ -52,11 +52,12 @@ Tutti i programmi per l'iPad vanno collegati con `-z noexecstack`: senza, il ker
 ## Provare sul PC
 
 L'interfaccia gira anche sul PC, a 32 bit, con uno schermo finto: `test/prove.sh NOME...` compila tutto e lancia `test/test_NOME.py`. Servono
-[AppStorEight](https://github.com/baleight/AppStorEight) (`APP=.../AppStorEight/app`), `ffmpeg` e, per le prove col browser vero, `../terzi/compila.sh browser-pc`.
+[AppStorEight](https://github.com/baleight/AppStorEight) (`APP=.../AppStorEight/app`), `ffmpeg` e, per le prove col browser vero, `../terzi/compila.sh browser-pc`. La prova a caso gira in `bwrap`.
 
 ```sh
 APP=/percorso/AppStorEight/app J=8 test/prove.sh store tablet note      # J: quante insieme
 APP=/percorso/AppStorEight/app test/prove-app.sh                        # musica, video, PDF, EPUB, posta
+APP=/percorso/AppStorEight/app test/a-caso.sh 300 1 2 3 4               # tocchi a caso per 300 secondi, con quattro semi: cerca dove si chiude
 ```
 
 Una prova sul PC non dice che la stessa cosa funzioni sull'iPad: touch, audio, sensori e memoria interna qui sono finti.

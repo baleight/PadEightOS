@@ -6,9 +6,11 @@ static const struct gb { const char *nome; int uid; char chiuso, rete, audio; } 
     {"posta",   1001, 1, 1, 0},                 // lo stesso, ma i file dell'uno l'altro non li legge
     {"radio",   1004, 1, 1, 1},                 // lo stesso, e in piu' il servizio audio
     {"lettura", 1002, 0, 0, 0},                 // legge qualunque file, ma non ne scrive, e non ha la rete: quello che legge non lo puo' mandare a nessuno
-    {"ascolto", 1003, 0, 0, 1}};                // lo stesso, e in piu' il servizio audio
+    {"ascolto", 1003, 0, 0, 1},                 // lo stesso, e in piu' il servizio audio
+    {"google",  1005, 1, 1, 0}};                // come il browser: ha in mano il permesso dell'account (google.h), e sta da solo
 #define GB_BROWSER (&GB[0])
 #define GB_LETTURA (&GB[3])
+#define GB_GOOGLE (&GB[5])
 #ifdef UI_TEST
 #define WTMP RUNDIR                             // nelle prove il browser finto sta insieme a tutto il resto
 #else
@@ -57,7 +59,7 @@ static void gb_strade(void)                     // da dentro non si puo' chiamar
     for (i = 0; s >= 0 && i < 2; i++) {
         memset(&m, 0, sizeof m); m.n.nlmsg_len = sizeof m; m.n.nlmsg_type = RTM_NEWRULE; m.n.nlmsg_flags = NLM_F_REQUEST | NLM_F_CREATE | NLM_F_EXCL;
         m.r.family = 2; m.r.dst_len = no[i][0]; m.r.action = FR_ACT_PROHIBIT; m.a.nla_len = m.b.nla_len = 8; m.c.nla_len = 12;
-        m.a.nla_type = FRA_DST; memcpy(m.dst, no[i] + 1, 4); m.b.nla_type = FRA_PRIORITY; m.pref = 1; m.c.nla_type = FRA_UID_RANGE; m.u.start = 1000; m.u.end = 1004;
+        m.a.nla_type = FRA_DST; memcpy(m.dst, no[i] + 1, 4); m.b.nla_type = FRA_PRIORITY; m.pref = 1; m.c.nla_type = FRA_UID_RANGE; m.u.start = 1000; m.u.end = 1005;
         write(s, &m, sizeof m);
     }
     if (s >= 0) close(s);

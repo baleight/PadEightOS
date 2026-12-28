@@ -56,13 +56,14 @@ I file scaricati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si s
 Col PC collegato i siti toccati nelle altre app si aprono qui, altrimenti in Internet. I video di YouTube si aprono sempre nell'app YouTube, se c'è.
 ## Account Google
 Non è obbligatorio. In AppStorEight tocca Account, poi Entra: la pagina di Google si apre nel Navigatore, e da lì Gmail, YouTube, Drive, Calendar e gli altri siti di Google ti riconoscono. Esci toglie l'accesso.
-Le app Posta, Agenda, Contatti e YouTube per ora non usano questo accesso.
+Per usare l'account anche in Posta, Agenda e Contatti: nella stessa pagina tocca «Nelle app dell'iPad», scegli le app e poi Collega. La prima volta serve un passo sul PC, spiegato nel file GOOGLE.md accanto a navigatore.py. Dopo il PC non serve più.
+Impegni e contatti di Google sull'iPad si leggono soltanto: si cambiano dal telefono. Scollega li toglie dall'iPad, e su Google restano.
 ## Posta
-La prima volta scrivi nome, indirizzo e password. Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail non si possono usare.
+La prima volta scrivi nome, indirizzo e password; se hai collegato l'account Google basta toccare Usa questo. Altrimenti Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail non si possono usare.
 Un tocco apre il messaggio; tenendolo premuto se ne scelgono più d'uno. Un messaggio non spedito resta come bozza. Gli allegati si aprono o si salvano nei Documenti.
 La password resta scritta nella memoria dell'iPad, senza cifratura: chi ha in mano l'iPad può leggere la posta. In Account si può togliere.
 ## Contatti
-Per averli tutti, esporta la rubrica del telefono in un file .vcf e spediscilo a te stesso: aprendolo da Posta i contatti restano sull'iPad. I compleanni compaiono in Agenda.
+Per averli tutti, esporta la rubrica del telefono in un file .vcf e spediscilo a te stesso: aprendolo da Posta i contatti restano sull'iPad. Oppure collega l'account Google, e si aggiornano da soli. I compleanni compaiono in Agenda.
 ## Libri
 Il pulsante Biblioteca cerca fra i libri gratuiti di Project Gutenberg, con i classici italiani: si scaricano con un tocco e restano sull'iPad. Il pulsante Elimina toglie quelli già letti.
 Mentre leggi, Indice mostra i capitoli, una barra per andare avanti o indietro e la ricerca di una parola nel testo.
@@ -77,6 +78,7 @@ Scegli la città o cerca un posto: vengono ricordati.
 Funziona da sola, senza PC e senza account. In fondo ci sono le sezioni; un tocco su un filmato lo apre, il pulsante a tutto schermo toglie il resto.
 Solo audio continua anche fuori dall'app e a schermo spento, coi tasti del volume che funzionano. Uscendo da un filmato, l'app ricorda il punto in cui eri.
 La qualità si sceglie da sola; toccandola passa a 480, 360 o 240. Cronologia, salvati e iscrizioni restano sull'iPad, nei Documenti.
+Le iscrizioni che hai già si portano qui con un file: da takeout.google.com si scarica iscrizioni.csv, lo si mette nei Documenti e si riapre l'app.
 Se YouTube cambia qualcosa e i filmati non partono più, cerca un aggiornamento in AppStorEight.
 ## Cornice
 Le tue foto a tutto schermo, una dopo l'altra. Scegli gli album, ogni quanto cambiano e come passano; un tocco sulla foto mostra i comandi, col dito si va avanti e indietro.
@@ -121,8 +123,8 @@ Dal Wi-Fi non si entra nell'iPad: le porte per il PC rispondono solo dal cavo. Q
 I programmi che aprono pagine, messaggi, video e file presi da fuori girano chiusi in una gabbia, perché un file fatto apposta per ingannarli non possa prendere i tuoi documenti e spedirli altrove.
 ## Che cosa dipende da te
 Senza un codice, chi prende in mano l'iPad vede tutto. Col codice, chi ha anche un PC e il cavo entra lo stesso: per impedirlo spegni Accesso dal PC, in Rete.
-Quello che è nella memoria dell'iPad non è cifrato, password della Posta compresa: se perdi l'iPad, cambiala.
-Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta, YouTube, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno a DuckDuckGo.
+Quello che è nella memoria dell'iPad non è cifrato, password della Posta compresa: se perdi l'iPad, cambiala. Se avevi collegato l'account Google, togli il permesso da myaccount.google.com, alla voce delle app collegate.
+Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta, Google se colleghi l'account, YouTube, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno a DuckDuckGo.
 
 # Se qualcosa non va
 

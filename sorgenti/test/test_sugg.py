@@ -14,6 +14,7 @@ def pix(x, y): return struct.unpack_from("<I", fb(), (y*W+x)*4)[0] & 0xffffff
 def s(i): tap(180+i*335, 393)
 def nota(): time.sleep(1.9); return rd(DOC+"/nota-1.txt")
 striscia = lambda: region(fb(), 0, 372, 1024, 42)
+_f = open(RUN+"/ns/nsfb", encoding="utf-8").read(); _k = '    if c == "T": ev('; assert _f.count(_k) == 1; open(RUN+"/ns/nsfb", "w", encoding="utf-8").write(_f.replace(_k, '    if c == "T": import threading; threading.Timer(2.5, ev, ("C 1 100 640 20",)).start()\n'+_k))       # il sito muove il cursore da solo, poco dopo
 p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 try:
     time.sleep(.8); check("avvio", p.poll() is None)
@@ -29,6 +30,9 @@ try:
     tap(*HOME); tap(*CA["wiki"]); time.sleep(.4); scrivi("divin"); time.sleep(.2); check("anche nella ricerca di Wiki", striscia() != vuoto); shot("g03-wiki"); s(0); shot("g04-wiki-scelta")
     tap(*HOME); tap(*WEB); time.sleep(.6); tap(602, 740); time.sleep(.3); scrivi("meteo ro"); time.sleep(.2); check("e nell'indirizzo di Internet", striscia() != vuoto); shot("g05-indirizzo")
     tap(210, 740); time.sleep(.3); tap(*HOME); tap(*TERM); time.sleep(.6); a = region(fb(), 0, 372, 1024, 42); scrivi_us = [tap(174+67*k, 621, .03, .05) for k in (0, 1, 2)]; time.sleep(.2); shot("g06-terminale"); check("nel Terminale no", p.poll() is None)
+    # un campo in fondo a una pagina: mentre si scrive una nota il sito muove il cursore. Questa riga alza la tastiera delle note, non quella della pagina
+    tap(*HOME); tap(*WEB); time.sleep(.4); tap(500, 600); time.sleep(.3); tap(*HOME); tap(*NOTE); time.sleep(2.8); tap(*HOME); tap(*WEB); time.sleep(.5); check("tornando in Internet non si legge oltre la pagina", p.poll() is None); tap(300, 200)
+    check("e la pagina e' spostata quanto serve", wait(lambda: vicino((rd(RUN+"/web.cmd") or "\n").split("\n")[-2], "T 300 460")), (rd(RUN+"/web.cmd") or "\n").split("\n")[-3:])
     check("ancora viva", p.poll() is None)
 finally:
     p.kill(); p.wait()

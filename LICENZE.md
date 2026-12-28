@@ -22,7 +22,7 @@ scaricano dai siti dei loro autori con `terzi/scarica.sh`, che ne controlla l'im
 |---|---|---|
 | Linux 6.12.123 | [GPL-2.0](licenze/linux.txt) | `sorgenti/kernel612/`: modifiche e configurazione |
 | BusyBox, commit `a00ac5f1` | [GPL-2.0](licenze/busybox.txt) | nessuna; configurazione in `terzi/busybox.config` |
-| wpa_supplicant 2.12 | [BSD](licenze/wpa_supplicant.txt) | nessuna; configurazione in `terzi/wpa_supplicant.config` |
+| wpa_supplicant 2.12.2 | [BSD](licenze/wpa_supplicant.txt) | nessuna; configurazione in `terzi/wpa_supplicant.config` |
 | libnl 3.12.0 | [LGPL-2.1](licenze/libnl.txt) | nessuna |
 | NetSurf 3.11 | [GPL-2.0](licenze/netsurf.txt) | `sorgenti/browser/`: `applica.py` e i file che aggiunge |
 | Librerie di NetSurf | [MIT e altre](licenze/netsurf-librerie.txt) | `sorgenti/browser/ipad.c`, dentro libnsfb |

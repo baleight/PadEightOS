@@ -20,7 +20,7 @@ Tutto è incluso da `ipadui.c`: si compila un file solo.
 | | |
 |---|---|
 | `ipadui.c` | disegno, tocco, tastiera, Home |
-| `apps.h`, `web.h`, `tabs.h`, `down.h`, `wifi.h`, `clock.h`, `store.h` | File, Note, Rete; Internet, schede e file scaricati; Wi-Fi; Orologio; AppStorEight |
+| `apps.h`, `web.h`, `tabs.h`, `down.h`, `wifi.h`, `clock.h`, `store.h`, `google.h` | File, Note, Rete; Internet, schede e file scaricati; Wi-Fi; Orologio; AppStorEight; l'account Google nelle app |
 | `leggi.h`, `bookix.h` | il lettore di testi a pagine, con indice e ricerca: "Leggi" di Internet, la Guida, le app |
 | `find.h`, `recent.h`, `torna.h` | Cerca; app recenti; che cosa fa "Indietro" fra un'app e l'altra |
 | `cc.h`, `lock.h`, `codice.h`, `sleep.h`, `power.h`, `panel.h`, `sens.h` | centro di controllo; blocco; il codice per sbloccare; sospensione; tasti; pannello; luce e rotazione |
@@ -57,7 +57,7 @@ processo mentre gira: disegnano veloci come le altre, ma si installano e si tolg
 - `guasti.h`: un modulo che si rompe fa cadere l'interfaccia. Al riavvio si sa di chi era la colpa, e dopo due volte quell'app resta ferma finché non si
   tocca Riprova nello store.
 - `gabbia.h`: i programmi a parte di un'app partono chiusi in una gabbia, se l'app la chiede a `spawn()` con `GABBIA=NOME`. I sistemi 1.0 e 1.1 non la
-  conoscono e fanno partire il programma come prima. Le gabbie sono cinque, e in cima al file c'è che cosa può fare ognuna.
+  conoscono e fanno partire il programma come prima. Le gabbie sono sei, e in cima al file c'è che cosa può fare ognuna.
 - `patto.txt`: tutto quello che le app pubblicate usano del sistema. Se una di queste cose cambia, la compilazione si ferma: le app già installate si
   aspettano di trovarla com'era. Costanti e campi nuovi vanno in coda.
 

@@ -6,7 +6,7 @@
 #   memo salva     subito, se c'e' qualcosa di nuovo (prima di spegnere o riavviare)
 # Esito in /tmp/memoria.stato (documenti) e /tmp/app.stato: ESITO BYTE_USATI BYTE_TOTALI  (ESITO: ok, salvo, errore, pieno)
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
-COSA="documenti tmp/ui.conf tmp/touch.cal tmp/wpa.conf tmp/wifi.off tmp/posta.conf tmp/negozio.serie tmp/codice tmp/senza-codice"; A=/tmp/memoria.arc; L=/tmp/memoria.log
+COSA="documenti tmp/ui.conf tmp/touch.cal tmp/wpa.conf tmp/wifi.off tmp/posta.conf tmp/negozio.serie tmp/codice tmp/senza-codice tmp/google"; A=/tmp/memoria.arc; L=/tmp/memoria.log
 P=/tmp/app.arc; Q=/tmp/app.log
 misura() { TOT=$(busybox grep -x '[0-9][0-9]*' /tmp/memoria.max 2>/dev/null | busybox tail -n 1); TOT=${TOT:-30171136}; }; misura      # quanto sta in un archivio: dipende dal chip
 metti() { echo "$2 ${3:-0} $TOT" >/tmp/$1.st~ && busybox mv /tmp/$1.st~ /tmp/$1.stato; }
