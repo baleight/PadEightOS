@@ -13,7 +13,7 @@ static void sf_start(void)                      // prepara l'immagine per lo sch
     sf_drop();
     if (!sf_path[0] || sf_pid || !exists(FOTOBIN) || !exists(sf_path)) return;     // l'archivio si monta dopo l'avvio: si riprova
     snprintf(w, sizeof w, "%d", sf_rw = W); snprintf(h, sizeof h, "%d", sf_rh = H); unlink(SF_RAW);
-    sf_pid = run_bg(av, 0);
+    gb_file(GB_LETTURA, SF_RAW, 0); sp_gabbia = GB_LETTURA; sf_pid = run_bg(av, 0); sp_gabbia = 0;
 }
 static void sf_reaped(int pid)
 {

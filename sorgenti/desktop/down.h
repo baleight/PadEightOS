@@ -1,7 +1,7 @@
 // down.h - i file che arrivano da Internet: scaricati, o allegati ai messaggi di Posta.
 // Il browser scarica cio' che non sa mostrare (../browser/scarica.h). Qui la striscia in fondo alla pagina: a che punto e', poi Apri,
 // Salva (nei Documenti) e Chiudi. PDF ed EPUB si aprono da soli e "Indietro" torna alla pagina. In RAM, uno alla volta.
-#define DL_DIR RUNDIR "/scarico"
+#define DL_DIR RUNDIR "/scarico"                // e' la cartella del browser: un collegamento dentro la gabbia (init.sh)
 static void dir_clean(const char *dir)           // svuota una cartella, tranne gli allegati di un messaggio da spedire
 {
     struct dirent de, *r; DIR *d = opendir(dir); char p[420];
@@ -20,7 +20,7 @@ static int file_copy(const char *a, const char *b)              // passando da u
 {
     char t[300]; int i, o, r = 0, w = 0;
     snprintf(t, sizeof t, "%s~", b);
-    if ((i = open(a, O_RDONLY | O_CLOEXEC)) < 0) return -1;
+    if ((i = open(a, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)) < 0) return -1;      // il browser non deve poter dare un collegamento a un file non suo
     if ((o = open(t, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644)) >= 0) { while ((r = read(i, io, sizeof io)) > 0 && (w = write(o, io, r)) == r) ; close(o); }
     close(i); if (o < 0 || r || my_syscall2(__NR_rename, t, b) < 0) { unlink(t); return -1; }
     return 0;
@@ -39,6 +39,21 @@ static void url_f(char *o, int n, const char *p)        // l'indirizzo di un fil
     int k = snprintf(o, n, "file://");
     for (; *p && k < n - 4; p++) if ((unsigned char)*p <= ' ' || strchr("%?#\"", *p) || (unsigned char)*p > 127) { o[k++] = '%'; o[k++] = "0123456789ABCDEF"[*p >> 4 & 15]; o[k++] = "0123456789ABCDEF"[*p & 15]; } else o[k++] = *p;
     o[k] = 0;
+}
+static int hex1(int c) { return c >= 'a' ? c - 'a' + 10 : c >= 'A' ? c - 'A' + 10 : c - '0'; }
+static void w_dentro(char *u, int n)            // una pagina che sta fuori dalla gabbia: il browser ne apre una copia
+{
+    char p[300], q[300]; int k = 0; const char *s = u + 7;
+    if (strncmp(u, "file://", 7) || !strncmp(s, DL_DIR "/", sizeof DL_DIR) || !strcmp(s, HOMEPG)) return;
+    for (; *s && *s != '#' && k < (int)sizeof p - 1; s++) { int a = *s; if (a == '%' && s[1] && s[2]) { a = hex1(s[1]) << 4 | hex1(s[2]); s += 2; } p[k++] = a; } p[k] = 0;
+    my_syscall2(__NR_mkdir, WTMP "/pagina", 0755); dir_clean(WTMP "/pagina"); snprintf(q, sizeof q, WTMP "/pagina/%s", base(p));
+    if (file_copy(p, q)) return;
+    if (!strcmp(base(p), "pagina.html")) {      // un messaggio di Posta: con le sue immagini, cid0, cid1...
+        struct dirent de, *r; DIR *d; char a[600]; int m = strlen(p) - 11;
+        p[m] = 0; if ((d = opendir(p))) { while (!readdir_r(d, &de, &r) && r) if (!strncmp(de.d_name, "cid", 3) && !strchr(de.d_name, '~')) { snprintf(a, sizeof a, "%s%s", p, de.d_name); snprintf(q, sizeof q, WTMP "/pagina/%s", de.d_name); file_copy(a, q); } closedir(d); }
+        p[m] = 'p';
+    }
+    snprintf(q, sizeof q, RUNDIR "/pagina/%s", base(p)); url_f(u, n, q);
 }
 static void any_open(const char *p)             // un allegato, o un file scaricato
 {
@@ -71,6 +86,7 @@ static void dl_event(const char *s)             // "stato KB_in_tutto KB_arrivat
     int st = atoi(s);
     if (st < 0 && ends(s, " Annullato")) { dl_st = 0; dl_show(); return; }
     dl_tot = atoi(skip(s, 1)); dl_got = atoi(skip(s, 2)); strlcpy(dl_name, skip(s, 3), sizeof dl_name); dl_st = st < 0 ? 3 : st + 1; dl_show();
+    if (st >= 0) for (char *c = dl_name; *c; c++) if (*c == '/') *c = '_';        // un nome, mai un percorso
     if (dl_st == 1) return;
     if (scr != S_WEB) { say(dl_st == 2 ? "Il file è arrivato: lo trovi in Internet" : "Il file non è arrivato"); return; }
     if (dl_st == 2 && !dlg_on && !locked && !asleep && !rc_on && !cc_on && !nt_on && !w_edit && !w_kbd && (is_ext(dl_name, ".pdf") || is_ext(dl_name, ".epub"))) dl_open();

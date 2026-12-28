@@ -1,7 +1,7 @@
 # Linux per iPad 1
 
 Trasforma un iPad di prima generazione (2010) in un tablet Linux: un browser che apre i siti di oggi, note, file, orologio, Wi-Fi e uno
-store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 18 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
+store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 20 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
 compare un conto alla rovescia di 5 secondi e parte Linux, in tutto circa un minuto.
 
 *[English summary below](#in-english)*
@@ -64,20 +64,26 @@ Col cavo collegato, l'iPad e il PC formano una piccola rete: l'iPad è `192.168.
 
 | Comando | A che cosa serve |
 |---|---|
-| `./servizi.sh` | Internet attraverso il cavo e l'app YouTube, che ha bisogno del PC (`ffmpeg`, `node` e `yt-dlp`). Con un firewall: `sudo ./servizi.sh` |
+| `navigatore.py`, in [AppStorEight](https://github.com/baleight/AppStorEight/tree/main/navigatore) | con l'app Navigatore si usa dall'iPad Google Chrome, che gira sul PC: i siti di oggi, coi video e, se vuoi, il tuo account Google |
 | `python3 -I archivio.py CARTELLA` | copia sull'iPad musica, video, foto e libri, convertendoli (serve `ffmpeg`) |
 | `python3 -I documenti.py` | copia di sicurezza dei Documenti dell'iPad; `--rimetti` li riporta indietro |
 | `pannello.py`, in [AppStorEight](https://github.com/baleight/AppStorEight/tree/main/pannello) | con l'app Pannello l'iPad sulla scrivania mostra lo stato del PC e lo comanda |
+| `./servizi.sh` | Internet attraverso il cavo, senza Wi-Fi. Con un firewall: `sudo ./servizi.sh`. Serve anche a YouTube 1.0, insieme a `ffmpeg`, `node` e `yt-dlp`; YouTube 2.0 fa da solo |
 | `./ipad-ferma` | come premere Home: tiene l'iPad in iOS alla prossima accensione |
 | `./ipad-ssh` | un terminale su iOS |
 | `./partizioni list` | le partizioni dell'iPad |
 
-### Quello che è bene sapere
+### Sicurezza e dati personali
 
-- Chi collega l'iPad a un computer può comandarlo senza password (`telnet 192.168.7.2`). Dal Wi-Fi no. Serve ad aggiornarlo e a copiare i
-  documenti; si spegne sull'iPad, in **Rete**, con «Accesso dal PC».
-- Le password del Wi-Fi e della posta restano nella memoria dell'iPad senza cifratura.
-- Alcune app chiedono dati a servizi esterni: ricerche, mappe, meteo, traduzioni. Mandano solo quello che scrivi o guardi.
+- **Dal Wi-Fi** non si entra nell'iPad: nessuna porta risponde.
+- **Dal cavo sì**: chi lo collega a un computer può comandarlo senza password (`telnet 192.168.7.2`). Serve ad aggiornarlo e a copiare i documenti; si
+  spegne sull'iPad, in **Rete**, con «Accesso dal PC».
+- **Il codice per sbloccare**, da 4 a 8 cifre, si sceglie in Sistema. Ferma chi prende in mano l'iPad, non chi ha anche un PC e il cavo, a meno di spegnere
+  «Accesso dal PC». Se lo dimentichi: `python3 -I documenti.py --togli-codice`, oppure `./installa --togli-codice`.
+- **I programmi che aprono cose arrivate da fuori** (pagine, messaggi, foto, video, libri) girano in una gabbia: non possono prendere i tuoi documenti e spedirli.
+- **Le password** del Wi-Fi e della posta sono nella memoria dell'iPad senza cifratura: se lo perdi, cambiale.
+- **Non ci sono** pubblicità, statistiche o copie dei tuoi dati. Ogni app parla solo con i servizi che le servono:
+  [l'elenco](https://github.com/baleight/AppStorEight/blob/main/LICENZE.md#servizi-su-internet). Internet cerca con DuckDuckGo.
 
 ### Tornare a iOS
 
@@ -99,6 +105,7 @@ Su un iPad 1 Wi-Fi da 64 GB, con PC Linux:
 | Avvio automatico, aggiornamento con `./installa`, app e documenti che restano dopo il riavvio | provato |
 | Wi-Fi, siti veri, touch, audio, sensori, batteria | provato |
 | Installare, togliere e aggiornare le app | provato |
+| Le novità della 1.2 (codice, gabbie) e le app nuove (YouTube 2.0, Navigatore, Cornice) | provate con tocchi simulati; l'audio non l'ha ancora ascoltato nessuno |
 | Prima installazione da zero con questa versione | **mai**: su quell'iPad le partizioni c'erano già |
 | Altre memorie, iPad con 3G, Mac | **mai** |
 | Bottone Spegni della schermata di avvio | **mai** |
@@ -136,7 +143,7 @@ da iOS, sul tuo PC e sul tuo iPad.
 ## In English
 
 This turns a first-generation iPad (2010, `iPad1,1`) into a Linux tablet: a browser that opens today's websites, notes, files, clock, Wi-Fi, and an
-app store, [AppStorEight](https://github.com/baleight/AppStorEight), with 18 more apps. iOS stays on the iPad and works as the boot loader. The
+app store, [AppStorEight](https://github.com/baleight/AppStorEight), with 20 more apps. iOS stays on the iPad and works as the boot loader. The
 interface, the installer and the documentation are in Italian.
 
 - **You need** an iPad 1 on iOS 5.1.1, jailbroken, with OpenSSH, and a Linux PC with Python 3, `ssh`, `openssl`, `mke2fs` and `usbmuxd`.

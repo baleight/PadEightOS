@@ -115,11 +115,11 @@ static int wf_confirm(int act)
     return 1;
 }
 // Sospesa da due minuti e a batteria: la radio si spegne; torna in circa un secondo al risveglio, o comunque entro un secondo
-// dall'avvio dell'interfaccia. Con la musica o la radio in corso resta accesa.
+// dall'avvio dell'interfaccia. Se si ascolta qualcosa (musica, radio, YouTube) resta accesa.
 static void wf_sleep(long slept)
 {
     static char *av[] = {(char *)WIFIBIN, (char *)"pausa", 0};
-    if (slept < WF_PAUSE || bat_st != 'D' || wf_pid || m_playing() || exists(RUNDIR "/wifi.pausa") || !(exists(RUNDIR "/wifi.ok") || exists(RUNDIR "/wpa"))) return;
+    if (slept < WF_PAUSE || bat_st != 'D' || wf_pid || ap_suona() || exists(RUNDIR "/wifi.pausa") || !(exists(RUNDIR "/wifi.ok") || exists(RUNDIR "/wpa"))) return;
     run_bg(av, 0);
 }
 static void wf_wake(void) { if (!wf_pid && exists(RUNDIR "/wifi.pausa")) wf_run("riprendi"); }

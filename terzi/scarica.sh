@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # scarica.sh [NOME...] - scarica dai siti dei loro autori i sorgenti che servono per ricompilare Linux per iPad 1, in terzi/lavoro, e ne
-# controlla l'impronta SHA-256. Senza nomi: tutti (circa 370 MB). Poi compila.sh. Per installare non serve: Linux e' gia' pronto in sistema/.
+# controlla l'impronta SHA-256. Senza nomi: tutti (circa 380 MB). Poi compila.sh. Per installare non serve: Linux e' gia' pronto in sistema/.
 #   TERZI = un'altra cartella al posto di terzi/lavoro
 set -euo pipefail
 T="${TERZI:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lavoro}"
 BUSYBOX=a00ac5f13ca1643090c80202e460c69288e0c573
 elenco() { cat <<'E'
 zig browser/dl 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
-linux kernel612 b1a2562be56e42afb3f8489d4c2a7ac472ac23098f1ef1c1e40da601f54625eb https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.tar.xz
+linux kernel612 392e4f76ff9c70efabf4dc6d35ed340934b8b8c58e1c02fe8e19c53d842d37d5 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.123.tar.xz
 libnl wifi/dl fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18 https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz
 wpa_supplicant wifi/dl 08e23937e16d0155e55cab2b51f51fbe10d80a1aa91c4e15442645059b737ef6 https://w1.fi/releases/wpa_supplicant-2.12.tar.gz
 zlib browser/dl 4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.xz
@@ -19,6 +19,7 @@ jpeg browser/dl 6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a
 freetype browser/dl 87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8 https://github.com/freetype/freetype/archive/refs/tags/VER-2-15-0.tar.gz freetype-VER-2-15-0.tar.gz
 netsurf browser/dl 4dea880ff3c2f698bfd62c982b259340f9abcd7f67e6c8eb2b32c61f71644b7b https://download.netsurf-browser.org/netsurf/releases/source-full/netsurf-all-3.11.tar.gz
 mupdf pdf/dl 4052527c5064dc15033f8c2d842665afd409be520c9f52945ef703e5dec9d3ea https://mupdf.com/downloads/archive/mupdf-1.28.7-source.tar.gz
+ffmpeg ffmpeg/dl 8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
 roboto font d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134 https://raw.githubusercontent.com/google/fonts/6183fc0d26361f6ddfd6f6b7a736e1467c6d8a43/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf Roboto.ttf
 simboli font 7e74e36533ccee12c2b81e75bfcf3ccf123d3bb7e7e46d65d94445f23db0c97c https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf MaterialSymbolsRounded.ttf
 simboli-nomi font a7404d9e5a1b63f496cf05ace45d386075886b5a7f123fba9f29527cb6006fde https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints MaterialSymbolsRounded.codepoints

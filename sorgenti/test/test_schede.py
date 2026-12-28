@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Prova le schede di Internet con tutto vero tranne l'iPad: l'interfaccia e NetSurf compilato per il PC (NSFB=..., RES=...), un sito
-finto e un finto PC per YouTube. Nuove, dietro e davanti, immagini, chiusure, Indietro, altre app. Stessi argomenti di test_ipadui.py."""
+"""Prova le schede di Internet con tutto vero tranne l'iPad: l'interfaccia e NetSurf compilato per il PC (NSFB=..., RES=...) e un sito
+finto. Nuove, dietro e davanti, immagini, chiusure, Indietro, altre app. Stessi argomenti di test_ipadui.py."""
 import os
 QUI = os.path.dirname(os.path.abspath(__file__))
 _s = open(QUI+"/test_ipadui.py", encoding="utf-8").read()
@@ -20,8 +20,6 @@ class S(http.server.BaseHTTPRequestHandler):
         if n.startswith("dopo") and not DOPO.is_set(): s.connection.shutdown(2); return        # il PC non risponde ancora
         if n == "file.zip": b = b"PK"+bytes(3000); tipo = "application/zip"
         elif n == "tubo": b = tubo.page("<table><tr><td class=m><td><b>Un video</b><br><br><small>canale</small></table>", "gatti")
-        elif n.startswith("cerca") or n == "":  # la pagina di YouTube sul PC
-            b = b"<title>YouTube</title><body style='margin:0;background:#a0a0a0'><a href='/cerca?q=gatti' style='display:block;height:120px;background:#606060'>gatti</a>" + (b"<p>risultati" if n else b"")
         else:
             if n.startswith("lenta"): ANCORA.wait(6)
             c = COL.get(n.split("-")[-1], (250, 250, 250))
@@ -33,8 +31,6 @@ class T(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True; allow_reuse_address = True
     def handle_error(s, *a): pass
 srv = T(("127.0.0.1", 0), S); U = "127.0.0.1:%d" % srv.server_port; threading.Thread(target=srv.serve_forever, daemon=True).start()
-try: yt = T(("127.0.0.1", 3129), S); threading.Thread(target=yt.serve_forever, daemon=True).start()
-except OSError: yt = None; print("(porta 3129 occupata: niente YouTube)")
 def colori(d, x, y, w, h): r = region(d, x, y, w, h); return {v & 0xffffff for v in struct.unpack("<%dI" % (len(r)//4), r)}
 def pix(x, y): return struct.unpack_from("<I", fb(), (y*W+x)*4)[0] & 0xffffff
 def vic(v, c, t=8): return all(abs((v >> s & 255)-k) < t for s, k in zip((16, 8, 0), c))
@@ -79,15 +75,11 @@ try:
     for i in range(9): tieni(*voce(i % 2)); q = menu("Nuova scheda"); tap(*(q or (1, 1))); time.sleep(.35); (i == 7) and shot("s19-troppe")
     tap(*SCHEDE); time.sleep(.5); shot("s20-otto"); check("al massimo otto", bordo(0, 8)); a = fb(); tap(*NUOVA_N); time.sleep(.3); check("Nuova scheda e' spento", region(fb(), 0, 40, W, 660) == region(a, 0, 40, W, 660)); tap(*cart(7, 8)); check("l'ottava", wait(lambda: pagina("blu")() or pagina("verde")(), 5)); time.sleep(.3)
     # ---- in verticale
-    # ---- YouTube ha la sua
-    if yt:
-        tap(*SCHEDE); time.sleep(.3)
-        for i in range(7, 1, -1): tap(*croce(i, i+1)); time.sleep(.25)
-        time.sleep(.3); shot("s21-due"); tap(*cart(0, 2)); wait(pagina("rosso"), 5); time.sleep(.3)
-        tap(*HOME); tap(*TUBE); check("YouTube", wait(lambda: vic(pix(900, 100), (0x60, 0x60, 0x60)), 6), hex(pix(900, 100))); time.sleep(.3); tap(300, 90); check("i risultati", wait(lambda: any(v.startswith("/cerca") for v in VISTE), 5)); time.sleep(.5); n = len(VISTE); shot("s22-youtube")
-        tap(*HOME); tap(*WEB); check("Internet: la pagina di prima", wait(pagina("rosso"), 5), hex(pix(900, 640))); time.sleep(.3); tap(*HOME); tap(*TUBE); check("YouTube: ancora i risultati, senza ricaricare", wait(lambda: vic(pix(900, 100), (0x60, 0x60, 0x60)), 5) and not [v for v in VISTE[n:] if v.startswith("/cerca") or v == "/"], VISTE[n:]); time.sleep(.3)
-        recenti(); time.sleep(.4); shot("s23-recenti"); tap(52+261, 150+24); time.sleep(.6); shot("s24-tolto-youtube"); tap(1005, 400); time.sleep(.3); check("chiuso YouTube, Internet resta", len(ns()) == 1); tap(*HOME); tap(*WEB); check("con le sue pagine", wait(pagina("rosso"), 5)); time.sleep(.3); tap(*SCHEDE); time.sleep(.4); shot("s25-senza-youtube"); check("due schede", bordo(0, 2)); tap(*BACK); time.sleep(.3)
-        recenti(); time.sleep(.3); tap(52+261, 150+24); check("chiuso anche Internet: il browser se ne va", wait(lambda: not ns(), 5)); tap(1005, 400); time.sleep(.3)
+    # ---- chiusa dalle app recenti
+    tap(*SCHEDE); time.sleep(.3)
+    for i in range(7, 1, -1): tap(*croce(i, i+1)); time.sleep(.25)
+    time.sleep(.3); shot("s21-due"); tap(*cart(0, 2)); wait(pagina("rosso"), 5); time.sleep(.3); tap(*HOME); tap(*WEB); check("riaperta dalla Home: la pagina di prima", wait(pagina("rosso"), 5), hex(pix(900, 640))); time.sleep(.3)
+    recenti(); time.sleep(.4); shot("s23-recenti"); check("un browser solo", len(ns()) == 1, ns()); tap(52+261, 150+24); check("chiuso Internet: il browser se ne va", wait(lambda: not ns(), 5)); tap(1005, 400); time.sleep(.3)
     # ---- da un'altra app: Cerca
     tap(*HOME); tap(*WEB); time.sleep(1.2); vai(U+"/rosso"); wait(pagina("rosso"), 8); time.sleep(.4); tap(*HOME); time.sleep(.3); tap(*bi("B_FIND")); time.sleep(.4); scrivi(U+"/blu"); shot("s26-cerca"); tap(*bi("B_FDGO")); check("da Cerca: la pagina, in una scheda sua", wait(pagina("blu"), 8), hex(pix(900, 640))); time.sleep(.4); shot("s27-cerca")
     tap(*BACK); time.sleep(.4); check("Indietro torna a Cerca", schermo() == "FIND", schermo()); tap(*HOME); tap(*WEB); check("e la scheda di prima c'e' ancora", wait(pagina("rosso"), 5), hex(pix(900, 640))); time.sleep(.3)

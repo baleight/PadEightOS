@@ -56,7 +56,8 @@ do_netsurf() {
     local M="HOST=arm-linux-musleabihf PREFIX=$I NSSHARED=$I/share/netsurf-buildsystem CC=$CC AR=$AR VARIANT=release"
     [ -e "$I/.librerie" ] || for l in libwapcaplet libparserutils libcss libhubbub libdom libnsbmp libnsgif librosprite libnsutils libutf8proc libnspsl libsvgtiny; do
         echo "-- $l"; make install -C $l $M WARNFLAGS='-Wall -Wno-error' -j$J; done
-    touch "$I/.librerie"; make install -C libnsfb $M WARNFLAGS='-Wall -Wno-error' -j$J                   # qui c'e' il nostro ipad.c
+    touch "$I/.librerie"; for l in libnsfb libnsbmp libdom; do make install -C $l $M WARNFLAGS='-Wall -Wno-error' -j$J       # quelle che cambia applica.py
+        [ ! "$I/lib/$l.a" -nt netsurf/nsfb ] || rm -f netsurf/nsfb; done                                  # il Makefile di NetSurf non guarda se sono nuove
     export LDFLAGS="-static -Wl,--gc-sections -L$P/lib -L$I/lib"         # dall'ambiente: il Makefile ci aggiunge le sue librerie
     make -C netsurf TARGET=framebuffer HOST=arm-linux-musleabihf PREFIX=/browser CC="$CC" AR="$AR" BUILD_CC=gcc PKG_CONFIG="pkg-config --static" NETSURF_FB_FONTLIB=freetype NETSURF_USE_NSLOG=NO \
         NETSURF_STRIP_BINARY=NO $f -j$J; }

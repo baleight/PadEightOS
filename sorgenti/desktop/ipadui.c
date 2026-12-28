@@ -295,7 +295,7 @@ enum { B_NONE, B_HOME, B_BACK, B_TERM, B_MON, B_SYS, B_KBD, B_FONT, B_CLEAR, B_B
        B_MUSIC = 130, B_MPREV, B_MPLAY, B_MNEXT, B_MSHUF, B_LIBRI, B_BPREV, B_BNEXT, B_BFM, B_BFP, B_BTHEME, B_AGENDA, B_APREV, B_ANEXT, B_ATODAY, B_ANEW, B_ADEL,
        B_CCWIFI, B_CCROT, B_CCABL, B_CCSLEEP, B_CCLOCK, B_CCSYS, B_CCPOWER, B_CCMUSIC, B_CCPREV, B_CCPLAY, B_CCNEXT, B_CCWARM, B_VIDEOS, B_GAMES, B_GNEW, B_GFLAG, B_PHWALL, B_PHSHOW, B_GM, B_SWMODE = B_GM + 8, B_METEO, B_WXCITY, B_WXREF, B_MAPS, B_MCERCA, B_MPIU, B_MMENO, B_MRADIO, B_NEWS, B_WIKI, B_NWREF, B_WKFIELD, B_WKSEARCH, B_BWEB, B_GUNDO, B_GLEV, B_WREAD, B_LIB, B_LBTOP, B_BKDEL, B_PFTXT, B_PFPAG, B_IXOPEN, B_IXFIND, B_IXCH, B_IXBACK, B_BKEEP, B_WKDICT, B_CHECK = B_WKDICT + 3, B_POD, B_PDMINE, B_PDFOL, B_TMQ, B_NLIST, B_FIND, B_FDFIELD, B_FDGO, B_SG = B_FDGO + 5, B_CM = B_SG + 3, B_NUNDO = B_CM + 11, B_CPST, B_CURL,
        B_FM, B_POSTA = B_FM + 12, B_POREF, B_POFIND, B_POMORE, B_PONEW, B_POSEL, B_POALL, B_POSEEN, B_PODEL, B_POACC, B_MSUP, B_MSDN, B_MSRE, B_MSALL, B_MSFW, B_MSMORE, B_MSDEL, B_MSUNR, B_MSADD, B_MSORIG, B_MSANX, B_MSATT, B_MSOPEN, B_MSSAVE,
-       B_CPSEND, B_CPATT, B_CPCC, B_CPDEL, B_CPNEW, B_ACSAVE, B_ACDEL, B_CONT, B_CONEW, B_COEDIT, B_COSAVE, B_CODEL, B_FSEND, B_FNOPICK, B_PHSEND, B_DLOPEN, B_DLSAVE, B_WTAB, B_WTNEW, B_DLNO, B_STORE, B_STREF, B_STALL, B_STTAB, B_STGO = B_STTAB + 3, B_STDEL, B_STOPEN, B_GUIDE, B_LOOK, B_LKMODE, B_LKICON = B_LKMODE + 3, B_LKHOUR = B_LKICON + 2, B_LKRESET = B_LKHOUR + 4, B_LKHUE, B_CCDARK = B_LKHUE + 9, B_LKPHOTO, B_KEY = 340, B_ROW = 420, B_APP = 2000 };       // da B_APP e da S_APP: i numeri delle app nuove (vedi il README di AppStorEight)
+       B_CPSEND, B_CPATT, B_CPCC, B_CPDEL, B_CPNEW, B_ACSAVE, B_ACDEL, B_CONT, B_CONEW, B_COEDIT, B_COSAVE, B_CODEL, B_FSEND, B_FNOPICK, B_PHSEND, B_DLOPEN, B_DLSAVE, B_WTAB, B_WTNEW, B_DLNO, B_STORE, B_STREF, B_STALL, B_STTAB, B_STGO = B_STTAB + 3, B_STDEL, B_STOPEN, B_GUIDE, B_LOOK, B_LKMODE, B_LKICON = B_LKMODE + 3, B_LKHOUR = B_LKICON + 2, B_LKRESET = B_LKHOUR + 4, B_LKHUE, B_CCDARK = B_LKHUE + 9, B_LKPHOTO, B_ACC, B_ACCIN, B_ACCOUT, B_ACCNV, B_ACCSV, B_PIN = B_ACCSV + 9, B_KEY = 340, B_ROW = 420, B_APP = 2000 };       // da B_APP e da S_APP: i numeri delle app nuove (vedi il README di AppStorEight)
 enum { ST_NORM, ST_ACC, ST_RED, ST_KEY, ST_MOD, ST_ON, ST_TILE, ST_ROW, ST_SW, ST_OFF,          // tonale; pieno; pericoloso; tasto; tasto speciale; scelto; app della Home; area da toccare che si disegna da sola (ROW, SW); non si puo'
        ST_OUT, ST_TXT, ST_ICO, ST_FIND, ST_CHIP, ST_CHON, ST_FAB, ST_DIS };                      // contornato; solo testo; solo simbolo, tondo; casella di ricerca; etichetta da scegliere, e scelta; il pulsante che sta sopra al contenuto; solo testo, ma adesso non si puo'
 struct btn { short x, y, w, h, id, st; const char *lab; };
@@ -753,7 +753,8 @@ static void action(int id)
     case B_AUTOBL: abl_on = !abl_on; if (!abl_on) als = -1; abl_ofs = 0; save_conf(); inval_all(); break;
     case B_ROT: rot_on = !rot_on; save_conf(); inval_all(); break;
     case B_SWMODE: sw_mode(); break;
-    case B_LOCK: lock_on = !lock_on; save_conf(); inval_all(); break;
+    case B_LOCK: if (cz_has) { say("C'è un codice: per farne a meno toglilo, da Codice"); break; } lock_on = !lock_on; save_conf(); inval_all(); break;
+    case B_PIN: cz_set(); break;
     case B_FAST: fast_chg = !fast_chg; save_conf(); if (fast_chg) say("Carica veloce: non tutte le porte USB la reggono"); inval_all(); break;
     case B_CURSOR: show_cur = !show_cur; save_conf(); inval_all(); break;
     case B_CALIB: cal_n = 0; cal_t = t_ms; go(S_CAL); break;
@@ -1009,7 +1010,7 @@ static void draw(void)
         }
         if (exists(RUNDIR "/wifi.ok")) sym(x -= 30, 6, SY_wifi, OV(ON_SURFACE_VAR));
         if (usb_up) sym(x -= 28, 6, SY_usb, OV(ON_SURFACE_VAR));
-        if (m_playing()) sym(x -= 28, 6, SY_music_note, OV(ACCENT));
+        if (ap_suona()) sym(x -= 28, 6, SY_music_note, OV(ACCENT));
     }
     if (scr != S_HOME) fill(0, NAVY, W, NAVH, C(BOX));
     for (i = 0; i < (cc_on && !dlg_on ? nbs : nbd); i++) { if (cm_on && B[i].id == cm_first) { rrect(cm_x - 8, cm_y - 8, cm_w + 16, 60, 28, C(OUTLINE_VAR), 256); rrect(cm_x - 7, cm_y - 7, cm_w + 14, 58, 28, C(BOX_LOW), 256); } draw_btn(B + i); }
@@ -1068,7 +1069,7 @@ int main(int argc, char **argv)
     if (getenv("ADESSO")) wall_fix = atol(getenv("ADESSO"));       // l'ora ferma, per schermate sempre uguali
     if (argc > 2 && !strcmp(argv[1], "icone")) { mo_sync(1); return ae_dump(argv[2]); }
 #endif
-    pipe_sig(1);
+    pipe_sig(1); gb_strade();
     if ((fd = open("/proc/sys/kernel/printk", O_WRONLY)) >= 0) { write(fd, "1 1 1 1\n", 8); close(fd); }
     if ((fd = open("/dev/tty0", O_RDWR | O_CLOEXEC | O_NOCTTY)) >= 0) my_syscall3(__NR_ioctl, fd, 0x4B3A, 1);   // KD_GRAPHICS
     if ((fd = open(FBDEV, O_RDWR | O_CLOEXEC)) < 0) { printf("no framebuffer\n"); return 1; }
@@ -1088,6 +1089,7 @@ int main(int argc, char **argv)
     if ((i = touch_pid(&st)) && st == 'T') KILL(i, SIGCONT);   // chiusa mentre era sospesa
     mkdir(DOCDIR, 0755); sf_init(); gu_init(&st); ap_add(&st_app); mo_safe = argc > 1 && !strcmp(argv[1], "sicura"); mo_sync(1); gu_tell();
     if (!rot_on && conf[16] > 1 && conf[16] <= 4) set_orient(conf[16] - 1);       // rotazione bloccata: stesso verso di prima
+    cz_load(); if (cz_has) lock_set();          // anche dopo un riavvio, o se l'interfaccia e' ripartita
     inval_all();
     for (;;) {
         if (!shift) sh_man = 0;
@@ -1118,7 +1120,7 @@ int main(int argc, char **argv)
             if (s && s->v) { if (iabs(s->v) < 60 || !scroll_to(s, s->pos + s->v * dt / 1000)) s->v = 0; else s->v -= s->v * dt / 400; }
             last_v = t_ms;
         }
-        {   int c; while ((c = waitpid(-1, &i, WNOHANG)) > 0) { net_reaped(c); w_reaped(c); wf_reaped(c); sf_reaped(c); lg_reaped(c); for (i = 0; i < ap_n; i++) AP[i]->reaped(c); } }
+        {   int c; while ((c = waitpid(-1, &i, WNOHANG)) > 0) { nw_reaped(c); net_reaped(c); w_reaped(c); wf_reaped(c); sf_reaped(c); lg_reaped(c); for (i = 0; i < ap_n; i++) AP[i]->reaped(c); } }
         w_tick(); wf_tick(); sens_tick(); ck_tick(); ck_anim(); nt_tick(); cl_tick(); fd_tick(); for (i = 0; i < ap_n; i++) AP[i]->tick();
         if (mo_due) { mo_due = 0; mo_sync(1); }
         net_tick();
@@ -1129,7 +1131,7 @@ int main(int argc, char **argv)
             last_s = t_ms - last_s > 3000 ? t_ms : last_s + 1000;
             sample(); app_second(); lk_second(); bat_warn(); doc_warn(); warm_tick(); as_pick(); cc_inval(); sf_second(); wf_wake(); for (i = 0; i < ap_n; i++) AP[i]->second();
             mo_sync(0);
-            inval(W - 340, 0, 340, TOPH);
+            inval(W - 340, 0, 340, TOPH); { static long mi; if (mi != wall() / 60) { mi = wall() / 60; inval(0, 0, 220, TOPH); } }     // batteria e Wi-Fi; e l'ora, quando cambia il minuto
             if (scr == S_HOME) inval(0, 40, W, 70);
             if (scr == S_SYS) { if (PORT) inval(16, 48, 736, 264); else inval(16, 48, 484, 656); }
             if (scr == S_CAL && t_ms - cal_t > 15000) { go(S_SYS); say("Calibrazione annullata"); }

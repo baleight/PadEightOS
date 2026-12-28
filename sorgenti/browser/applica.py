@@ -81,6 +81,11 @@ agg(Q + ".h", [("nserror get_query_description(", "const char *ipad_query_title(
 for n, k in (("_timeout.c", "TimeoutTitle"), ("_fetcherror.c", "FetchErrorTitle")): agg(Q + n, [(f'\ttitle = messages_get("{k}");\n', f'\ttitle = ipad_query_title(siteurl, "{k}");\n\treason = ipad_query_reason(siteurl, reason);\n')])
 # il PC o risponde subito o non c'e': non lo si aspetta mezzo minuto
 a = "\tSETOPT(CURLOPT_URL, nsurl_access(f->url));\n"; agg("netsurf/content/fetchers/curl.c", [(a, a + "\tSETOPT(CURLOPT_CONNECTTIMEOUT, strncmp(nsurl_access(f->url), \"http://192.168.7.1:\", 19) == 0 ? 5L :	/* ipad */\n\t       (long)nsoption_uint(curl_fetch_timeout));\n")])
+# due immagini fatte apposta per fare danni: un BMP con misure enormi, che con 32 bit fanno un numero piccolo, scriveva fuori dalla sua memoria; un SVG
+# puo' chiedere di mettere dentro di se' un file dell'iPad, e qui non se ne legge nessuno
+a = "        /* create our bitmap */\n"
+agg("libnsbmp/src/libnsbmp.c", [(a, "        if ((uint64_t)bmp->width * bmp->height > (16u << 20)) {        /* ipad */\n                free(bmp->colour_table);\n                bmp->colour_table = NULL;\n                return BMP_DATA_ERROR;\n        }\n\n" + a)])
+agg("libdom/bindings/xml/expat_xmlparser.c", [('\tfh = fopen(system_id, "r");\n', "\tfh = NULL;	/* ipad */\n")])
 if MODIFICATO: sys.exit()
 ed("netsurf/content/handlers/html/redraw.c", [("pstyle_fill_hback.fill_colour = fstyle->foreground;", "pstyle_fill_hback.fill_colour = 0xffd0b0;	/* ipad: azzurro, come nelle Note */"),
  ("fstyle_hback.foreground = colour_to_bw_furthest(\n\t\t\t\tpstyle_fill_hback.fill_colour);", "fstyle_hback.foreground = 0x202020;")])

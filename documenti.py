@@ -4,6 +4,7 @@
   python3 -I documenti.py                      copia tutto in copie-documenti/AAAA-MM-GG_HH-MM, solo se e' cambiato qualcosa
   python3 -I documenti.py --elenco             le copie fatte finora
   python3 -I documenti.py --rimetti COPIA [file...]     rimette sull'iPad i file di una copia (tutti, o solo quelli indicati)
+  python3 -I documenti.py --togli-codice       hai dimenticato il codice che sblocca l'iPad: lo toglie (se "Accesso dal PC" e' spento: ./installa --togli-codice)
 
 Copiando non cambia niente sull'iPad. Prima di rimettere si fa una copia di quello che c'e', e si chiede conferma."""
 import base64, hashlib, io, os, re, shlex, shutil, socket, sys, tarfile, tempfile, time
@@ -84,6 +85,9 @@ def main():
     if a == ["--elenco"]:
         for c in le_copie(): print(f"{c}   {len(leggi(c))} file")
         if not le_copie(): print("Nessuna copia: python3 -I documenti.py")
+    elif a == ["--togli-codice"]:
+        r = sh("cd /tmp; [ -e codice ] && /bin/busybox rm -f codice && { [ ! -x /bin/memo ] || /bin/memo salva >/dev/null 2>&1; echo TOLTO$((1+1)); } || echo NIENTE$((1+1))", 60)
+        print("Tolto: ora per sbloccare basta scorrere." if b"TOLTO2" in r else "Sull'iPad non c'e' un codice.")
     elif a[0] == "--rimetti" and len(a) > 1: si = "--si" in a; a = [x for x in a[1:] if x != "--si"]; rimetti(a[0], a[1:], si)
     else: sys.exit(__doc__)
 if __name__ == "__main__": main()

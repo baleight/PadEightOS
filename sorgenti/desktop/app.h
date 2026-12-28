@@ -59,7 +59,7 @@ struct app {
     void (*tick)(void);                         // a ogni giro
     void (*second)(void);                       // ogni secondo
     void (*reaped)(int pid);                    // un programma e' finito
-    int (*busy)(void);                          // 1 = lo schermo resta acceso; 2 = qualcosa si muove; 3 = tutt'e due
+    int (*busy)(void);                          // da sommare: 1 = lo schermo resta acceso; 2 = qualcosa si muove; 4 = si ascolta anche al buio: il Wi-Fi resta acceso e i tasti del volume vanno (dal sistema 1.2)
     int (*line)(int where, char *o, int n);     // un pezzo della riga sotto la data (L_...): quanti byte
     int (*open)(const char *path, int from);    // apre questo file, se e' dei suoi; from: la schermata da cui si apre (Indietro ci torna)
     void (*hush)(void);                         // silenzio: ferma quello che suona

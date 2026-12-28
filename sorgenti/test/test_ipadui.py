@@ -27,7 +27,7 @@ with open(RUN+"/ns/nsfb", "w") as f:            # browser finto: stesso dialogo 
     f.write(f"""#!{sys.executable} -I
 import os, sys
 if sys.argv[1:3] == ["--app", "meteo"]:         # il meteo: risposta finta, subito
-    import time; proxy, out, city = sys.argv[3:6]; open(os.path.dirname(out)+"/meteo.arg", "a").write(proxy+"|"+city+"\\n"); time.sleep(.3)
+    import time; proxy, _, city, out = sys.argv[3:7]; open(os.path.dirname(out)+"/meteo.arg", "a").write(proxy+"|"+city+"\\n"); time.sleep(.3)
     g = [time.strftime("%Y-%m-%d", time.gmtime(time.time()+86400*i)) for i in range(6)]
     open(out, "w").write("ERR Città non trovata\\n" if city.startswith("Ness") else "OK\\n%s\\nProva, Italia\\nT %d 62 59 90 %d 1\\n" % (city, 94 if city == "Roma" else -36, 3 if city == "Roma" else 71)
                          + "".join("D %s %d %d %d %d\\n" % (d, c, 120+i*10, -5+i*10, i*10) for i, (d, c) in enumerate(zip(g, (3, 0, 61, 95, 45, 75)))))
@@ -198,8 +198,8 @@ def bi(n, attesa=3):                            # il centro del pulsante col num
     if not L or not L[-1]: check(f"c'e' il pulsante numero {n}", False, [b[0] for b in pulsanti()]); return (1, 1)
     b = L[-1][0]; return (b[2]+b[4]//2, b[3]+b[5]//2)
 def riga_n(i): return bi(B_ROW+i)               # la riga i di un elenco
-CASE = "web posta tube video foto musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
-def cella(i, n=25, v=0):                         # il centro della casella i della Home con n app; v: in verticale (come home_layout)
+CASE = "web navi posta tube video foto cornice musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
+def cella(i, n=27, v=0):                         # il centro della casella i della Home con n app; v: in verticale (come home_layout)
     co, h = (6, 1024) if v else (8, 768); ro = max(3, -(-n//co)); h -= 184 if ro > 3 else 128; p = min(200, h//ro); return 71+i % co*126, 112+(h-ro*p)//2+i//co*p+p//2-14
 CA = {n: cella(i) for i, n in enumerate(CASE)}  # le caselle della Home, con tutte le app
 API = int(re.search(r"^#define APP_API (\d+)", open(os.path.dirname(os.path.abspath(__file__))+"/../desktop/app.h", encoding="utf-8").read(), re.M).group(1))
@@ -363,13 +363,12 @@ try:
     tap(*BACK); time.sleep(.3); check("Indietro: prima chiude la tastiera", cmds()[-1][0] == "T", cmds()[-1]); tap(*BACK); time.sleep(.3); check("Indietro nella pagina", "B" in cmds()[-2:], cmds()[-2:]); tap(*BACK); time.sleep(.3); check("senza pagine precedenti: Home", schermo() == "HOME" and region(fb(), 40, 130, 900, 30) == region(home, 40, 130, 900, 30))
     tap(*WEB); check("riaprendo la pagina c'e' ancora", wait(lambda: 50 <= px(500, 400) <= 200)); tap(*bi("B_WADDR")); scrivi("crash\n"); os.write(os.open(RUN+"/web.cmd", os.O_WRONLY | os.O_APPEND), b""); check("browser vivo", alive())
     subprocess.run(["pkill", "-9", "-f", RUN+"/ns/nsfb"]); time.sleep(.5); shot("44-crash"); check("se il browser si chiude l'interfaccia resta", alive())
-    # youtube: browser finto che apre /guarda, lettore finto a due colori
-    tap(*HOME); tap(*TUBE); check("YouTube: si apre la pagina del PC", wait(lambda: "http://127.0.0.1:3129/" in (rd(RUN+"/web.arg"), cmds()[-1].split()[-1]))); time.sleep(.4)
-    tap(*bi("B_WADDR")); scrivi("127.0.0.1:3129/guarda"); tap(*IT["shift"]); tap(*IT["'"]); scrivi("v"); tap(*IT["shift"]); tap(*IT["0"]); scrivi("abcdefghijk\n")
-    check("il video parte", wait(lambda: px(500, 300) == 90), (cmds()[-1], px(500, 300))); time.sleep(.3); shot("45-video"); check("fotogrammi fluidi", (lambda a: (time.sleep(1), len(vc())-a)[1])(len(vc())) > 10, len(vc()))
+    # un video dei Documenti, col lettore finto a due colori (l'app YouTube ha il suo: test_youtube.py)
+    ipv(DOC+"/clip.ipv", ["lime"], 1); tap(*HOME); tap(*VIDEOA); time.sleep(.6); shot("44b-video"); tap(*riga_n(0))
+    check("il video parte", wait(lambda: px(500, 300) == 90), px(500, 300)); time.sleep(.3); shot("45-video"); check("fotogrammi fluidi", (lambda a: (time.sleep(1), len(vc())-a)[1])(len(vc())) > 10, len(vc()))
     tap(*bi("B_VPAUSE")); check("pausa", wait(lambda: "P 1" in vc()) and px(500, 370) != 90); shot("46-pausa"); time.sleep(.4); col = lambda x, y: struct.unpack_from("<I", fb(), (y*W+x)*4)[0] & 0xffffff; check("icona di pausa: un cerchio tondo coi colori del tema scuro", wait(lambda: col(480, 374) == ruolo("PRIMARY_BOX", 1)) and col(501, 374) == ruolo("ON_PRIMARY_BOX", 1) and px(476, 338) == 90, (hex(col(480, 374)), hex(col(501, 374)), px(476, 338))); tap(500, 300); check("tocco sul video: riprende", wait(lambda: "P 0" in vc()) and wait(lambda: px(512, 374) == 90)); time.sleep(.5); n = len(vk()); tap(*bi("B_VPAUSE"), .03, .06); tap(*bi("B_VPAUSE"), .03, .5); check("contatto doppio del dito: resta in pausa", vk()[n:] == ["P 1"] and px(500, 370) != 90, vk()[n:]); tap(*bi("B_VPAUSE")); check("riprende", vk()[-1] == "P 0", vk()[-1])
     tap(512, 690); check("tocco sulla barra: salta a meta'", wait(lambda: any(c[0] == "J" and 37 <= int(c[2:]) <= 42 for c in vc())), vc()[-3:]); tap(*bi("B_VSND")); check("audio spento", wait(lambda: "A 0" in vc())); tap(*bi("B_VSIZE")); check("schermo piccolo", wait(lambda: "Z 640" in vc()))
-    tap(*BACK); check("Indietro: di nuovo i risultati", wait(lambda: cmds()[-1] == "B"), cmds()[-1]); check("il lettore si chiude", wait(lambda: subprocess.run(["pgrep", "-f", RUN+"/ns/video"], capture_output=True).returncode == 1)); check("lo schermo del video non resta", wait(lambda: px(500, 300) != 90)); shot("47-dopo"); time.sleep(.6); check("il video non riparte da solo", subprocess.run(["pgrep", "-f", RUN+"/ns/video"], capture_output=True).returncode == 1)
+    tap(*BACK); check("Indietro: di nuovo i video", wait(lambda: schermo() == "VIDEOS"), schermo()); check("il lettore si chiude", wait(lambda: subprocess.run(["pgrep", "-f", RUN+"/ns/video"], capture_output=True).returncode == 1)); check("lo schermo del video non resta", wait(lambda: px(500, 300) != 90)); shot("47-dopo"); time.sleep(.6); check("il video non riparte da solo", subprocess.run(["pgrep", "-f", RUN+"/ns/video"], capture_output=True).returncode == 1)
     # wi-fi
     tap(*HOME); tap(*NET); tap(*bi("B_WIFI")); tap(*bi("B_WFSCAN")); time.sleep(1); shot("51-wifi"); tap(500, 150); shot("52-password"); scrivi("prova"); tap(*bi("B_WFGO")); check("password corta: rifiutata", not os.path.exists(RUN+"/wpa.conf"))
     scrivi("-1/2~X"); tap(*bi("B_WFGO")); wc = rd(RUN+"/wpa.conf") or ""; check("Wi-Fi: rete piu' forte in cima, nome e password giusti", " ssid="+"Casa è mia".encode().hex()+"\n" in wc and ' psk="prova-1/2~X"' in wc and wc.count("network") == 1, wc)

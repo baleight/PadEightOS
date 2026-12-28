@@ -28,6 +28,9 @@ Nelle Note, Annulla torna indietro di un passo.
 In Sistema, Aspetto: tema chiaro, scuro o automatico (scuro la sera, agli orari che vuoi tu), il colore principale e le icone. Il cambiamento vale subito per tutto l'iPad. Il tema si cambia anche dal centro di controllo.
 Per avere una foto dietro la Home, aprila con Foto e tocca Sfondo.
 
+## Codice
+In Sistema, Codice: scegli da 4 a 8 cifre, e l'iPad le chiede a ogni risveglio. Dopo cinque errori bisogna aspettare un po'. Per cambiarlo o toglierlo si torna lì.
+Se lo dimentichi si toglie dal PC, col cavo: con documenti.py oppure con l'installatore. Documenti e app restano.
 ## Tasti
 Home: torna alla Home. Due volte di fila: app recenti.
 Power: spegne lo schermo. Tenuto premuto: Sospendi, Riavvia o Spegni.
@@ -36,7 +39,7 @@ Levetta sul fianco: blocca la rotazione, oppure toglie l'audio. Si sceglie in Si
 
 # Le app
 
-Con il Wi-Fi collegato funzionano da sole, senza PC. Solo YouTube e Pannello hanno bisogno del PC.
+Con il Wi-Fi collegato funzionano da sole, senza PC. Solo Pannello e Navigatore hanno bisogno del PC.
 
 ## AppStorEight
 Un tocco su un'app mostra che cosa fa, quanto pesa e i bottoni per installarla, aggiornarla o toglierla. Le app restano anche dopo lo spegnimento. Togliendone una, i suoi documenti restano sull'iPad.
@@ -46,6 +49,14 @@ Tocca «Cerca o indirizzo» in basso per scrivere un sito o una ricerca. I siti 
 Il numero nel quadratino apre le schede: fino a otto pagine insieme, e si cambia con un tocco.
 Il pulsante Leggi mostra solo il testo della pagina, come in un libro. Inizio riporta alla ricerca, ai preferiti e alle ultime pagine viste.
 I file si scaricano toccandoli: con l'app Libri i PDF e i libri EPUB si aprono da soli, e Indietro riporta alla pagina. Per tenerli tocca Salva nella striscia in basso; con Chiudi spariscono.
+## Navigatore
+È Google Chrome: gira sul PC e si usa dall'iPad, col cavo attaccato. Apre anche i siti che in Internet non si vedono bene, con i video e l'audio. Sul PC deve girare navigatore.py, che si trova con le istruzioni insieme alle app di AppStorEight.
+La tastiera compare da sola dove si scrive. Due dita ingrandiscono, il dito fermo apre il menu. A- e A+ cambiano la grandezza, Pagina intera toglie le barre.
+I file scaricati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si scelgono anche quelli da mandare a un sito.
+Col PC collegato i siti toccati nelle altre app si aprono qui, altrimenti in Internet. I video di YouTube si aprono sempre nell'app YouTube, se c'è.
+## Account Google
+Non è obbligatorio. In AppStorEight tocca Account, poi Entra: la pagina di Google si apre nel Navigatore, e da lì Gmail, YouTube, Drive, Calendar e gli altri siti di Google ti riconoscono. Esci toglie l'accesso.
+Le app Posta, Agenda, Contatti e YouTube per ora non usano questo accesso.
 ## Posta
 La prima volta scrivi nome, indirizzo e password. Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail non si possono usare.
 Un tocco apre il messaggio; tenendolo premuto se ne scelgono più d'uno. Un messaggio non spedito resta come bozza. Gli allegati si aprono o si salvano nei Documenti.
@@ -62,6 +73,14 @@ Mostrano solo il testo, quindi sono le più veloci. Con il pulsante Internet si 
 In Wiki, Dizionario cerca il significato di una parola e Traduttore traduce una frase da o verso l'italiano, in inglese, francese, spagnolo e tedesco.
 ## Meteo e Mappe
 Scegli la città o cerca un posto: vengono ricordati.
+## YouTube
+Funziona da sola, senza PC e senza account. In fondo ci sono le sezioni; un tocco su un filmato lo apre, il pulsante a tutto schermo toglie il resto.
+Solo audio continua anche fuori dall'app e a schermo spento, coi tasti del volume che funzionano. Uscendo da un filmato, l'app ricorda il punto in cui eri.
+La qualità si sceglie da sola; toccandola passa a 480, 360 o 240. Cronologia, salvati e iscrizioni restano sull'iPad, nei Documenti.
+Se YouTube cambia qualcosa e i filmati non partono più, cerca un aggiornamento in AppStorEight.
+## Cornice
+Le tue foto a tutto schermo, una dopo l'altra. Scegli gli album, ogni quanto cambiano e come passano; un tocco sulla foto mostra i comandi, col dito si va avanti e indietro.
+Col cavo attaccato lo schermo resta sempre acceso; a batteria si spegne come al solito. Con «Parte da sola in carica» comincia dopo due minuti che nessuno tocca l'iPad, e un tocco riporta dov'eri.
 ## Musica e radio
 Suona i brani copiati dal PC, le radio e i podcast, anche a schermo spento. Per aggiungere una radio scrivi nel file radio.txt dei Documenti una riga così: Nome|indirizzo.
 ## Agenda
@@ -86,16 +105,24 @@ Note, disegni, impegni e tutto quello che sta nei Documenti si salvano da soli n
 
 Servono il cavo USB e i programmi che si trovano insieme all'installatore.
 
-## YouTube
-Funziona solo con il cavo collegato e con servizi.sh acceso sul PC. Se manca uno dei due, la pagina lo dice: sistemalo e tocca Ricarica.
 ## Musica, video, foto e i tuoi libri
-Si copiano dal PC con archivio.py e restano sull'iPad: poi il cavo non serve più.
+Si copiano dal PC con archivio.py e restano sull'iPad: poi il cavo non serve più. Le foto dei telefoni (HEIC, WebP) e quelle molto grandi vengono convertite da sole.
 ## Pannello
 L'iPad sulla scrivania mostra lo stato del PC e lo comanda: volume, musica, programmi, blocco dello schermo. Sul PC deve girare pannello.py, che si trova con le istruzioni insieme alle app di AppStorEight. Se usi Claude Code, da qui rispondi anche ai permessi che chiede.
 ## Condividere i documenti
 In Rete, il pulsante della condivisione mostra i Documenti al PC, soltanto attraverso il cavo USB. Per farne una copia sul PC c'è documenti.py.
 ## Accesso dal PC
 Chi ha il cavo può entrare nell'iPad dal PC, senza password: serve per aggiornarlo e per copiare i documenti. Si spegne in Rete, con «Accesso dal PC»; per aggiornare va riacceso.
+
+# Sicurezza
+
+## Che cosa è protetto
+Dal Wi-Fi non si entra nell'iPad: le porte per il PC rispondono solo dal cavo. Quello che si scarica da AppStorEight è firmato e viene controllato prima di installarlo.
+I programmi che aprono pagine, messaggi, video e file presi da fuori girano chiusi in una gabbia, perché un file fatto apposta per ingannarli non possa prendere i tuoi documenti e spedirli altrove.
+## Che cosa dipende da te
+Senza un codice, chi prende in mano l'iPad vede tutto. Col codice, chi ha anche un PC e il cavo entra lo stesso: per impedirlo spegni Accesso dal PC, in Rete.
+Quello che è nella memoria dell'iPad non è cifrato, password della Posta compresa: se perdi l'iPad, cambiala.
+Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta, YouTube, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno a DuckDuckGo.
 
 # Se qualcosa non va
 

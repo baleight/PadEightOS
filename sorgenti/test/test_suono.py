@@ -3,7 +3,7 @@
 intatti, volume, cuffie, zero davvero muto, piu' suoni insieme, un guasto."""
 import os, socket, struct, subprocess, tempfile, time
 QUI = os.path.dirname(os.path.abspath(__file__)); D = tempfile.TemporaryDirectory(prefix="suono-"); R = D.name
-subprocess.run(["gcc", "-O1", "-w", "-DFINTO", f'-DDIR_RUN="{R}"', "-o", R+"/s", QUI+"/../audio/suono.c", "-lm"], check=True)
+os.mkdir(R+"/g"); subprocess.run(["gcc", "-O1", "-w", "-DFINTO", f'-DDIR_RUN="{R}"', f'-DGABBIA="{R}/g"', "-o", R+"/s", QUI+"/../audio/suono.c", "-lm"], check=True)
 p=subprocess.Popen([R+'/s','servizio']); time.sleep(.3)
 def st(): return open(R+'/suono.stato').read().strip()
 assert st()=='pronto'
@@ -25,11 +25,11 @@ open(R+'/suono.vol','w').write('0'); time.sleep(.3); os.truncate(R+'/uscita',0);
 os.truncate(R+'/uscita',0)
 e=struct.pack('<hh',20000,-20000)*24000
 a=[socket.socket(socket.AF_UNIX) for _ in range(2)]
-for s in a: s.connect(R+'/suono.sock')
+for s, f in zip(a, ('/suono.sock', '/g/suono.sock')): assert os.stat(R+f).st_mode & 0o777 == 0o666; s.connect(R+f)          # uno viene da dentro la gabbia
 for s in a: s.sendall(e[:60000])
 time.sleep(.5)
 for s in a: s.close()
 time.sleep(3.2); o=open(R+'/uscita','rb').read(); assert struct.pack('<hh',32767,-32768) in o; print('mescola ok')
 # guasto: non si blocca
 open(R+'/guasto','w'); subprocess.run([R+'/s','tono']); time.sleep(.3); assert st()=='errore'; os.remove(R+'/guasto'); subprocess.run([R+'/s','tono'],check=True); time.sleep(.3); assert st()=='suona'
-p.terminate(); assert p.wait(3)==0; print('TUTTO OK')
+p.terminate(); assert p.wait(3)==0 and not os.path.exists(R+'/g/suono.sock'); print('TUTTO OK')

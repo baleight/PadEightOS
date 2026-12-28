@@ -28,6 +28,7 @@ SHA256 = {"touch": "2679e4984678d67972744d9967804fd84d6e1f6e86e962f3aecf88bf89c8
 FILES = ("lib/firmware/zephyr2.bin", "lib/firmware/brcm/brcmfmac4329-sdio.bin",
          "lib/firmware/brcm/brcmfmac4329-sdio.txt")
 CONSENT = "etc/memoria.si"              # sorgenti/nand/memoria.c saves on a flash it was never tried on only with this
+FORGOTTEN = "etc/senza-codice"          # sorgenti/init.sh removes the unlock code once for each different number in this
 # the ARM filter and a 16 MiB dictionary: what the kernel's decoder takes, as sorgenti/build-612.sh
 XZ = [{"id": lzma.FILTER_ARM}, {"id": lzma.FILTER_LZMA2, "preset": 9 | lzma.PRESET_EXTREME, "dict_size": 16 << 20,
        "lc": 2, "lp": 2}]

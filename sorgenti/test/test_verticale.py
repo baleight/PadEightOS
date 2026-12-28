@@ -50,11 +50,9 @@ try:
     CY = lambda k, n: 36+(932-(n//3+1)*CH_-n//3*GY_)//2+k//3*(CH_+GY_)+CH_//2
     vtap(CX(1), CY(1, 1)); check("schede in verticale: il cartellino Nuova scheda", wait(lambda: any(c.startswith("n 1 ") for c in cmds())), cmds()[-3:]); time.sleep(.5); vshot("v07c-nuova")
     vnav(684); time.sleep(.4); vshot("v07d-due"); vtap(CX(0), CY(0, 2)); check("si torna alla prima", wait(lambda: "t 0" in cmds()), cmds()[-3:]); time.sleep(.4); vnav(684); time.sleep(.3); vtap(CX(1)+104-26, CY(1, 2)-CH_//2+22); check("la crocetta chiude", wait(lambda: any(c.startswith("x 1") for c in cmds())), cmds()[-3:]); time.sleep(.3); vshot("v07e-chiusa"); vtap(*VBACK)
-    # youtube
-    vtap(*VHOME); vtap(*VT["tube"]); time.sleep(.6); vnav(650); vscrivi("127.0.0.1:3129")
-    os.kill(int(subprocess.run(["pgrep", "-f", RUN+"/ns/nsfb"], capture_output=True, text=True).stdout.split()[0]), 0)
-    vtap(*vk_("/")); vscrivi("guarda"); vtap(*vk_("shift")); vtap(*vk_("'")); vscrivi("v"); vtap(*vk_("shift")); vtap(*vk_("0")); vscrivi("abcdefghijk"); vtap(700, 678-36)
-    check("il video parte in alto a tutta larghezza", wait(lambda: pv(20, 60) & 0xffffff == 200 and pv(740, 440) & 0xffffff == 0x5a5a5a), (cmds()[-1], hex(pv(20, 60)), hex(pv(740, 440)))); time.sleep(.6); vshot("v08-video"); check("sotto il video non c'e' altro video", pv(740, 471+60) & 0xffffff != 0x5a5a5a)
+    # un video
+    vtap(*VHOME); vtap(*VT["video"]); time.sleep(1); vshot("v07f-video"); vtap(131, 154)
+    check("il video parte in alto a tutta larghezza", wait(lambda: pv(20, 60) & 0xffffff == 200 and pv(740, 440) & 0xffffff == 0x5a5a5a), (hex(pv(20, 60)), hex(pv(740, 440)))); time.sleep(.6); vshot("v08-video"); check("sotto il video non c'e' altro video", pv(740, 471+60) & 0xffffff != 0x5a5a5a)
     vnav(350); check("pausa", wait(lambda: "P 1" in vc())); vshot("v09-pausa"); gira(-16000, 0); check("girato in pausa: di nuovo largo", "O 1024 676" in vc() and struct.unpack_from("<I", fb(), (120*1024+30)*4)[0] & 255 == 90, vk()[-3:]); gira(0, 16000); vtap(400, 300); check("tocco: riprende", wait(lambda: vk()[-1] == "P 0"), vk()[-1])
     verso = 3; gira(0, -16000); time.sleep(.5); check("video nell'altro verticale", wait(lambda: pv(20, 60) & 0xffffff == 200 and pv(740, 440) & 0xffffff == 0x5a5a5a), (hex(pv(20, 60)), hex(pv(740, 440)))); verso = 2; gira(0, 16000)
     vtap(384, 482); check("tocco sulla barra: a meta'", wait(lambda: any(c[0] == "J" and 35 <= int(c[2:]) <= 42 for c in vc())), vk()[-3:]); vtap(*VBACK); check("Indietro chiude il lettore", wait(lambda: not attivo("video")))

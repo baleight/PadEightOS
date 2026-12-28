@@ -4,9 +4,10 @@ The iPad 1's backlight LED driver, whose current is set with one
 command over the A4's single-wire interface, as iBEC does it.
 ---
 diff --git a/drivers/video/backlight/Kconfig b/drivers/video/backlight/Kconfig
+index 3614a5d..6ed6dd0 100644
 --- a/drivers/video/backlight/Kconfig
 +++ b/drivers/video/backlight/Kconfig
-@@ -490,6 +490,13 @@
+@@ -490,6 +490,13 @@ config BACKLIGHT_LED
  	  If you have a LCD backlight adjustable by LED class driver, say Y
  	  to enable this driver.
  
@@ -21,15 +22,17 @@ diff --git a/drivers/video/backlight/Kconfig b/drivers/video/backlight/Kconfig
  
  endmenu
 diff --git a/drivers/video/backlight/Makefile b/drivers/video/backlight/Makefile
+index 8fc98f7..60c89e6 100644
 --- a/drivers/video/backlight/Makefile
 +++ b/drivers/video/backlight/Makefile
-@@ -60,3 +60,4 @@
+@@ -60,3 +60,4 @@ obj-$(CONFIG_BACKLIGHT_WM831X)		+= wm831x_bl.o
  obj-$(CONFIG_BACKLIGHT_ARCXCNN) 	+= arcxcnn_bl.o
  obj-$(CONFIG_BACKLIGHT_RAVE_SP)		+= rave-sp-backlight.o
  obj-$(CONFIG_BACKLIGHT_LED)		+= led_bl.o
 +obj-$(CONFIG_BACKLIGHT_APPLE_SWI) += apple-swi-backlight.o
 diff --git a/drivers/video/backlight/apple-swi-backlight.c b/drivers/video/backlight/apple-swi-backlight.c
 new file mode 100644
+index 0000000..8b10cb4
 --- /dev/null
 +++ b/drivers/video/backlight/apple-swi-backlight.c
 @@ -0,0 +1,161 @@

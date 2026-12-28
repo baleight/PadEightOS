@@ -4,9 +4,10 @@ The battery gauge of the iPad 1: a TI bq27540 on its HDQ one-wire bus,
 driven through UART5 as iOS and iBoot do it.
 ---
 diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index bcfa63f..1c0a47f 100644
 --- a/drivers/power/supply/Kconfig
 +++ b/drivers/power/supply/Kconfig
-@@ -1018,4 +1018,11 @@
+@@ -1018,4 +1018,11 @@ config FUEL_GAUGE_MM8013
  	  the state of charge, temperature, cycle count, actual and design
  	  capacity, etc.
  
@@ -19,15 +20,17 @@ diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
 +
  endif # POWER_SUPPLY
 diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 6673860..c8073ac 100644
 --- a/drivers/power/supply/Makefile
 +++ b/drivers/power/supply/Makefile
-@@ -117,3 +117,4 @@
+@@ -117,3 +117,4 @@ obj-$(CONFIG_CHARGER_SURFACE)	+= surface_charger.o
  obj-$(CONFIG_BATTERY_UG3105)	+= ug3105_battery.o
- obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_pmi8998_charger.o
+ obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
  obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
 +obj-$(CONFIG_BATTERY_APPLE_HDQ) += apple-hdq-battery.o
 diff --git a/drivers/power/supply/apple-hdq-battery.c b/drivers/power/supply/apple-hdq-battery.c
 new file mode 100644
+index 0000000..a89192b
 --- /dev/null
 +++ b/drivers/power/supply/apple-hdq-battery.c
 @@ -0,0 +1,301 @@

@@ -11,6 +11,7 @@ cli() { wpa_cli -p $T/wpa -i $I "$@" 2>/dev/null; }
 unito() { cli status | busybox grep -q '^wpa_state=COMPLETED'; }
 if [ -n "$interface" ]; then                    # richiamato da udhcpc
     case $1 in bound|renew)
+        case $ip in 192.168.7.*) : >$T/wifi.cavo; exit 0 ;; esac     # gli indirizzi del cavo: accettandoli, da quella rete si entrerebbe dove si entra solo dal cavo
         busybox ifconfig $interface $ip netmask ${subnet:-255.255.255.0}
         while busybox route del default dev $interface 2>/dev/null; do :; done
         for r in $router; do busybox route add default gw $r dev $interface; break; done
@@ -27,8 +28,9 @@ ora() {     # al piu' ogni 6 ore. L'interfaccia mostra l'orologio cosi' com'e', 
 }
 dhcp() { busybox ${1:-pgrep} -f "udhcpc -i $I" >/dev/null 2>&1; }         # per nome no: il processo si chiama busybox
 indirizzo() {
-    dhcp pkill
+    dhcp pkill; rm -f $T/wifi.cavo
     busybox udhcpc -i $I -t 8 -T 2 -n -s /bin/wifi </dev/null >>$LOG 2>&1 || { rm -f $OK; return 1; }
+    [ ! -e $T/wifi.cavo ] || { dhcp pkill; rm -f $OK; return 1; }
     busybox ifconfig $I | busybox sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' >$OK.n; busybox mv $OK.n $OK
     f=$(cli status | busybox sed -n 's/^freq=//p')
     [ -z "$f" ] || busybox grep -q "^initial_freq_list=$f\$" $T/wpa.conf || {
@@ -69,11 +71,11 @@ cerca) accendi; echo "S Cerco le reti..."; cli scan >/dev/null
     done
     busybox sleep 2; cli scan_results | busybox grep '^..:' ; if [ -f $OK ]; then detto; else echo "S Tocca una rete per collegarti"; fi ;;
 collega)
-    rm -f $OK $T/wifi.off; nuovo=; accendi; echo "S Mi collego..."
+    rm -f $OK $T/wifi.off $T/wifi.cavo; nuovo=; accendi; echo "S Mi collego..."
     [ -n "$nuovo" ] || { cli reconfigure >/dev/null; cli reassociate >/dev/null; }      # appena partito fa gia' da solo
     n=0; until unito; do n=$((n+1)); [ $n -gt 100 ] && { echo "E Collegamento non riuscito: controlla la password"; exit 1; }; busybox usleep 250000; done
     echo "S Chiedo l'indirizzo..."
-    n=0; until [ -f $OK ]; do n=$((n+1)); [ $n -gt 96 ] && { echo "E La rete non assegna un indirizzo"; exit 1; }
+    n=0; until [ -f $OK ]; do n=$((n+1)); [ -e $T/wifi.cavo ] && { echo "E Questa rete usa gli stessi indirizzi del cavo (192.168.7): non si può usare"; exit 1; }; [ $n -gt 96 ] && { echo "E La rete non assegna un indirizzo"; exit 1; }
         [ $n = 8 ] && ! dhcp && [ ! -f $OK ] && indirizzo        # l'avviso di wpa_cli non e' arrivato
         busybox usleep 250000; done
     detto ;;

@@ -5,9 +5,10 @@ machine through its bite, the only reset the kernel has on the A4. A
 ping moves the bite compare; the counter is never written.
 ---
 diff --git a/drivers/watchdog/Kconfig b/drivers/watchdog/Kconfig
+index 0b59c66..64fb9e0 100644
 --- a/drivers/watchdog/Kconfig
 +++ b/drivers/watchdog/Kconfig
-@@ -1093,6 +1093,15 @@
+@@ -1094,6 +1094,15 @@ config SUNPLUS_WATCHDOG
  	  To compile this driver as a module, choose M here: the
  	  module will be called sunplus_wdt.
  
@@ -24,15 +25,17 @@ diff --git a/drivers/watchdog/Kconfig b/drivers/watchdog/Kconfig
  
  config ACQUIRE_WDT
 diff --git a/drivers/watchdog/Makefile b/drivers/watchdog/Makefile
+index ab6f2b4..e6c55b7 100644
 --- a/drivers/watchdog/Makefile
 +++ b/drivers/watchdog/Makefile
-@@ -238,3 +238,4 @@
+@@ -238,3 +238,4 @@ obj-$(CONFIG_MENZ069_WATCHDOG) += menz69_wdt.o
  obj-$(CONFIG_RAVE_SP_WATCHDOG) += rave-sp-wdt.o
  obj-$(CONFIG_STPMIC1_WATCHDOG) += stpmic1_wdt.o
  obj-$(CONFIG_SL28CPLD_WATCHDOG) += sl28cpld_wdt.o
 +obj-$(CONFIG_S5L8930X_WATCHDOG) += s5l8930x_wdt.o
 diff --git a/drivers/watchdog/s5l8930x_wdt.c b/drivers/watchdog/s5l8930x_wdt.c
 new file mode 100644
+index 0000000..2d08c60
 --- /dev/null
 +++ b/drivers/watchdog/s5l8930x_wdt.c
 @@ -0,0 +1,150 @@

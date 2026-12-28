@@ -4,9 +4,10 @@ The SDIO host of Apple's A4 and A5, a standard SDHCI register file,
 which carries the BCM4329 Wi-Fi chip of the iPad 1 and iPad 2.
 ---
 diff --git a/drivers/mmc/host/Kconfig b/drivers/mmc/host/Kconfig
+index fb0a018..a938e91 100644
 --- a/drivers/mmc/host/Kconfig
 +++ b/drivers/mmc/host/Kconfig
-@@ -150,6 +150,13 @@
+@@ -150,6 +150,13 @@ config MMC_SDHCI_PLTFM
  
  	  If unsure, say N.
  
@@ -21,15 +22,17 @@ diff --git a/drivers/mmc/host/Kconfig b/drivers/mmc/host/Kconfig
  	tristate "SDHCI OF support for the Arasan SDHCI controllers"
  	depends on MMC_SDHCI_PLTFM
 diff --git a/drivers/mmc/host/Makefile b/drivers/mmc/host/Makefile
+index 3ccffeb..350f71d 100644
 --- a/drivers/mmc/host/Makefile
 +++ b/drivers/mmc/host/Makefile
-@@ -111,3 +111,4 @@
+@@ -111,3 +111,4 @@ endif
  
  obj-$(CONFIG_MMC_SDHCI_XENON)	+= sdhci-xenon-driver.o
  sdhci-xenon-driver-y		+= sdhci-xenon.o sdhci-xenon-phy.o
 +obj-$(CONFIG_MMC_SDHCI_APPLE_S5L) += sdhci-apple-s5l.o
 diff --git a/drivers/mmc/host/sdhci-apple-s5l.c b/drivers/mmc/host/sdhci-apple-s5l.c
 new file mode 100644
+index 0000000..bbe78d8
 --- /dev/null
 +++ b/drivers/mmc/host/sdhci-apple-s5l.c
 @@ -0,0 +1,546 @@

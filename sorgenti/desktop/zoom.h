@@ -30,6 +30,7 @@ static void zm_begin(const unsigned *src, int stride, int x, int y, int w, int h
     if (!strcmp(zm.path, path)) return;         // gia' chiesta
     strlcpy(zm.path, path, sizeof zm.path); zm.hi = 0; zm.seq++;
     if (!zm_px && (fd = open(file, O_RDWR | O_CREAT | O_CLOEXEC, 0600)) >= 0) {
+        my_syscall3(__NR_fchown32, fd, GB_LETTURA->uid, GB_LETTURA->uid);       // il lettore non e' root (gabbia.h)
         if (!my_syscall2(__NR_ftruncate, fd, ZM_PX * 4)) { p = my_syscall6(__NR_mmap2, 0, ZM_PX * 4, PROT_READ, MAP_SHARED, fd, 0); if ((unsigned long)p < (unsigned long)-4095) zm_px = (unsigned *)p; }
         close(fd); strlcpy(zm.file, file, sizeof zm.file);
     }

@@ -1,4 +1,4 @@
-// lock.h - schermata di blocco: compare al risveglio, si toglie scorrendo. Evita i tocchi involontari, non e' una password.
+// lock.h - schermata di blocco: compare al risveglio, si toglie scorrendo. Evita i tocchi involontari; se si e' scelto un codice (codice.h) poi lo chiede.
 static int lock_on = 1, locked, lk_x, lk_drag, lk_min = -1;     // lk_x: spostamento del cursore
 #define LKW 520
 #define LKN 110
@@ -17,9 +17,12 @@ static void numc(int y, const char *s, unsigned c)              // cifre grandi 
     for (p = s; *p; p++) w += *p >= '0' && *p <= '9' ? dw : nfind(*p)->adv;
     for (x = (W - w) / 2, p = s; *p; p++) { const struct glyph *g = nfind(*p); int a = *p >= '0' && *p <= '9' ? dw : g->adv; glyph(&f_num, g, x + (a - g->adv) / 2, y + f_num.asc, c); x += a; }
 }
+static void lock_set(void);
+#include "codice.h"
 static void lock_draw(void)
 {
     char b[320]; int x = LKX + 6 + lk_x;
+    if (cz_st) { cz_draw(); return; }
     if (wall() > 1700000000) { hhmm(b, wall() % 86400); numc(110, b, OV(ON_SURFACE)); date_it(b, sizeof b); b[0] -= 'a' - 'A'; textc(&f_big, 0, 290, W, 40, b, OV(ON_SURFACE)); }
     else textc(&f_big, 0, 200, W, 40, "iPad 1 con Linux", OV(ON_SURFACE));
     if (bat >= 0) { snprintf(b, sizeof b, bat_st == 'C' ? "Batteria %d%%, in carica" : "Batteria %d%%", bat); textc(&f_txt, 0, 344, W, 30, b, OV(ON_SURFACE_VAR)); }
@@ -31,12 +34,13 @@ static void lock_draw(void)
     rrect(x, LKY + 6, LKN, 64, 32, lk_drag ? held(C(PRIMARY), C(ON_PRIMARY)) : C(PRIMARY), 256); sym(x + (LKN - 24) / 2, LKY + 26, SY_arrow_forward, C(ON_PRIMARY));
 }
 static void lk_inval(void) { inval(LKX, LKY, LKW, 76); }
-static void lock_set(void) { locked = 1; lk_x = lk_drag = 0; lk_min = -1; }
-static void lk_down(int x, int y) { lk_drag = x >= LKX - 20 && x < LKX + LKN + 40 && y >= LKY - 24 && y < LKY + 100; lk_inval(); }
+static void lock_set(void) { locked = 1; lk_x = lk_drag = 0; lk_min = -1; cz_st = CZ_NO; cz_key = -1; }
+static void lk_down(int x, int y) { if (cz_st) { cz_down(x, y); return; } lk_drag = x >= LKX - 20 && x < LKX + LKN + 40 && y >= LKY - 24 && y < LKY + 100; lk_inval(); }
 static void lk_move(int x) { if (lk_drag) { lk_x = imax(0, imin(LKW - LKN - 12, x - d_x)); lk_inval(); } }
 static void lk_up(int cancel)
 {
-    if (lk_drag && !cancel && lk_x > (LKW - LKN) * 3 / 4) { locked = 0; inval_all(); }
+    if (cz_st) { cz_up(tx, ty, cancel); return; }
+    if (lk_drag && !cancel && lk_x > (LKW - LKN) * 3 / 4) { if (cz_has) { lk_x = lk_drag = 0; cz_open(CZ_APRE); return; } locked = 0; inval_all(); }
     lk_x = lk_drag = 0; if (locked) lk_inval();
 }
-static void lk_second(void) { int m = wall() / 60 % 1440; if (locked && (m != lk_min || uptime_s % 15 == 0)) { lk_min = m; inval(0, 90, W, 352); } }
+static void lk_second(void) { int m = wall() / 60 % 1440; cz_second(); if (locked && !cz_st && (m != lk_min || uptime_s % 15 == 0)) { lk_min = m; inval(0, 90, W, 352); } }

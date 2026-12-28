@@ -12,6 +12,9 @@ Da qui nasce `../sistema/`: kernel, descrizione dell'iPad (device tree) e initra
   dentro di sé; quelle pesanti (browser, foto, musica, video, PDF) hanno un processo loro e disegnano in memoria condivisa.
 - **Se qualcosa si rompe.** `ui-run` rilancia l'interfaccia; un'app che la fa cadere più volte viene lasciata ferma; come ultima riserva c'è un desktop
   minimo (`fbdesk`).
+- **Gabbie.** I programmi che aprono cose arrivate da fuori girano con un utente loro, senza privilegi, con le sole chiamate al kernel che servono
+  (`desktop/gabbia.h`). Chi va su Internet vede solo la sua cartella; chi legge i file di chi usa l'iPad non può scriverli né usare la rete.
+- **Rete.** Dal Wi-Fi non risponde nessuna porta: telnet e audio ascoltano solo sul cavo. Regole e impostazioni del kernel sono in `init.sh`.
 
 | Cartella | |
 |---|---|
@@ -23,10 +26,10 @@ Da qui nasce `../sistema/`: kernel, descrizione dell'iPad (device tree) e initra
 | `audio/` | codec, amplificatore, cuffie: [README](audio/README.md) |
 | `nand/` | la memoria interna, letta e scritta senza passare da iOS: [README](nand/README.md) |
 | `kernel612/` | le modifiche a Linux 6.12: [README](kernel612/README.md) |
-| `servizi/` | i due programmi per il PC: Internet dal cavo e YouTube |
+| `servizi/` | i due programmi per il PC: Internet dal cavo, e quello che serviva a YouTube 1.0 |
 | `parole/` | da dove vengono le parole suggerite dalla tastiera |
 | `nolibc/` | la piccola libreria C di Linux |
-| `test/` | le prove, tutte sul PC |
+| `test/` | le prove, sul PC; `prova_gabbia.sh` si fa sull'iPad |
 
 ## Compilare
 
@@ -34,7 +37,7 @@ Provato su Arch Linux (CachyOS), a 64 bit. Servono: gcc anche a 32 bit (`lib32-g
 perl, python3, xz, `e2fsprogs`.
 
 ```sh
-../terzi/scarica.sh          # i sorgenti degli altri, dai loro siti, con le impronte controllate (370 MB)
+../terzi/scarica.sh          # i sorgenti degli altri, dai loro siti, con le impronte controllate (380 MB)
 ../terzi/compila.sh          # kernel, busybox, Wi-Fi, browser: mezz'ora la prima volta
 sh nand/build-memoria.sh && sh nand/build-archivio.sh && sh audio/build.sh
 APP=/percorso/AppStorEight/app ./build-userland.sh      # interfaccia e touch, con le prove
@@ -64,6 +67,7 @@ Con Linux acceso e il cavo collegato: `telnet 192.168.7.2`, da root e senza pass
 (`/bin/busybox ls`).
 
 - `python3 -I desktop/snap.py FILE.png`: una fotografia dello schermo dell'iPad.
+- `bash test/prova_gabbia.sh`: da dentro ogni gabbia prova a fare quello che non deve riuscire. In fondo dice se tengono tutte.
 - `/tmp/ipadui.log`, `/tmp/ipadui.exit`, `/tmp/touchd.log`, `/tmp/wifi.log`, `/tmp/memoria.log`: che cosa è successo.
 - Tutto quello che si copia in `/tmp` o `/bin` sparisce al riavvio: per prova si può sostituire un programma senza rischi.
 

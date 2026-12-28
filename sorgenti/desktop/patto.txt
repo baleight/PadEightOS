@@ -21,6 +21,7 @@ B_ANEXT	numero 143
 B_APP	numero 2000
 B_APREV	numero 142
 B_ATODAY	numero 144
+B_BACK	numero 2
 B_BFM	numero 138
 B_BFP	numero 139
 B_BKDEL	numero 193
@@ -79,6 +80,7 @@ B_MSSAVE	numero 269
 B_MSUNR	numero 263
 B_MSUP	numero 256
 B_MUSIC	numero 130
+B_NAVI	numero 37
 B_NEWS	numero 182
 B_NKBD	numero 22
 B_NO	numero 17
@@ -121,6 +123,8 @@ B_WIKI	numero 183
 B_WKDICT	numero 201
 B_WKFIELD	numero 185
 B_WKSEARCH	numero 186
+B_WXCITY	numero 175
+B_WXREF	numero 176
 C	macro (ruolo) as_c[C_##ruolo]
 CM	macro (i) (1<<CM_##i)
 C_ACCENT	numero 2
@@ -174,11 +178,15 @@ KBY	macro  (NAVY-KBH-(sg_on()?46:0))
 KILL	macro  kill
 K_CTRL	numero 2
 K_DEL	numero 14
+K_DOWN	numero 4
 K_HIDE	numero 8
 K_INT	numero 7
+K_LEFT	numero 5
+K_RIGHT	numero 6
 K_UP	numero 3
 LB_DIR	macro  DOCDIR "/Libri"
 LB_TOT	macro  (8<<20)
+L_HOME	numero 0
 MB	nome extern struct{char id[24],why[96];}MB[48];
 NAVH	macro  56
 NAVY	macro  (H-NAVH)
@@ -199,6 +207,7 @@ ST_ACC	numero 1
 ST_CHIP	numero 14
 ST_CHON	numero 15
 ST_DIS	numero 17
+ST_ICO	numero 12
 ST_KEY	numero 3
 ST_NORM	numero 0
 ST_OFF	numero 9
@@ -209,11 +218,14 @@ ST_SW	numero 8
 ST_TXT	numero 11
 SY_account_circle	macro  "\356\202\252"
 SY_add	macro  "\356\200\217"
+SY_air	macro  "\356\202\223"
 SY_apps	macro  "\356\200\260"
 SY_arrow_downward	macro  "\356\201\233"
 SY_arrow_upward	macro  "\356\201\234"
 SY_attach_file	macro  "\356\202\246"
 SY_backspace	macro  "\356\201\216"
+SY_battery_charging_full	macro  "\356\200\204"
+SY_battery_full	macro  "\356\200\203"
 SY_bolt	macro  "\356\200\251"
 SY_bookmark	macro  "\356\201\264"
 SY_broken_image	macro  "\356\202\214"
@@ -232,10 +244,12 @@ SY_delete	macro  "\356\200\223"
 SY_delete_sweep	macro  "\356\202\207"
 SY_desktop_windows	macro  "\356\201\211"
 SY_developer_board	macro  "\356\200\254"
+SY_device_thermostat	macro  "\356\201\206"
 SY_dictionary	macro  "\356\201\256"
 SY_download	macro  "\356\200\276"
 SY_drafts	macro  "\356\202\254"
 SY_edit	macro  "\356\200\224"
+SY_edit_location_alt	macro  "\356\202\226"
 SY_error	macro  "\356\201\270"
 SY_event	macro  "\356\202\231"
 SY_event_available	macro  "\356\202\232"
@@ -246,7 +260,10 @@ SY_forward	macro  "\356\202\251"
 SY_fullscreen	macro  "\356\202\204"
 SY_fullscreen_exit	macro  "\356\202\205"
 SY_hard_drive	macro  "\356\200\273"
+SY_headphones	macro  "\356\201\272"
+SY_history	macro  "\356\201\253"
 SY_home	macro  "\356\200\206"
+SY_humidity_percentage	macro  "\356\202\222"
 SY_inbox	macro  "\356\202\255"
 SY_info	macro  "\356\200\225"
 SY_keyboard	macro  "\356\201\245"
@@ -258,6 +275,7 @@ SY_location_on	macro  "\356\202\227"
 SY_mail	macro  "\356\202\237"
 SY_mark_email_unread	macro  "\356\202\253"
 SY_memory	macro  "\356\200\256"
+SY_menu_book	macro  "\356\200\263"
 SY_mic	macro  "\356\201\204"
 SY_monitoring	macro  "\356\201\227"
 SY_more_horiz	macro  "\356\200\227"
@@ -265,6 +283,7 @@ SY_movie	macro  "\356\200\270"
 SY_music_note	macro  "\356\200\202"
 SY_note_add	macro  "\356\201\242"
 SY_open_in_new	macro  "\356\200\277"
+SY_partly_cloudy_day	macro  "\356\202\221"
 SY_pause_f	macro  "\356\201\201"
 SY_person_add	macro  "\356\202\235"
 SY_photo_library	macro  "\356\202\213"
@@ -272,6 +291,7 @@ SY_picture_as_pdf	macro  "\356\200\272"
 SY_play_arrow_f	macro  "\356\201\200"
 SY_podcasts	macro  "\356\202\220"
 SY_refresh	macro  "\356\200\222"
+SY_remove	macro  "\356\200\220"
 SY_replay	macro  "\356\202\206"
 SY_reply	macro  "\356\202\247"
 SY_reply_all	macro  "\356\202\250"
@@ -281,6 +301,7 @@ SY_search	macro  "\356\200\221"
 SY_search_off	macro  "\356\201\255"
 SY_send	macro  "\356\202\212"
 SY_settings	macro  "\356\200\230"
+SY_shuffle	macro  "\356\202\216"
 SY_slideshow	macro  "\356\202\210"
 SY_star	macro  "\356\201\246"
 SY_sticky_note_2	macro  "\356\202\241"
@@ -297,17 +318,20 @@ SY_toc	macro  "\356\201\252"
 SY_today	macro  "\356\202\233"
 SY_translate	macro  "\356\202\201"
 SY_tune	macro  "\356\201\230"
+SY_umbrella	macro  "\356\202\224"
 SY_undo	macro  "\356\201\241"
 SY_usb	macro  "\356\200\201"
 SY_volume_off	macro  "\356\200\240"
 SY_volume_up	macro  "\356\200\237"
 SY_wallpaper	macro  "\356\202\211"
 SY_warning	macro  "\356\201\235"
+SY_water_drop	macro  "\356\202\225"
 SY_wifi_off	macro  "\356\201\261"
 SY_work	macro  "\356\202\240"
 S_AGENDA	numero 18
 S_APP	numero 100
 S_BOOKS	numero 16
+S_CAL	numero 14
 S_CALC	numero 10
 S_COMP	numero 31
 S_CONT	numero 33
@@ -332,6 +356,7 @@ S_VID	numero 9
 S_VIDEOS	numero 19
 S_WEB	numero 8
 S_WIKI	numero 25
+TN_MAIN	numero 1
 TN_PLAIN	numero 0
 TN_WARN	numero 4
 TOPH	macro  36
@@ -349,6 +374,7 @@ action	nome extern void action(int id);
 add	nome extern void add(int id,int x,int y,int w,int h,int st,const char*lab);
 ag_show	servizio SERV(int,ag_show,(long day))
 ap_hush	nome extern void ap_hush(void);
+ap_n	nome extern int ap_n;
 ap_want	nome extern int ap_want(const char*name);
 app_tile	nome extern void app_tile(const struct icon*ic,int hue,const char*name,void(*more)(int x,int y,int s,unsigned c,unsigned bg),int x,int y,int s,int down);
 as_c	nome extern const unsigned*as_c;
@@ -367,6 +393,7 @@ asleep	nome extern int auto_i,asleep;
 auto_i	nome extern int auto_i,asleep;
 bar	nome extern void bar(const struct scroll*s);
 base	nome extern const char*base(const char*p);
+bat_st	nome extern char bat_st;
 bb	nome extern unsigned*fb,bb[(1024*768)];
 bk_again	nome extern void bk_again(void);
 bk_article	nome extern int bk_article(int from,const char*file,const char*title,const char*when);
@@ -431,9 +458,11 @@ d_from	nome extern long d_from(int y,int m,int d);
 d_gone	servizio SERV(int,d_gone,(const char*path))
 d_open	servizio SERV(int,d_open,(const char*path))
 d_sc	nome extern struct scroll*d_sc;
+d_t	nome extern long d_t,m_t;
 d_wd	nome extern int d_wd(long day);
 d_x	nome extern int d_x,d_y;
 d_y	nome extern int d_x,d_y;
+date_it	nome extern void date_it(char*o,int n);
 dir_clean	nome extern void dir_clean(const char*dir);
 disk	nome extern void disk(int cx,int cy,int r,unsigned c);
 dl_name	nome extern char dl_name[128];
@@ -442,6 +471,7 @@ dlg_on	nome extern int dlg_on;
 down_on	nome extern int down_on(int id);
 dr	nome extern struct{int x0,y0,x1,y1;}dr[16];
 draw	nome extern void draw(void);
+draw_btn	nome extern void draw_btn(const struct btn*b);
 edge	nome extern void edge(int x,int y,int w,int h,int r,int t,unsigned c);
 empty	nome extern void empty(int y,const char*s,const char*t,const char*u);
 empty_in	nome extern void empty_in(int x,int w,int y,const char*s,const char*t,const char*u);
@@ -455,6 +485,7 @@ f_m10	nome extern const struct font f_m10;
 f_m13	nome extern const struct font f_m13;
 f_m8	nome extern const struct font f_m8;
 f_mid	nome extern const struct font f_mid;
+f_num	nome extern const struct font f_num;
 f_small	nome extern const struct font f_small;
 f_title	nome extern const struct font f_title;
 f_txt	nome extern const struct font f_txt;
@@ -501,6 +532,7 @@ ip	nome extern char ip[20];
 is_ext	nome extern int is_ext(const char*n,const char*e);
 is_img	nome extern int is_img(const char*n);
 item	nome extern void item(int id,int x,int y,int w,int h,const char*s,int tone,const char*t,const char*sub,const char*val,int on);
+item_line	nome extern void item_line(int x,int y,int w,int h);
 ix_at	nome extern int ix_at[1500],ix_pg[1500];
 ix_back	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
 ix_edit	nome extern int ix_on,ix_edit,ix_n,ix_il,ix_sl,ix_m,ix_found,ix_from,ix_to,ix_back;
@@ -527,16 +559,19 @@ lk_drag	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
 lk_min	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
 lk_x	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
 lock_on	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
+lock_set	nome extern void lock_set(void);
 locked	nome extern int lock_on,locked,lk_x,lk_drag,lk_min;
 m_nm	nome extern const char*const m_nm[12];
 m_playing	servizio SERV(int,m_playing,(void))
 m_shuf	nome extern int m_shuf,r_last;
+m_t	nome extern long d_t,m_t;
 m_toggle	servizio SERV(void,m_toggle,(void))
 mask_at	nome extern void mask_at(const unsigned char*m,int n,int x,int y,int s,unsigned c);
 mask_px	nome extern int mask_px(const unsigned char*m,int n,int i,int j,int s);
 mem_tot	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
 mem_used	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
 mix	funzione static unsigned mix(unsigned d,unsigned c,unsigned a){unsigned rb=d&0xff00ff,g=d&0xff00;rb=((rb<<8)+((c&0xff00ff)-rb)*a)>>8;g=((g<<8)+((c&0xff00)-g)*a)>>8;return(rb&0xff00ff)|(g&0xff00);}
+mix32	nome extern void mix32(unsigned*d,unsigned c,int a,int n);
 mmss	nome extern void mmss(char*o,int n,int ms);
 mp_look	servizio SERV(int,mp_look,(const char*q))
 n_body	nome extern void n_body(void);
@@ -558,6 +593,7 @@ net_rx	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
 net_tx	nome extern unsigned long mem_tot,mem_used,net_rx,net_tx,uptime_s;
 new_name	nome extern void new_name(char*o,int n,const char*pre,const char*ext);
 next_pair	nome extern int next_pair(char**s,char**name,char**url,int max);
+nfind	nome extern const struct glyph*nfind(int c);
 nl	nome extern int nl,nc;
 no_app	nome extern struct app*AP[48],no_app,*A;
 notice	nome extern int notice(int x,int y,int w,const char*s,int tone,const char*t);
@@ -570,6 +606,8 @@ nu_k	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
 nu_n	nome extern int nu_n[12],nu_c[12],nu_h,nu_k,nu_cnt;
 num	nome extern unsigned long num(const char*s);
 num_fmt	nome extern int num_fmt(char*o,double v);
+nv_open	servizio SERV(int,nv_open,(const char*url,int solo))
+nv_stato	servizio SERV(int,nv_stato,(void))
 nw_err	nome extern char nw_err[96];
 nw_fields	nome extern int nw_fields(char*l,char**f,int n);
 nw_read	nome extern int nw_read(const char*file,char*b,int max);
@@ -607,6 +645,8 @@ scr	nome extern int scr,rd_from,rd_gen;
 scroll_to	nome extern int scroll_to(struct scroll*s,int p);
 scroller	nome extern struct scroll*scroller(void);
 seen	nome extern int tx,ty,tdown,seen,touch_ok,raw_x,raw_y;
+seg	nome extern void seg(int id,int i,int n,int on,const char*t);
+seg_add	nome extern void seg_add(int id,int n,int x,int y,int w,int h);
 set32	nome extern void set32(unsigned*d,unsigned c,int n);
 set_orient	nome extern void set_orient(int o);
 sf_set	nome extern void sf_set(const char*p);

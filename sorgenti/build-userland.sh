@@ -31,10 +31,10 @@ python3 -I test/test_fbdesk.py "$W/fbdesk.host" "$W/fb" "$W/touch"
 python3 -I test/test_carica.py rootfs-overlay/bin/usb-guardia
 python3 -I test/test_ora.py rootfs-overlay/bin/ora
 python3 -I test/test_uirun.py
-python3 -I test/test_pacchetti.py; python3 -I test/test_initramfs.py
+python3 -I test/test_pacchetti.py; python3 -I test/test_initramfs.py; python3 -I test/test_rete.py
 [ ! -x "$NSFB" ] || {                                   # NetSurf per il PC, con gli stessi file di browser/
-    python3 -I test/test_scarica.py; python3 -I test/test_schede_browser.py; }
-export APP="${APP:-$PWD/app}"; U="${PROVE:-raggi aspetto ipadui esempio verticale tablet app zoom extra maps radio news recenti libri carte sugg podcast check note find copia contatti posta posta2 pdf down ics schede store}"
+    python3 -I test/test_scarica.py; python3 -I test/test_schede_browser.py; python3 -I test/test_immagini.py; }
+export APP="${APP:-$PWD/app}"; U="${PROVE:-raggi aspetto ipadui esempio verticale tablet app zoom extra maps radio news recenti libri carte sugg podcast check note find copia contatti posta posta2 pdf down ics schede store pannello navigatore cornice youtube codice}"
 [ -x "$NSFB" ] || { U="$(echo " $U " | sed 's/ down / /; s/ schede / /; s/^ *//; s/ *$//')"; echo "Senza NetSurf per il PC (../terzi/compila.sh browser-pc) non provo Internet: schede e file da scaricare"; }
 if [ "$U" = - ]; then :
 elif [ -d "$APP" ]; then FUORI="$W/prove" CODA=40 test/prove.sh $U

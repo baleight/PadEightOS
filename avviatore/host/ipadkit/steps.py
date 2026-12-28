@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -570,6 +571,8 @@ def our_linux(ctx, ask=True):
         new = linux.version()
         files, own = linux.firmware(ctx)
         save = saving(ctx)
+        if getattr(ctx.args, "togli_codice", False):
+            files[linux.FORGOTTEN] = b"%s\n" % secrets.token_hex(8).encode()
         want = "%s %s%s" % (new, linux.sha(b"".join([*linux.parts().values(), *files.values()])), "" if save else " solo RAM")
         helper = "/usr/libexec/ipad-bootloader-helper check %d" % parts.status(ctx, parts.tool(ctx)).named("Linux").n
         if ctx.state.get("linux") == want and ctx.s.run(helper, check=False).returncode == 0:

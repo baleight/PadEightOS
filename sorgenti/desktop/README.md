@@ -23,11 +23,11 @@ Tutto è incluso da `ipadui.c`: si compila un file solo.
 | `apps.h`, `web.h`, `tabs.h`, `down.h`, `wifi.h`, `clock.h`, `store.h` | File, Note, Rete; Internet, schede e file scaricati; Wi-Fi; Orologio; AppStorEight |
 | `leggi.h`, `bookix.h` | il lettore di testi a pagine, con indice e ricerca: "Leggi" di Internet, la Guida, le app |
 | `find.h`, `recent.h`, `torna.h` | Cerca; app recenti; che cosa fa "Indietro" fra un'app e l'altra |
-| `cc.h`, `lock.h`, `sleep.h`, `power.h`, `panel.h`, `sens.h` | centro di controllo; blocco; sospensione; tasti; pannello; luce e rotazione |
+| `cc.h`, `lock.h`, `codice.h`, `sleep.h`, `power.h`, `panel.h`, `sens.h` | centro di controllo; blocco; il codice per sbloccare; sospensione; tasti; pannello; luce e rotazione |
 | `form.h`, `sugg.h`, `clip.h`, `copy.h`, `zoom.h` | campi di testo; parole suggerite; copia e incolla; ingrandire con due dita |
 | `sistema.h` | Sistema e Aspetto |
 | `sfondo.h`, `shot.h`, `check.h` | sfondo; istantanea (Accensione e Home insieme); collaudo guidato |
-| `app.h`, `mod.h`, `carica.h`, `servizi.h`, `guasti.h` | le app: vedi sotto |
+| `app.h`, `mod.h`, `carica.h`, `servizi.h`, `guasti.h`, `gabbia.h` | le app: vedi sotto |
 | `tema.h`, `tema_dati.h`, `tinte.py`, `pezzi.h` | i colori, e i pezzi che si ripetono: vedi "L'aspetto" |
 | `font_*.h`, `icone.h`, `simboli.txt`, `genfont.c`, `genera.sh` | caratteri, simboli e icone già disegnati, l'elenco dei simboli e i programmi che li fanno |
 | `fbdesk.c` | il desktop di riserva, se `ipadui` non riesce a partire |
@@ -56,12 +56,15 @@ processo mentre gira: disegnano veloci come le altre, ma si installano e si tolg
 - `servizi.h`: le funzioni che un'app offre alle altre. Se l'app non c'è, la chiamata non fa niente.
 - `guasti.h`: un modulo che si rompe fa cadere l'interfaccia. Al riavvio si sa di chi era la colpa, e dopo due volte quell'app resta ferma finché non si
   tocca Riprova nello store.
+- `gabbia.h`: i programmi a parte di un'app partono chiusi in una gabbia, se l'app la chiede a `spawn()` con `GABBIA=NOME`. I sistemi 1.0 e 1.1 non la
+  conoscono e fanno partire il programma come prima. Le gabbie sono cinque, e in cima al file c'è che cosa può fare ognuna.
 - `patto.txt`: tutto quello che le app pubblicate usano del sistema. Se una di queste cose cambia, la compilazione si ferma: le app già installate si
   aspettano di trovarla com'era. Costanti e campi nuovi vanno in coda.
 
 ## Dati
 
-In RAM, in `/tmp`: `ui.conf` (impostazioni, una riga di numeri), `touch.cal`, `suono.vol`, `batteria`, `ipadui.exit` (le uscite dell'interfaccia). Note, segnalibri
+In RAM, in `/tmp`: `ui.conf` (impostazioni, una riga di numeri), `touch.cal`, `suono.vol`, `batteria`, `codice` (l'impronta del codice per sbloccare, mai il
+codice), `ipadui.exit` (le uscite dell'interfaccia). Note, segnalibri
 e disegni sono in `/documenti`. `/bin/memo` salva nella memoria interna quelli che devono restare.
 
 ## Hardware

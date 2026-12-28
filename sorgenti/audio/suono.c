@@ -34,6 +34,9 @@
 #ifndef DIR_RUN
 #define DIR_RUN "/tmp"
 #endif
+#ifndef GABBIA
+#define GABBIA "/gabbia/tmp"                                    /* la /tmp di chi parla con Internet: la radio, YouTube */
+#endif
 #define RATE 48000
 #define BPS (RATE * 4)
 #define VMAX 16
@@ -304,14 +307,14 @@ static void mix(int16_t *out, uint32_t n)
     if (!vol) { memset(out, 0, n); return; }                    /* muto: silenzio gia' nei dati */
     for (k = 0; k < m; k++) out[k] = acc[k] > 32767 ? 32767 : acc[k] < -32768 ? -32768 : acc[k];
 }
-static int listen_unix(void)
+static int listen_unix(const char *dove)                        /* aperto anche a chi non e' root: i programmi in gabbia (desktop/gabbia.h) che possono suonare */
 {
-    struct sockaddr_un a = {.sun_family = AF_UNIX, .sun_path = DIR_RUN "/suono.sock"}; int f = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    unlink(a.sun_path);
-    if (f < 0 || bind(f, (void *)&a, sizeof a) || listen(f, 4)) { perror("suono.sock"); return -1; }
+    struct sockaddr_un a = {.sun_family = AF_UNIX}; int f = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    strncpy(a.sun_path, dove, sizeof a.sun_path - 1); unlink(dove);
+    if (f < 0 || bind(f, (void *)&a, sizeof a) || chmod(dove, 0666) || listen(f, 4)) { if (f >= 0) close(f); return -1; }
     return f;
 }
-static int listen_usb(void)                                     /* l'indirizzo compare dopo l'avvio dell'USB: si riprova */
+static int listen_usb(void)                                     /* l'indirizzo compare dopo l'avvio dell'USB: si riprova. Legato a usb0: Linux risponde a quell'indirizzo anche dal Wi-Fi */
 {
 #ifdef FINTO
     return -1;
@@ -320,27 +323,29 @@ static int listen_usb(void)                                     /* l'indirizzo c
     inet_pton(AF_INET, "192.168.7.2", &a.sin_addr);
     if (f < 0) return -1;
     setsockopt(f, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-    if (bind(f, (void *)&a, sizeof a) || listen(f, 4)) { close(f); return -1; }
+    if (setsockopt(f, SOL_SOCKET, SO_BINDTODEVICE, "usb0", 5) || bind(f, (void *)&a, sizeof a) || listen(f, 4)) { close(f); return -1; }
     return f;
 }
 static int service(void)
 {
-    int lu, lt = -1, i, bad = 0, hq = 0; uint32_t last = 0; uint64_t played = 0, wr = 0; long busy = 0, chk = 0, retry = 0, moved = 0;
+    int lu, lg, lt = -1, i, bad = 0, hq = 0; uint32_t last = 0; uint64_t played = 0, wr = 0; long busy = 0, chk = 0, retry = 0, moved = 0;
     static int16_t buf[2048];
     for (i = 0; i < NCL; i++) { cl[i].fd = -1; if (!(cl[i].b = malloc(CB))) return 1; }
     signal(SIGPIPE, SIG_IGN); signal(SIGTERM, on_quit); signal(SIGINT, on_quit); signal(SIGHUP, SIG_IGN);
-    if ((lu = listen_unix()) < 0) return 1;
+    if ((lu = listen_unix(DIR_RUN "/suono.sock")) < 0) { perror("suono.sock"); return 1; }
+    lg = access(GABBIA, W_OK) ? -1 : listen_unix(GABBIA "/suono.sock");
     hw_stop(); state("pronto\n");
     while (!quit) {
-        struct pollfd p[2 + NCL]; int act = 0; long now;
+        struct pollfd p[3 + NCL]; int act = 0; long now;
         if (lt < 0 && ms() - retry > 3000) { retry = ms(); lt = listen_usb(); }
-        p[0] = (struct pollfd){lu, POLLIN, 0}; p[1] = (struct pollfd){lt, POLLIN, 0};
+        p[0] = (struct pollfd){lu, POLLIN, 0}; p[1] = (struct pollfd){lt, POLLIN, 0}; p[2 + NCL] = (struct pollfd){lg, POLLIN, 0};
         for (i = 0; i < NCL; i++) p[2 + i] = (struct pollfd){cl[i].fd >= 0 && !cl[i].eof && cl[i].n < CB ? cl[i].fd : -1, POLLIN, 0};
         for (i = 0; i < NCL; i++) act |= cl[i].fd >= 0;
         if (on) nap(15);                                        /* 60 giri al secondo bastano: l'anello ne tiene 340 ms */
-        poll(p, 2 + NCL, on ? 0 : lt < 0 ? 3000 : -1);
+        poll(p, 3 + NCL, on ? 0 : lt < 0 ? 3000 : -1);
         if (p[0].revents) take(lu);
         if (p[1].revents) take(lt);
+        if (p[2 + NCL].revents) take(lg);
         for (i = 0; i < NCL; i++) if (p[2 + i].revents && cl[i].fd >= 0) {
             int r;
             if (p[2 + i].revents & POLLERR) { cl[i].eof = 1; cl[i].n = 0; act = 1; continue; }     /* chiusa di colpo (pausa): via anche i dati gia' arrivati */
@@ -373,7 +378,7 @@ static int service(void)
             if (!!hp_read() == hp) hq = 0; else if (++hq >= 3) { hq = 0; hp = !hp; set_vol(); pin(P_MUTE, !hp && vol); } }
         if (now - busy > 2500) { hw_stop(); state("pronto\n"); }
     }
-    hw_stop(); unlink(DIR_RUN "/suono.sock"); unlink(DIR_RUN "/suono.stato");
+    hw_stop(); unlink(DIR_RUN "/suono.sock"); if (lg >= 0) unlink(GABBIA "/suono.sock"); unlink(DIR_RUN "/suono.stato");
     return 0;
 }
 static int dial(void)

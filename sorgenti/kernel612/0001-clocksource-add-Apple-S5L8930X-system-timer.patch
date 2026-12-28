@@ -4,9 +4,10 @@ The 24 MHz counter and timer 0 in the A4's power manager block, as the
 iPad 1 uses them: the clocksource, sched_clock and the clock event.
 ---
 diff --git a/drivers/clocksource/Kconfig b/drivers/clocksource/Kconfig
+index abfc2aa..0b173fd 100644
 --- a/drivers/clocksource/Kconfig
 +++ b/drivers/clocksource/Kconfig
-@@ -753,4 +753,13 @@
+@@ -755,4 +755,13 @@ config EP93XX_TIMER
  	  Enables support for the Cirrus Logic timer block
  	  EP93XX.
  
@@ -21,15 +22,17 @@ diff --git a/drivers/clocksource/Kconfig b/drivers/clocksource/Kconfig
 +
  endmenu
 diff --git a/drivers/clocksource/Makefile b/drivers/clocksource/Makefile
+index 2274378..4f84952 100644
 --- a/drivers/clocksource/Makefile
 +++ b/drivers/clocksource/Makefile
-@@ -91,3 +91,4 @@
+@@ -91,3 +91,4 @@ obj-$(CONFIG_GOLDFISH_TIMER)		+= timer-goldfish.o
  obj-$(CONFIG_GXP_TIMER)			+= timer-gxp.o
  obj-$(CONFIG_CLKSRC_LOONGSON1_PWM)	+= timer-loongson1-pwm.o
  obj-$(CONFIG_EP93XX_TIMER)		+= timer-ep93xx.o
 +obj-$(CONFIG_CLKSRC_S5L8930X) += timer-s5l8930x.o
 diff --git a/drivers/clocksource/timer-s5l8930x.c b/drivers/clocksource/timer-s5l8930x.c
 new file mode 100644
+index 0000000..7e1ac43
 --- /dev/null
 +++ b/drivers/clocksource/timer-s5l8930x.c
 @@ -0,0 +1,122 @@

@@ -20,7 +20,7 @@ scaricano dai siti dei loro autori con `terzi/scarica.sh`, che ne controlla l'im
 
 | Programma | Licenza | Dove sono le nostre modifiche |
 |---|---|---|
-| Linux 6.12 | [GPL-2.0](licenze/linux.txt) | `sorgenti/kernel612/`: modifiche e configurazione |
+| Linux 6.12.123 | [GPL-2.0](licenze/linux.txt) | `sorgenti/kernel612/`: modifiche e configurazione |
 | BusyBox, commit `a00ac5f1` | [GPL-2.0](licenze/busybox.txt) | nessuna; configurazione in `terzi/busybox.config` |
 | wpa_supplicant 2.12 | [BSD](licenze/wpa_supplicant.txt) | nessuna; configurazione in `terzi/wpa_supplicant.config` |
 | libnl 3.12.0 | [LGPL-2.1](licenze/libnl.txt) | nessuna |

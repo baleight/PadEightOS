@@ -54,9 +54,9 @@ static void w_saveimg(void)                     // l'immagine l'ha gia' lasciata
 {
     char p[200], t[210], e[10]; int a, b, r = 0, w = 0;
     snprintf(e, sizeof e, ".%s", w_hext); new_name(p, sizeof p, "immagine-", e); snprintf(t, sizeof t, "%s~", p);
-    if ((a = open(RUNDIR "/web.img", O_RDONLY | O_CLOEXEC)) < 0) { say("Immagine non trovata"); return; }
+    if ((a = open(WTMP "/web.img", O_RDONLY | O_CLOEXEC)) < 0) { say("Immagine non trovata"); return; }
     if ((b = open(t, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644)) >= 0) { while ((r = read(a, io, sizeof io)) > 0 && (w = write(b, io, r)) == r) ; close(b); }
-    close(a); unlink(RUNDIR "/web.img");
+    close(a); gb_file(GB_BROWSER, WTMP "/web.img", 0);
     if (b < 0 || r || my_syscall2(__NR_rename, t, p) < 0) { unlink(t); say("Salvataggio non riuscito"); return; }
     snprintf(t, sizeof t, "Salvata %s: %s", ap_id("foto") ? "in Foto" : "nei Documenti", base(p)); say(t);
 }
@@ -122,7 +122,7 @@ static void cm_do(int w)
     if (N_SCR) { n_do(w); layout(); return; }
     if (scr == S_READ) n = rs_text(io, sizeof io);
     else if (ap_sel) n = A->copy(io, sizeof io);
-    else if (scr == S_WEB && w_hold == 3 && (fd = open(RUNDIR "/web.clip", O_RDONLY | O_CLOEXEC)) >= 0) { while (n < (int)sizeof io - 1 && (i = read(fd, io + n, sizeof io - 1 - n)) > 0) n += i; io[n] = 0; close(fd); unlink(RUNDIR "/web.clip"); }
+    else if (scr == S_WEB && w_hold == 3 && (fd = open(WTMP "/web.clip", O_RDONLY | O_CLOEXEC)) >= 0) { while (n < (int)sizeof io - 1 && (i = read(fd, io + n, sizeof io - 1 - n)) > 0) n += i; io[n] = 0; close(fd); gb_file(GB_BROWSER, WTMP "/web.clip", 0); }
     switch (w) {
     case CM_COPY: sel_off(); if (!cb_from8(io, n)) say("Non c'è niente da copiare"); break;
     case CM_TR: squash(u, io, sizeof u); sel_off(); if (!wk_trad(u)) ap_want("Wiki"); break;

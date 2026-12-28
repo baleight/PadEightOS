@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prova bin/app (installare e togliere le app) e la parte delle app di bin/memo, sul PC: gli stessi script con le cartelle spostate, il
 busybox dell'iPad (busybox.sh) e una memoria interna finta. Uso: test_pacchetti.py"""
-import io, os, re, shutil, subprocess, sys, tarfile, tempfile, time
+import io, os, re, resource, shutil, subprocess, sys, tarfile, tempfile, time
 QUI = os.path.dirname(os.path.abspath(__file__)); BIN = QUI+"/../rootfs-overlay/bin/"; T = tempfile.mkdtemp(prefix="pacchetti-"); n = bad = 0
 BB = os.environ.get("BUSYBOX") or subprocess.run(["sh", QUI+"/busybox.sh"], stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
 def ok(c, s, x=""):
@@ -58,6 +58,14 @@ app("togli", "video"); memo("salva"); riavvio(); ok(sorted(x for x in os.listdir
 for i in ("foto", "posta"): app("togli", i)
 r = memo("salva"); riavvio(); ok([x for x in os.listdir(T+"/app") if x[0] != "."] == [], "tolte tutte", (r, os.listdir(T+"/app"))); app("installa", pacchetto("meteo")); memo("salva")
 open(T+"/rotta", "w").close(); riavvio(); os.unlink(T+"/rotta"); vecchio = rd("nand/app"); ok(rd("tmp/app.stato").startswith(b"errore"), "memoria illeggibile: si dice", rd("tmp/app.stato")); r = memo("salva"); ok(rd("nand/app") == vecchio, "e non si copre quello che c'era", r)
+# la RAM e' piena mentre si salva: l'archivio viene a meta', e non si scrive (e' successo: al riavvio mancavano meta' delle app)
+riavvio(); app("installa", pacchetto("radio", altro={"radio": os.urandom(400000)}.items())); vecchio = rd("nand/app"); open(T+"/chiamate", "w").close()
+subprocess.run([BB, "sh", T+"/bin/memo", "salva"], capture_output=True, env={}, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (150000, 150000)), timeout=90)
+ok(rd("nand/app") == vecchio and "app scrivi" not in rd("chiamate").decode() and rd("tmp/app.stato").startswith(b"errore"), "un archivio a meta' non si scrive", (rd("tmp/app.stato"), rd("chiamate")))
+memo("salva"); ok(rd("nand/app") != vecchio and rd("tmp/app.stato").startswith(b"ok"), "e quando c'e' posto si salva", rd("tmp/app.stato"))
+# un archivio guasto gia' nella memoria: si tiene quello che c'e' dentro, e le app che si rimettono restano
+b = rd("nand/app"); open(T+"/nand/app", "wb").write(b[:len(b)//2]); riavvio(); ok(rd("tmp/app.stato").startswith(b"errore"), "archivio guasto: si dice", rd("tmp/app.stato"))
+app("installa", pacchetto("radio")); memo("salva"); riavvio(); ok("radio 1.0" in app("elenco")[1] and rd("tmp/app.stato").startswith(b"ok"), "e poi si torna a salvare", (app("elenco"), rd("tmp/app.stato"))); app("togli", "radio"); memo("salva")
 # su un altro chip ci sta meno: lo dice memoria, e oltre non si salva
 open(T+"/capienza", "w").write("FMI0: IF_CTRL 0x11112\n8 CEs\n9289728\n"); riavvio(); ok(rd("tmp/app.stato").split()[2] == b"9289728" and rd("tmp/memoria.stato").split()[2] == b"9289728", "la misura e' quella del chip", rd("tmp/app.stato"))
 open(T+"/documenti/grosso", "wb").write(os.urandom(9400000)); vecchio = rd("nand/doc"); memo("salva"); ok(rd("tmp/memoria.stato").startswith(b"pieno 94") and rd("nand/doc") == vecchio, "troppi documenti: si dice, e resta il salvataggio di prima", rd("tmp/memoria.stato"))

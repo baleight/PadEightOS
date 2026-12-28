@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # compila.sh [kernel busybox wifi browser browser-pc] - ricompila per l'iPad i programmi di altri autori scaricati da scarica.sh e li mette in
-# sorgenti/rootfs-overlay. Senza nomi: i primi quattro; browser-pc serve solo alle prove sul PC. MuPDF, per l'app Libri: AppStorEight/pdf/mupdf.sh.
+# sorgenti/rootfs-overlay. Senza nomi: i primi quattro; browser-pc serve solo alle prove sul PC. Per le app: MuPDF (Libri) con AppStorEight/pdf/mupdf.sh, FFmpeg
+# (YouTube) con AppStorEight/youtube/ffmpeg.sh.
 # Sul PC servono: gcc e make, arm-none-eabi-gcc (per il kernel), cmake, llvm-objcopy, gperf, flex, bison, bc, perl, python3, pkg-config; per
 # browser-pc anche le librerie di sviluppo di curl, openssl, expat, libpng, libjpeg e freetype.
 #   TERZI = un'altra cartella al posto di terzi/lavoro;  J = quanti lavori insieme
@@ -14,7 +15,7 @@ apri() {    # apri CARTELLA ARCHIVIO: la prima volta soltanto
 }
 do_kernel() {
     if [ ! -e "$K612/.modificato" ]; then
-        rm -rf "$K612"; apri "$K612" "$T/kernel612/linux-6.12.tar.xz"
+        rm -rf "$K612"; apri "$K612" "$T/kernel612/linux-6.12.123.tar.xz"
         for p in "$S"/kernel612/*.patch; do patch -d "$K612" -p1 <"$p"; done; touch "$K612/.modificato"
     fi
     cmp -s "$S/kernel612/config" "$K612/.config" || cp "$S/kernel612/config" "$K612/.config"

@@ -22,7 +22,8 @@ elenco, vale ancora.
 - in italiano;
 - prepara da sé Linux: `linux.py` compone il payload da `../sistema` coi firmware di touch e Wi-Fi e l'indirizzo Wi-Fi letti dall'iPad;
 - parte anche con l'iPad acceso in Linux: `switch.py` lo riporta in iOS;
-- chiede il permesso prima di far salvare i documenti su una memoria mai provata.
+- chiede il permesso prima di far salvare i documenti su una memoria mai provata;
+- `--togli-codice` riscrive Linux con l'ordine di togliere il codice per sbloccare, se lo si dimentica.
 
 **Compilazione** (`scripts/build-ios`, `devices/ipad1_1/build-ios.sh`)
 - `k48ap-hold` e `ipad-ioreg`, i cui sorgenti non sono cambiati, sono i programmi compilati dall'autore (`devices/ipad1_1/original/`), non

@@ -28,7 +28,7 @@ static void ss_layout(void)
     add(B_CALIB, x, y + 560, k, 44, ST_NORM, "Calibra il touch"); add(B_RTOUCH, x + k + 8, y + 560, k, 44, ST_NORM, "Riavvia il touch");
     add(B_RUI, x, y + 612, k, 44, ST_NORM, "Riavvia la grafica"); add(B_POWER, x + k + 8, y + 612, k, 44, ST_OUT, SY_power_settings_new " Spegni...");
     if (exists(RUNDIR "/carica.stato")) add(B_FAST, PORT ? 24 : 290, SS_IY(2), PORT ? 352 : 206, PORT ? 60 : 76, ST_ROW, 0);
-    nav(B_CHECK, 292, 210, ST_NORM, SY_checklist " Collaudo guidato"); nav(B_GUIDE, 510, 120, ST_NORM, SY_help " Guida");
+    nav(B_CHECK, 292, 210, ST_NORM, SY_checklist " Collaudo guidato"); nav(B_GUIDE, 510, 120, ST_NORM, SY_help " Guida"); nav(B_PIN, 638, 130, ST_NORM, SY_lock " Codice");
 }
 static int ss_down(int x, int y)                // il dito su uno dei due cursori
 {

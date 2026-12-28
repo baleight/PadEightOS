@@ -47,6 +47,25 @@ echo "[initramfs] /dev/tty0 (schermo), log kernel anche su ttySAC0"
 echo "[initramfs] digita 'poweroff' per spegnere."
 echo
 
+# Dal Wi-Fi non si raggiunge niente di quello che e' riservato al cavo (telnet, audio, condivisione, Pannello): di suo Linux risponde a un
+# indirizzo da qualunque parte arrivi il pacchetto. E non si ascolta chi, dalla rete, vuole cambiare le strade o finge di essere un altro.
+busybox ip rule add pref 1 iif wlan0 to 192.168.7.0/24 type blackhole; busybox ip rule add pref 2 lookup local && busybox ip rule del pref 0
+for i in all default; do
+    echo 1 >/proc/sys/net/ipv4/conf/$i/rp_filter; echo 0 >/proc/sys/net/ipv6/conf/$i/accept_redirects
+    for k in accept_redirects secure_redirects send_redirects; do echo 0 >/proc/sys/net/ipv4/conf/$i/$k; done
+done
+
+# Quello che un programma senza permessi non deve sapere del kernel, ne' chiedergli; e nelle cartelle di tutti non si seguono i file di un altro.
+cd /proc/sys; for x in 'kernel/dmesg_restrict 1' 'kernel/kptr_restrict 2' 'kernel/io_uring_disabled 2' 'kernel/perf_event_paranoid 3' 'fs/protected_symlinks 1' 'fs/protected_hardlinks 1' \
+    'fs/protected_fifos 2' 'fs/protected_regular 2' 'net/ipv4/icmp_echo_ignore_broadcasts 1' 'net/ipv4/tcp_syncookies 1' 'net/ipv6/conf/all/use_tempaddr 2' 'net/ipv6/conf/default/use_tempaddr 2'; do
+    set -- $x; [ -e $1 ] && echo $2 >$1; done; cd /
+
+# La gabbia di chi parla con Internet (desktop/gabbia.h): non e' root, e di tutto l'iPad vede solo questa cartella. La /tmp di dentro resta nostra: ci sono
+# file suoi, ma non puo' aggiungerne ne' cambiarli con collegamenti.
+mkdir -p /tmp /app /gabbia/tmp /gabbia/browser /gabbia/app /gabbia/etc /gabbia/proc /gabbia/dev; : >/gabbia/proc/meminfo; : >/gabbia/dev/null; : >/gabbia/dev/urandom
+for d in browser app etc proc/meminfo dev/null dev/urandom; do busybox mount -o bind /$d /gabbia/$d; done
+ln -s /gabbia/tmp/scarico /tmp/scarico
+
 # Rete via USB gadget (g_ether, driver dwc2): quando il PHY OTG e il
 # controller si registrano compare usb0. Configuriamo 192.168.7.2/24 e
 # avviamo telnetd sulla porta 23 (login diretto a /bin/sh; vedi bin/entra).
@@ -136,6 +155,11 @@ fi
 if [ -x /bin/memo ]; then
     /bin/memo carica </dev/null >/dev/null 2>&1 && /bin/memo guardia </dev/null >/dev/null 2>&1 &
     i=0; while [ ! -e /tmp/memoria.fatto ] && [ $i -lt 8 ]; do i=$((i + 1)); busybox sleep 1; done
+fi
+# Dimenticato il codice che sblocca l'iPad (desktop/codice.h): "installa --togli-codice" mette in questo Linux un numero a caso. Vale una volta
+# sola, perche' il numero resta fra le impostazioni: un codice scelto dopo non si tocca.
+if [ -s /etc/senza-codice ] && [ "$(busybox cat /etc/senza-codice)" != "$(busybox cat /tmp/senza-codice 2>/dev/null)" ]; then
+    busybox rm -f /tmp/codice; busybox cp /etc/senza-codice /tmp/senza-codice
 fi
 
 # Solo kernel 6.12: ora dal PMU (non serve il PC), guardia dell'USB, audio, Wi-Fi gia' configurato.

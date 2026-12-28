@@ -470,6 +470,7 @@ static void f_draw(void)
 #define NOW (PORT ? 720 : 440)
 #define NOH (PORT ? 224 : 484)
 static int web_pid, ping_pid, ping_fd = -1, ping_n; static char ping_out[1200];
+#include "gabbia.h"
 static int run_bg(char *const av[], int *out)   // avvia un programma che muore insieme all'interfaccia
 {
     int p[2] = {-1, -1}, pid;
@@ -481,6 +482,7 @@ static int run_bg(char *const av[], int *out)   // avvia un programma che muore 
         if (n > 2) close(n);
         if (out) { close(p[0]); close(p[1]); }
         pipe_sig(0);
+        if (sp_gabbia) gabbia(sp_gabbia);
         execve(av[0], av, ev);
         _exit(127);
     }

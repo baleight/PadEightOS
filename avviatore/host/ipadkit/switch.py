@@ -57,7 +57,9 @@ def leave_linux():
     s.settimeout(0.5)
     try:
         if b"ACCESSO SPENTO" in s.recv(4096):
-            ui.stop("sull'iPad l'accesso dal PC è spento: accendilo in Rete, poi ripeti il comando")
+            ui.stop("sull'iPad l'accesso dal PC è spento: accendilo in Rete, poi ripeti il comando.\n"
+                    "Se non puoi, per esempio perché hai dimenticato il codice: tieni premuti Accensione e Home per 10 secondi,\n"
+                    "riaccendi l'iPad e premi Home durante il conto alla rovescia. Resta in iOS, e il comando funziona")
     except OSError:                 # nothing said yet: a slow shell
         pass
     ui.info("Sull'iPad c'è Linux: salvo i documenti e lo riavvio in iOS. Ci vuole circa un minuto.")

@@ -12,6 +12,7 @@ cd "$H"; python3 -I "$HERE/applica.py" .
 python3 -I "$M" nomi "$H/gen" gcc; cmp -s gen/nomi.h "$F/nomi.h" || cp gen/nomi.h "$F/"
 [ ! -d "$APP" ] || python3 -I "$M" motore "$H/gen" "$H/app" "$(dirname "$APP"/*/scheda.txt | paste -sd,)" gcc ${EXTRA:-}
 [ -x "$I/bin/nsgenbind" ] && [ -f "$I/lib/libnsfb.a" ] || make "${O[@]}" PREFIX=/browser WARNFLAGS='-Wall -W -Wno-error' -j"${J:-6}"
+for l in libnsbmp libdom; do make install -C $l PREFIX="$I" NSSHARED="$I/share/netsurf-buildsystem" WARNFLAGS='-Wall -W -Wno-error' -j"${J:-6}" >/dev/null; [ ! "$I/lib/$l.a" -nt netsurf/nsfb ] || rm -f netsurf/nsfb; done      # quelle che cambia applica.py
 export PKG_CONFIG_PATH="$I/lib/pkgconfig" PATH="$I/bin:$PATH" CFLAGS="-O1 -g -I$I/include" LDFLAGS="-L$I/lib"
 nice make -C netsurf "${O[@]}" PREFIX=/browser -j"${J:-6}"
 bash "$HERE/res.sh" netsurf "$B/res"; ls -l netsurf/nsfb

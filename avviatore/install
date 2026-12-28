@@ -43,6 +43,8 @@ def main():
     p.add_argument("--ipsw", metavar="FILE", help="iOS 5.1.1 di Apple per iPad 1 (.ipsw), se l'hai già scaricato")
     p.add_argument("--image", metavar="FILE", help="un altro sistema da scrivere al posto di quello di questa "
                    "cartella: un'immagine ext4 con /boot/payload.bin (avviatore/docs/IMAGES.md)")
+    p.add_argument("--togli-codice", action="store_true", help="hai dimenticato il codice che sblocca l'iPad: riscrive "
+                   "Linux in modo che al primo avvio lo tolga. Documenti e app restano")
     args = p.parse_args()
     print("Linux per iPad 1")
     udid = pick()

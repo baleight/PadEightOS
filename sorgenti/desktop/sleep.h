@@ -11,7 +11,8 @@ static void sleep_on(void)
 {
     if (asleep) return;
     if (tdown) { tdown = 0; ev_up(1); }
-    if (lock_on) lock_set();
+    if (cz_st > CZ_APRE) locked = cz_st = 0;    // lasciato a meta' mentre si sceglieva
+    if (lock_on || cz_has) lock_set();
     n_save(); ap_save(); dlg_on = 0; bl_dim = nt_on = 0; cc_on = sl_who = rc_on = 0;
     ap_sleep(1);
     if (w_pid) kill(w_pid, SIGSTOP);
@@ -38,7 +39,8 @@ static void sleep_tick(void)                    // i programmi nel terminale e l
 }
 static void power_menu(void)
 {
-    locked = 0; if (scr == S_VID || scr == S_FILM || scr == S_CAL) go(S_HOME);
+    if (!cz_has) locked = 0;                    // il codice non si salta passando di qui
+    if (!locked && (scr == S_VID || scr == S_FILM || scr == S_CAL)) go(S_HOME);
     n_save(); ap_save();
     ask(B_POWER, "Spegnere l'iPad?", exists(RUNDIR "/memoria.stato") ? "Note, disegni e impostazioni vengono salvati." : "Note, disegni e impostazioni andranno persi.", 0, 0);
 }
@@ -108,7 +110,7 @@ static int pb_poll(void)
     dn = r & ~st; up = st & ~r; st = r;
     if (asleep) {
         if (dn & (PB_HOME | PB_POWER)) { woke = dn; sleep_off(); return 1; }
-        if ((dn & (PB_UP | PB_DOWN)) && m_playing()) vol_step(dn & PB_UP ? 1 : -1);      // il volume si regola anche al buio
+        if ((dn & (PB_UP | PB_DOWN)) && ap_suona()) vol_step(dn & PB_UP ? 1 : -1);      // il volume si regola anche al buio
         return 0;
     }
     if (scr == S_CHECK && !dlg_on && (dn || (st & (PB_UP | PB_DOWN))) && cl_btn(dn)) { woke |= dn; return 1; }        // servono al collaudo

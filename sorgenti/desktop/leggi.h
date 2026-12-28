@@ -25,16 +25,35 @@ static int bk_live(void) { return scr == S_READ && !bk_free && rd_gen == bk_gen;
 // Li prende e li ripulisce il browser: "nsfb --testo" per "Leggi" (../browser/testo.h), "nsfb --app ID" con la parte per Internet di un'app
 // (../app/ID/motore.c, vedi ../browser/app.h). Col Wi-Fi direttamente, altrimenti passando dal PC.
 static char nw_err[96];                         // perche' non e' andata
+#define NW_N 8
+static struct { int pid; char out[96]; } nw_out[NW_N];
+static void nw_reaped(int pid)                  // prima di tutti gli altri: chi l'aveva chiesto trova il risultato dove l'aspettava
+{
+    char p[128]; int i; struct statx x;
+    for (i = 0; i < NW_N; i++) if (pid && nw_out[i].pid == pid) {
+        nw_out[i].pid = 0; snprintf(p, sizeof p, WTMP "/u/%s", base(nw_out[i].out));
+        if (my_syscall2(__NR_rename, p, nw_out[i].out) < 0) continue;
+        // si guarda adesso che sta in una cartella nostra, e nessuno lo puo' cambiare: solo un file vero, perche' un collegamento porterebbe a uno che non e' suo
+        if (my_syscall5(__NR_statx, AT_FDCWD, nw_out[i].out, AT_SYMLINK_NOFOLLOW, STATX_TYPE, &x) < 0 || !S_ISREG(x.stx_mode)) my_syscall1(__NR_unlink, nw_out[i].out); else my_syscall3(__NR_chown32, nw_out[i].out, 0, 0);
+    }
+}
 static int nw_start(const char *app, const char *mode, const char *arg, const char *out)        // app: 0 = "Leggi"; il numero del processo, o 0 col motivo in nw_err
 {
-    static char px[64], a[1600], o[96]; static char *av[9]; int pid, k = 0;
+    static char px[64], a[1600], o[96]; static char *av[9]; int pid, k = 0, now = -1;
     nw_err[0] = 0;
     if (!exists(NSDIR "/nsfb")) { strlcpy(nw_err, "Serve il browser, che non c'è", sizeof nw_err); return 0; }
     strlcpy(px, wifi_on() ? "-" : "http://" PROXY_IP ":3128", sizeof px);
-    strlcpy(a, arg, sizeof a); strlcpy(o, out, sizeof o);
+    strlcpy(a, arg, sizeof a); strlcpy(o, out, sizeof o); unlink(o);
+#ifndef UI_TEST                                 // gira nella gabbia: il risultato lo lascia li', e quando ha finito lo si porta fuori (nw_reaped)
+    { int i; for (i = 0; i < NW_N - 1 && nw_out[i].pid; i++) ; now = i; snprintf(o, sizeof o, WTMP "/u/%s", base(out)); gb_file(GB_BROWSER, WTMP "/u", 1); }
+#endif
     av[k++] = (char *)NSDIR "/nsfb"; av[k++] = (char *)(app ? "--app" : "--testo"); if (app) av[k++] = (char *)app; av[k++] = px; if (app) av[k++] = (char *)mode; av[k++] = a; av[k++] = o; av[k] = 0;
     unlink(o);
+#ifndef UI_TEST
+    snprintf(o, sizeof o, RUNDIR "/u/%s", base(out)); sp_gabbia = GB_BROWSER;
+#endif
     if (!(pid = run_bg(av, 0))) strlcpy(nw_err, "Non parte", sizeof nw_err);
+    sp_gabbia = 0; if (now >= 0) { nw_out[now].pid = pid; strlcpy(nw_out[now].out, out, sizeof nw_out[0].out); }
     return pid;
 }
 static int nw_read(const char *file, char *b, int max)     // 1 = buono; altrimenti il motivo resta in nw_err

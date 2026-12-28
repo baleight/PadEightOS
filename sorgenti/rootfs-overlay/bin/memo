@@ -6,7 +6,7 @@
 #   memo salva     subito, se c'e' qualcosa di nuovo (prima di spegnere o riavviare)
 # Esito in /tmp/memoria.stato (documenti) e /tmp/app.stato: ESITO BYTE_USATI BYTE_TOTALI  (ESITO: ok, salvo, errore, pieno)
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
-COSA="documenti tmp/ui.conf tmp/touch.cal tmp/wpa.conf tmp/wifi.off tmp/posta.conf tmp/negozio.serie"; A=/tmp/memoria.arc; L=/tmp/memoria.log
+COSA="documenti tmp/ui.conf tmp/touch.cal tmp/wpa.conf tmp/wifi.off tmp/posta.conf tmp/negozio.serie tmp/codice tmp/senza-codice"; A=/tmp/memoria.arc; L=/tmp/memoria.log
 P=/tmp/app.arc; Q=/tmp/app.log
 misura() { TOT=$(busybox grep -x '[0-9][0-9]*' /tmp/memoria.max 2>/dev/null | busybox tail -n 1); TOT=${TOT:-30171136}; }; misura      # quanto sta in un archivio: dipende dal chip
 metti() { echo "$2 ${3:-0} $TOT" >/tmp/$1.st~ && busybox mv /tmp/$1.st~ /tmp/$1.stato; }
@@ -34,8 +34,8 @@ salva_app() {                                   # come i documenti: se all'avvio
     f=$(firma_app); [ "$f" = "$(busybox cat /tmp/app.firma 2>/dev/null)" ] && return 0
     u=$(usati app); metti app salvo $u
     [ -s /tmp/memoria.blocchi.app ] || /bin/memoria -a controlla >$Q 2>&1 || { metti app errore $u; return 1; }
-    cd / && busybox tar czf $P $(for x in app/*/app.txt; do [ -f $x ] && echo ${x%/*}; done) app/.serie 2>/dev/null
-    [ -s $P ] || { metti app errore $u; return 1; }
+    # se non ci sta tutto (RAM piena) l'archivio resta a meta': guai a scriverlo, al riavvio mancherebbero delle app. Resta quello di prima
+    cd / && busybox tar czf $P $(for x in app/*/app.txt; do [ -f $x ] && echo ${x%/*}; done) app/.serie 2>>$Q || { metti app errore $u; return 1; }
     n=$(busybox stat -c %s $P); [ $n -le $TOT ] || { metti app pieno $n; return 1; }
     if /bin/memoria -a scrivi $P >>$Q 2>&1; then echo "$f" >/tmp/app.firma; metti app ok $n; else metti app errore $u; return 1; fi
 }
@@ -58,7 +58,10 @@ carica)
     for i in 1 2 3; do
         /bin/memoria -a leggi $P >$Q 2>&1; r=$?
         if [ $r = 3 ]; then metti app ok; busybox touch /tmp/app.lette; break; fi
-        if [ $r = 0 ] && busybox tar xzf $P -C / 2>>$Q; then metti app ok $(busybox stat -c %s $P); busybox touch /tmp/app.lette; break; fi
+        if [ $r = 0 ]; then                     # letto bene: se e' l'archivio a essere guasto si tiene quello che c'e' dentro, e da qui si riparte
+            busybox touch /tmp/app.lette
+            if busybox tar xzf $P -C / 2>>$Q; then metti app ok $(busybox stat -c %s $P); break; fi
+        fi
         metti app errore
     done
     busybox rm -f $P; firma_app >/tmp/app.firma

@@ -9,13 +9,14 @@ Sul PC si convertono, per l'iPad:
   video (mp4, mkv, webm, mov, avi...) -> .ipv, che si apre da File > Archivio senza PC: 640x360 a 20 fotogrammi al
       secondo (sul filmato di prova 1,3 GB l'ora); con --alta 1024x576, circa il doppio
   audio (flac, m4a, ogg, opus, aac...) -> .mp3, per l'app Musica (mp3 e wav restano come sono)
+  foto -> .jpg se l'iPad non le apre (heic, webp, avif, tiff, bmp) o se sono piu' grandi di quello che fa vedere, 6 megapixel (serve ImageMagick)
   epub e txt della cartella Libri -> per l'app Libri
 Gli altri file restano uguali. I pdf li disegna l'iPad (indice, testo, collegamenti); con --pagine diventano immagini: serve solo per le
 scansioni pesanti, lente da girare. Libri e pdf fuori dalla cartella Libri vengono spostati li'.
 
 La scrittura la fa iOS (l'iPad si riavvia da solo, senza tasti, e torna in Linux): Linux legge e basta, da /archivio.
 L'immagine di avvio (i primi 64 MB della partizione) non si tocca; l'archivio comincia a 256 MB."""
-import argparse, hashlib, html.parser, itertools, json, os, posixpath, re, shutil, struct, subprocess, sys, time, unicodedata, urllib.parse, zipfile
+import argparse, concurrent.futures, hashlib, html.parser, itertools, json, os, posixpath, re, shutil, struct, subprocess, sys, time, unicodedata, urllib.parse, zipfile
 from xml.etree import ElementTree
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(QUI, "avviatore", "host"))
 MIB = 1 << 20
@@ -23,6 +24,7 @@ ZONA = 256                      # MiB dall'inizio della partizione: come ZONA in
 
 
 VIDEO = (".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".mpg", ".mpeg", ".ts", ".wmv", ".flv", ".ogv", ".3gp")
+FOTO = (".heic", ".heif", ".avif", ".webp", ".tif", ".tiff", ".bmp")          # l'iPad apre solo jpg e png
 AUDIO = (".flac", ".m4a", ".m4b", ".aac", ".ogg", ".oga", ".opus", ".wma", ".aif", ".aiff", ".ape", ".wv", ".mka", ".ac3")
 # caratteri che i font dei libri sanno disegnare (desktop/genfont.c); gli altri si avvicinano a questi
 CARATTERI = {*range(32, 127), *range(160, 256), 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2039, 0x203A, 0x20AC, 0x0153, 0x0152, 0x201E}
@@ -152,6 +154,30 @@ def mp3(src, dst):
     os.replace(dst + "~", dst)
 
 
+def misura(p):
+    """larghezza e altezza di un jpg o di un png, lette dall'inizio del file; (0, 0) = non si capisce"""
+    with open(p, "rb") as f:
+        b = f.read(24)
+        if b[:4] == b"\x89PNG" and len(b) == 24: return struct.unpack(">II", b[16:24])
+        if b[:2] != b"\xff\xd8": return 0, 0
+        f.seek(2)
+        while True:
+            b = f.read(4)
+            if len(b) < 4 or b[0] != 0xff: return 0, 0
+            if 0xc0 <= b[1] <= 0xcf and b[1] not in (0xc4, 0xc8, 0xcc):
+                b = f.read(5); return (struct.unpack(">HH", b[1:5])[::-1] if len(b) == 5 else (0, 0))
+            f.seek(struct.unpack(">H", b[2:4])[0] - 2, 1)
+
+
+def foto(src, dst):
+    """un jpg diritto, al massimo 2560 pixel per lato: di piu' l'iPad non ne fa vedere"""
+    m = shutil.which("magick") or shutil.which("convert")
+    if not m: raise ValueError("serve ImageMagick")
+    piatta = [] if src.lower().endswith((".jpg", ".jpeg")) else ["-background", "white", "-flatten"]
+    subprocess.run([m, "-limit", "thread", "1", src + "[0]", "-auto-orient", *piatta, "-filter", "Triangle", "-resize", "2560x2560>", "-quality", "86", "jpg:" + dst + "~"], check=True, capture_output=True)
+    os.replace(dst + "~", dst)
+
+
 def scrivi_testo(testo, dst):
     with open(dst + "~", "w", encoding="utf-8") as f: f.write(pulisci(testo))
     os.replace(dst + "~", dst)
@@ -163,10 +189,37 @@ def tipo(p, rel, pagine):
     if e in VIDEO or e in AUDIO:
         video, audio = flussi(p)
         return ".ipv" if video and e in VIDEO else ".mp3" if audio else None
+    if e in FOTO: return ".jpg"
+    if e in (".jpg", ".jpeg", ".png"): w, h = misura(p); return ".jpg" if w * h > 6000000 else None
     if e == ".epub": return ".txt"
     if e == ".pdf": return ".pagine" if pagine else ".pdf"
     if e == ".txt" and "libri" in rel.lower().split(os.sep): return ".txt"
     return None
+
+
+def nome_fatto(p, t, alta):
+    """come si chiama fra le conversioni gia' fatte: cambia se cambia il file"""
+    st = os.stat(p)
+    return hashlib.sha1(f"{os.path.abspath(p)} {st.st_size} {st.st_mtime_ns} {alta if t == '.ipv' else ''} {FPS} {t}".encode()).hexdigest()[:16] + t
+
+
+def tante_foto(cartella, conv):
+    """le foto si convertono prima, tutte insieme: sono tante e piccole. Quelle che non vengono le segnala poi prepara()"""
+    da_fare = []
+    for radice, _, files in os.walk(cartella):
+        for n in files:
+            p = os.path.join(radice, n)
+            if os.path.islink(p) or tipo(p, "", False) != ".jpg": continue
+            f = os.path.join(conv, nome_fatto(p, ".jpg", False))
+            if not os.path.exists(f): da_fare.append((p, f))
+    if len(da_fare) < 3: return
+    def una(x):
+        try: foto(*x)
+        except (OSError, ValueError, subprocess.CalledProcessError): pass
+    print(f"  converto {len(da_fare)} foto...", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        for i, _ in enumerate(pool.map(una, da_fare), 1):
+            if i % 200 == 0: print(f"    {i} di {len(da_fare)}", flush=True)
 
 
 def collega(da, a):
@@ -175,12 +228,12 @@ def collega(da, a):
 
 
 def prepara(cartella, alta, pagine=False):
-    """CARTELLA, oppure una sua copia (a collegamenti) in cui video, musica e libri sono convertiti"""
-    da_fare = VIDEO + AUDIO + (".epub", ".pdf", ".txt")
+    """CARTELLA, oppure una sua copia (a collegamenti) in cui video, musica, foto e libri sono convertiti"""
+    da_fare = VIDEO + AUDIO + FOTO + (".epub", ".pdf", ".txt", ".jpg", ".jpeg", ".png")
     if not any(n.lower().endswith(da_fare) for _, _, files in os.walk(cartella) for n in files): return cartella
     albero = os.path.join(CACHE, "albero"); conv = os.path.join(CACHE, "video")
     shutil.rmtree(albero, True); os.makedirs(albero); os.makedirs(conv, exist_ok=True)
-    usati = set()
+    usati = set(); tante_foto(cartella, conv)
     for radice, cartelle, files in os.walk(cartella):
         rel = os.path.normpath(os.path.relpath(radice, cartella))
         d = os.path.normpath(os.path.join(albero, rel)); os.makedirs(d, exist_ok=True)
@@ -192,20 +245,20 @@ def prepara(cartella, alta, pagine=False):
             t = None if os.path.islink(p) else tipo(p, rel, pagine)
             if not t:
                 collega(p, os.path.join(d, n)); continue
-            st = os.stat(p)
-            chiave = hashlib.sha1(f"{os.path.abspath(p)} {st.st_size} {st.st_mtime_ns} {alta if t == '.ipv' else ''} {FPS} {t}".encode()).hexdigest()[:16]
-            fatto = p if t == ".pdf" else os.path.join(conv, chiave + t)
+            chiave = nome_fatto(p, t, alta)
+            fatto = p if t == ".pdf" else os.path.join(conv, chiave)
             if not os.path.exists(fatto):
-                print(f"  converto {os.path.relpath(p, cartella)} ({max(1, st.st_size // MIB)} MB)...", flush=True)
+                print(f"  converto {os.path.relpath(p, cartella)} ({max(1, os.path.getsize(p) // MIB)} MB)...", flush=True)
                 try:
                     if t == ".ipv": converti(p, fatto, alta)
                     elif t == ".mp3": mp3(p, fatto)
+                    elif t == ".jpg": foto(p, fatto)
                     elif t == ".pagine": pdf_pagine(p, fatto)
                     else: scrivi_testo(epub_testo(p) if n.lower().endswith(".epub") else txt_testo(p), fatto)
                 except (OSError, ValueError, KeyError, AttributeError, subprocess.CalledProcessError, zipfile.BadZipFile, ElementTree.ParseError) as err:
                     print(f"  attenzione: {n}: non convertito ({err}); lo copio com'e'")
                     collega(p, os.path.join(d, n)); continue
-            usati.add(chiave + t)
+            usati.add(chiave)
             dove = d
             if t in (".pagine", ".pdf", ".txt") and "libri" not in rel.lower().split(os.sep):        # i libri stanno in Libri
                 dove = os.path.join(albero, "Libri"); os.makedirs(dove, exist_ok=True)

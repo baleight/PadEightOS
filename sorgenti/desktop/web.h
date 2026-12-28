@@ -11,7 +11,7 @@
 #define PG_H (NAVY - TOPH)                      // altezza della pagina: 676, in verticale 932
 #define PG_AREA (768 * 932)                     // pixel dei file condivisi: basta per entrambi i versi
 #define FAVS DOCDIR "/preferiti.txt"
-#define HOMEPG RUNDIR "/inizio.html"
+#define HOMEPG RUNDIR "/inizio.html"            // come la vede il browser; noi la scriviamo in WTMP
 static int v_left;                              // YouTube: appena usciti da un filmato, il browser sta tornando ai risultati
 static int w_pid, w_in = -1, w_ev = -1, w_load, w_back, w_fwd, w_pos, w_max;
 static int w_ck, w_cy, w_ch, w_kbd, w_edit, w_sel, w_off;       // cursore nella pagina; tastiera; barra indirizzo
@@ -62,7 +62,7 @@ static const char *hx(unsigned c)               // un colore, per i fogli di sti
 }
 // I colori del tema nelle pagine d'errore del browser (internal.css, con altre righe in fondo) e in quelle che il PC prepara per YouTube, che hanno la
 // classe ipad8 (user.css, che per gli altri siti non cambia niente). NetSurf li cerca prima qui che in NSDIR/res, se ci sono gia' quando parte.
-#define WCSS RUNDIR "/.netsurf"
+#define WCSS WTMP "/.netsurf"
 static void w_css(void)
 {
     const char *fo = hx(C(SURFACE)), *te = hx(C(ON_SURFACE)), *ca = hx(C(CARD)), *bo = hx(C(BOX_HIGHEST)), *pr = hx(C(PRIMARY)), *sp = hx(C(ON_PRIMARY)), *ac = hx(C(ACCENT)), *va = hx(C(ON_SURFACE_VAR)), *sb = hx(C(SECONDARY_BOX)), *ss = hx(C(ON_SECONDARY_BOX));
@@ -96,7 +96,7 @@ static void w_homepage(void)
     for (k = 0; k < hi_n; k++) {
         n += snprintf(h + n, 64, k ? "<p class=f><a href=\"" : "<h2>Viste di recente</h2>\n<p class=f><a href=\""); n += esc(h + n, 2500, hi[k].u, 1 << 20); n += snprintf(h + n, 8, "\">"); n += esc(h + n, 700, hi[k].t, 1 << 20); n += snprintf(h + n, 8, "</a>\n");
     }
-    put_file(HOMEPG, h, n);
+    put_file(WTMP "/inizio.html", h, n);
 }
 static int fav_ch;                              // quante volte sono cambiati
 static void w_fav(void)                         // aggiunge o toglie la pagina aperta
@@ -115,7 +115,7 @@ static void w_close(void) { if (w_in >= 0) close(w_in); if (w_ev >= 0) close(w_e
 // Avvia un programma con stdin e descrittore 3 collegati a noi. Restituisce il PID o 0.
 static int spawn(char **av, char **ev, const char *log, int *in, int *out)
 {
-    int a[2], b[2], n, pid;
+    int a[2], b[2], n, pid; const struct gb *g = sp_gabbia ? sp_gabbia : gb_chiesta(ev);
     if (pipe(a)) return 0;
     if (pipe(b)) { close(a[0]); close(a[1]); return 0; }
     if (!(pid = fork())) {
@@ -127,6 +127,7 @@ static int spawn(char **av, char **ev, const char *log, int *in, int *out)
         dup2(a[0], 0); dup2(n, 1); dup2(n, 2); dup2(b[1], 3);
         for (n = 4; n < 64; n++) close(n);
         pipe_sig(0);
+        if (g) gabbia(g);
         execve(av[0], av, ev);
         _exit(127);
     }
@@ -145,9 +146,9 @@ static void w_start(const char *url)
     static char *ev[] = {(char *)"NSIPAD_SHM=" RUNDIR "/web.fb", (char *)"NETSURFRES=" NSDIR "/res", (char *)"HOME=" RUNDIR, (char *)"PATH=/bin", 0};
     if (w_pid || !exists(av[0])) return;
     snprintf(sw, sizeof sw, "%d", W); snprintf(sh_, sizeof sh_, "%d", PG_H); av[8] = sw; av[10] = sh_; w_pw = W; av[11] = (char *)url; av[1] = (char *)(wifi_on() ? "--http_proxy=0" : "--http_proxy=1");   // col Wi-Fi il PC non serve
-    w_homepage(); unlink(RUNDIR "/web.fb");
+    w_homepage(); unlink(WTMP "/web.fb"); gb_file(GB_BROWSER, WTMP "/web.fb", 0); gb_file(GB_BROWSER, WTMP "/web.clip", 0); gb_file(GB_BROWSER, WTMP "/web.img", 0); gb_file(GB_BROWSER, WTMP "/scarico", 1);
     if (w_px) { my_syscall2(__NR_munmap, w_px, PG_AREA * 4); w_px = 0; }
-    if (!(w_pid = spawn(av, ev, RUNDIR "/web.log", &w_in, &w_ev))) return;
+    sp_gabbia = GB_BROWSER; w_pid = spawn(av, ev, RUNDIR "/web.log", &w_in, &w_ev); sp_gabbia = 0; if (!w_pid) return;
     w_load = 1; w_url[0] = w_title[0] = 0; w_born = t_ms; w_zp = 100; wt_boot(url);
 }
 static void w_reaped(int pid)
@@ -175,7 +176,7 @@ static void w_event(char *l)
     case 'z': w_zp = imax(50, imin(300, atoi(s))); break;
     case 'D':
         w_sent = 0;
-        if (!w_px) { int fd = open(RUNDIR "/web.fb", O_RDONLY | O_CLOEXEC); long p;
+        if (!w_px) { int fd = open(WTMP "/web.fb", O_RDONLY | O_CLOEXEC); long p;
             if (fd < 0) break;
             p = my_syscall6(__NR_mmap2, 0, PG_AREA * 4, PROT_READ, MAP_SHARED, fd, 0); close(fd);
             if ((unsigned long)p < (unsigned long)-4095) { w_px = (unsigned *)p; if (on) w_page(); } }
@@ -385,7 +386,20 @@ static void w_open(const char *url)
     if (scr != S_WEB) go(S_WEB);
     snprintf(c, sizeof c, "G %s\n", url); w_cmd(c); w_load = 1; strlcpy(wt[wt_cur].u, url, sizeof wt[0].u);
 }
-static void w_visit(const char *url) { static char u[2100]; int o = scr != S_WEB; strlcpy(u, url, sizeof u); w_open(u); if (o) w_nav = w_url1[0] = 0; }          // apre Internet a quell'indirizzo, in una scheda sua (da Posta, Notizie, Cerca...)
+static void w_dentro(char *u, int n);
+static int yt_link(const char *u, char *id)     // un video di YouTube: il suo codice, 11 segni
+{
+    static const char *const via[] = {"youtu.be/", "youtube.com/shorts/", "youtube.com/live/", "youtube.com/embed/"}; const char *p = strstr(u, "://"), *q = 0; unsigned i, c;
+    if (!p) return 0;
+    p += 3; if (!strncmp(p, "www.", 4)) p += 4; else if (!strncmp(p, "m.", 2)) p += 2; else if (!strncmp(p, "music.", 6)) p += 6;
+    for (i = 0; i < 4 && !q; i++) if (!strncmp(p, via[i], strlen(via[i]))) q = p + strlen(via[i]);
+    if (!q && !strncmp(p, "youtube.com/watch?", 18)) for (q = p + 17; q && strncmp(q + 1, "v=", 2); ) q = strchr(q + 1, '&');
+    if (q && q[0] != 0 && strchr("?&", q[0])) q += 3;
+    if (!q) return 0;
+    for (i = 0; i < 11; i++) { c = (unsigned char)q[i]; if (!((c | 32) >= 'a' && (c | 32) <= 'z') && !(c >= '0' && c <= '9') && c != '-' && c != '_') return 0; id[i] = c; }
+    id[11] = 0; return !q[11] || strchr("?&/#", q[11]);
+}
+static void w_visit(const char *url) { static char u[2100]; char id[12]; int o = scr != S_WEB; if (o && !strncmp(url, "http", 4) && ((yt_link(url, id) && yt_open(id)) || nv_open(url, 0))) return; strlcpy(u, url, sizeof u); w_dentro(u, sizeof u); w_open(u); if (o) w_nav = w_url1[0] = 0; }          // apre quell'indirizzo: nel Navigatore, se c'e' il PC, o in Internet, in una scheda sua (da Posta, Notizie, Cerca...)
 static int w_action(int id)
 {
     int i;

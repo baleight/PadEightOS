@@ -32,6 +32,7 @@ static void ap_del(struct app *a) { int i, k = 0; for (i = 0; i < ap_n; i++) if 
 static void ap_stop(void) { int i; for (i = 0; i < ap_n; i++) AP[i]->stop(); }
 static void ap_sleep(int on) { int i; for (i = 0; i < ap_n; i++) AP[i]->sleep(on); }
 static void ap_hush(void) { int i; for (i = 0; i < ap_n; i++) AP[i]->hush(); }
+static int ap_suona(void) { int i; if (m_playing()) return 1; for (i = 0; i < ap_n; i++) if (AP[i]->busy() & 4) return 1; return 0; }          // si sta ascoltando qualcosa: vale anche al buio
 static int ap_open(const char *path, int from) { int i, r; for (i = 0; i < ap_n; i++) if ((r = AP[i]->open(path, from))) return r; return 0; }
 static int ap_lines(int where, char *o, int n)  // quello che le app hanno da dire sotto la data, dall'ultima alla prima
 {

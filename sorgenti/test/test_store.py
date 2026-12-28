@@ -15,6 +15,8 @@ for i in IDS:
     if os.path.exists(f"{AP}/{i}/motore.c"): open(f"{D}/tutte/{i}/motore.mod", "wb").write(b"m"*999)
     for p in re.findall(r"^programmi (.*)", open(f"{AP}/{i}/scheda.txt").read(), re.M): [open(f"{D}/tutte/{i}/{x}", "wb").write(os.urandom(300000 if x == "pdf" else 2000)) for x in p.split()]
 SCH = D+"/schede"; shutil.rmtree(SCH, True); shutil.copytree(AP, SCH, ignore=shutil.ignore_patterns("*.c", "*.h", "__pycache__"))
+for i in IDS:                                   # qui cominciano tutte dalla 1.0, senza novita': i numeri veri cambiano, la prova no
+    p = f"{SCH}/{i}/scheda.txt"; t = open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(re.sub(r"^(versione) .*", r"\1 1.0", re.sub(r"^novita .*\n", "", t, flags=re.M), flags=re.M))
 for i in IDS:
     if os.path.exists(f"{AP}/{i}/motore.c"): open(f"{SCH}/{i}/motore.c", "w").close()
 E = {**os.environ, "NEGOZIO_CHIAVE": D+"/chiave.pem", "APP_H": S+"/desktop/app.h"}
@@ -79,10 +81,12 @@ try:
     guasto["catalogo"] = t; tap(*RIC); time.sleep(1); check("un elenco vecchio, anche se firmato, si rifiuta", b"serie 2" in open(RUN+"/negozio/catalogo", "rb").read()); shot("s12-vecchio"); guasto.clear()
     open(D+"/tutte/meteo/meteo.mod", "ab").write(b"x"); r = pubblica(); check("un contenuto nuovo con la versione vecchia non si pubblica", not r[0] and "Alza" in r[1], r); os.truncate(D+"/tutte/meteo/meteo.mod", os.path.getsize(D+"/tutte/meteo/meteo.mod")-1)
     # un'app che vuole un sistema piu' nuovo di questo (la riga "sistema" della scheda)
-    wr(RUN+"/versione", "1.0\n"); scheda("notizie", "versione 1.0", "versione 1.0\nsistema 1.1"); r = pubblica(); check("un'app per un sistema piu' nuovo", r[0] and "sistema 1.1" in open(NEG+"/catalogo", encoding="utf-8").read(), r)
-    tap(*RIC); wait(lambda: rd(RUN+"/negozio.serie") == "3"); time.sleep(.5); shot("s12-sistema"); n = len(chiesti); tap(*slot(L.index("notizie"))[1]); time.sleep(.6); check("non si installa", not any("notizie" in c for c in chiesti[n:]), chiesti[n:]); shot("s12-sistema-scheda")
+    wr(RUN+"/versione", "1.0\n"); scheda("monitor", "versione 1.0", "versione 1.0\nsistema 1.1"); r = pubblica(); check("un'app per un sistema piu' nuovo", r[0] and "sistema 1.1" in open(NEG+"/catalogo", encoding="utf-8").read(), r)
+    tap(*RIC); wait(lambda: rd(RUN+"/negozio.serie") == "3"); time.sleep(.5); shot("s12-sistema"); n = len(chiesti); x, y = slot(L.index("monitor"))[1]
+    def installa(): return any("Installa" in (b[6] or "") and b[2] <= x < b[2]+b[4] and b[3] <= y < b[3]+b[5] for b in pulsanti())
+    check("si vede, ma senza Installa", y < 660 and not installa(), (y, pulsanti())); tap(x, y); time.sleep(.6); check("non si installa", not any("monitor" in c for c in chiesti[n:]), chiesti[n:]); shot("s12-sistema-scheda")
     if ce("Indietro"): tap(*BACK)
-    wr(RUN+"/versione", "1.1\n"); time.sleep(.2); tap(*RIC); time.sleep(1); shot("s12-sistema-nuovo"); check("su un sistema aggiornato si'", ce("Installa"))
+    wr(RUN+"/versione", "1.1\n"); time.sleep(.2); tap(*RIC); time.sleep(1); shot("s12-sistema-nuovo"); check("su un sistema aggiornato si'", wait(installa, 5))
     # togliere, anche mentre e' fra le recenti
     tap(*HOME); tap(*casa("calc")); time.sleep(.3); tap(*HOME); tap(*casa("store")); time.sleep(.3); tap(*slot(L.index("calc"))[0]); tap(*TOGLI); time.sleep(.3); shot("s13-togliere"); tap(*NO); time.sleep(.2); check("Annulla la lascia", "calc" in ci()); tap(*TOGLI); tap(*SI); check("Togli la toglie", wait(lambda: "calc" not in ci(), 6), ci()); time.sleep(1.2); shot("s14-tolta"); check("e l'interfaccia va avanti", p.poll() is None)
     tap(*HOME); drag((512, 760), (512, 560), after=0); time.sleep(.6); shot("s15-recenti"); tap(20, 100); tap(*HOME); time.sleep(.2)
@@ -136,7 +140,7 @@ shutil.rmtree(APP+"/rotta"); di_prima(APP+"/meteo/meteo.mod"); t = rd(APP+"/mete
 try:
     shot("s50-di-prima"); check("un'app del sistema di prima: si dice", ce("Vedi quale")); tap(*bt("Vedi quale")); time.sleep(1); check("senza rete si vede lo stesso quale", schermo() == "STORE" and ce("Riprova") and ce("Da aggiornare (1)")); shot("s51-senza-rete")
     open(RUN+"/negozio.conf", "w").write(f"http://127.0.0.1:{sito.server_port}/neg\n"); tap(*bt("Riprova")); check("Riprova va a cercare quella nuova", wait(lambda: ce("Aggiorna"), 5)); shot("s51-da-aggiornare")
-    tap(*bt("Aggiorna")); check("aggiornata", wait(lambda: f"api {API}" in (rd(APP+"/meteo/app.txt") or ""), 8), rd(APP+"/meteo/app.txt")); time.sleep(1.2); shot("s52-aggiornata"); tap(*HOME); tap(*casa("meteo")); time.sleep(.4); check("e si apre", p.poll() is None and schermo() == "METEO", schermo())
+    tap(*bt("Aggiorna")); check("aggiornata", wait(lambda: f"api {API}" in (rd(APP+"/meteo/app.txt") or ""), 8), rd(APP+"/meteo/app.txt")); time.sleep(1.2); shot("s52-aggiornata"); tap(*HOME); tap(*casa("meteo")); check("e si apre", wait(lambda: schermo() == "METEO", 4) and p.poll() is None, schermo())
 finally: p.kill(); p.wait()
 p = giro(); check("poi non si dice piu'", not ce("Vedi quale")); p.kill(); p.wait()
 r = neg("verifica", NEG); check("il negozio e' a posto", r.returncode == 0, r.stderr); f = NEG+"/pacchetti/posta-1.0.app"; b = open(f, "rb").read(); open(f, "wb").write(b[:-1]+bytes([b[-1] ^ 1])); check("verifica si accorge di un pacchetto cambiato", neg("verifica", NEG).returncode != 0)
