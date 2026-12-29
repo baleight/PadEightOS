@@ -23,6 +23,7 @@ esac
 """)
 os.chmod(RUN+"/bb", 0o755)
 os.makedirs(RUN+"/ns")
+open(RUN+"/internet.conf", "w").write("1 2 1 0 0\n\n")       # Internet: apre la nostra pagina iniziale e non mostra la barra; la barra e le scelte: test_internet.py
 with open(RUN+"/ns/nsfb", "w") as f:            # browser finto: stesso dialogo di ipad_gui.h
     f.write(f"""#!{sys.executable} -I
 import os, sys
@@ -38,7 +39,7 @@ if sys.argv[1:2] in (["--testo"], ["--app"]):   # la pagina in forma di testo, o
 S = os.environ["NSIPAD_SHM"]; R = os.path.dirname(S)
 def ev(s): os.write(3, (s+"\\n").encode())
 G = [int(sys.argv[sys.argv.index(k)+1]) for k in ("-w", "-h")]
-def paint(c): open(S, "r+b" if os.path.exists(S) else "wb").write(bytes((c, c, c, 0))*(G[0]*G[1])+bytes(9999)); ev("D 0 0 %d %d" % tuple(G))
+def paint(c): f = open(S, "r+b" if os.path.exists(S) else "wb"); f.truncate(768*932*4); f.write(bytes((c, c, c, 0))*(G[0]*G[1])); f.close(); ev("D 0 0 %d %d" % tuple(G))
 open(R+"/web.arg", "w").write(sys.argv[-1]); pos = 0; cur = sys.argv[-1]; ev("L 1"); paint(200); ev("U "+sys.argv[-1]); ev("M Pagina iniziale"); ev("N 0 0"); ev("P 0 2000"); ev("L 0")
 TB = {{0: [cur, 200, "Pagina iniziale"]}}; on = 0                         # le schede (schede.h): indirizzo, colore, titolo
 def elenco(): ev("J %d %s" % (on, " ".join(map(str, TB)))); [ev("j %d 0 %s %s" % (i, v[0], v[2])) for i, v in TB.items()]
@@ -198,7 +199,7 @@ def bi(n, attesa=3):                            # il centro del pulsante col num
     if not L or not L[-1]: check(f"c'e' il pulsante numero {n}", False, [b[0] for b in pulsanti()]); return (1, 1)
     b = L[-1][0]; return (b[2]+b[4]//2, b[3]+b[5]//2)
 def riga_n(i): return bi(B_ROW+i)               # la riga i di un elenco
-CASE = "web navi posta tube video foto cornice musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
+CASE = "web posta tube video foto cornice musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello gleam".split()
 def cella(i, n=27, v=0):                         # il centro della casella i della Home con n app; v: in verticale (come home_layout)
     co, h = (6, 1024) if v else (8, 768); ro = max(3, -(-n//co)); h -= 184 if ro > 3 else 128; p = min(200, h//ro); return 71+i % co*126, 112+(h-ro*p)//2+i//co*p+p//2-14
 CA = {n: cella(i) for i, n in enumerate(CASE)}  # le caselle della Home, con tutte le app
@@ -208,6 +209,9 @@ _nums = lambda k: [int(x, 16) for x in re.findall(r"0x([0-9a-f]{6})", _tema[_tem
 def ruolo(n, scuro=0, tinta=0): return _ruoli[(tinta*2+scuro)*len(RUOLI)+RUOLI.index(n)]        # il colore di un ruolo della tavolozza: ruolo("ACCENT")
 def tinta(h, sopra=0, scuro=0): return _icone[(h*2+scuro)*2+sopra]                              # le tinte delle icone: il fondo, o quello che ci sta sopra
 WEB, TUBE, VIDEOA, FOTOA, MUSICA, LIBRI, GIOCHI, CALEND, FILE, NOTE, DRAW, OROL, CALC, TERM, MON, NET, SYS = [CA[n] for n in "web tube video foto musica libri giochi agenda file note draw orol calc term mon net sys".split()]
+# "Nuova nota" e "Nuovo disegno", negli elenchi da cui si comincia
+def nota_nuova(): tap(*NOTE); time.sleep(.15); tap(931, 740)
+def foglio_nuovo(): tap(*DRAW); time.sleep(.15); tap(931, 740)
 IT = dict(KEY)                                  # tastiera italiana delle Note
 for y, (x0, s) in enumerate([(0, "\\1234567890'ì"), (6, "qwertyuiopè+"), (7, "asdfghjklòà"), (8, "zxcvbnm,.-<")]):
     for i, c in enumerate(s): IT[c] = (10+(x0+4*i+2)*67//4-3, 422+y*58+26)
@@ -292,12 +296,12 @@ try:
     tap(*HOME); time.sleep(8); tap(*MON, .05, .08); tap(700, 132, .03, .2); tap(937, 740); tap(642, 470)
     check("Monitor riaperto: percentuali sull'intervallo giusto", kills()[-1:] == ["500 15"], kills()[-1:]); shot("14-riaperto")
     # note
-    tap(*HOME); tap(*NOTE); shot("20-nota-vuota"); scrivi("Perché sì, è così: città!\nriga 2x\b")
+    tap(*HOME); nota_nuova(); shot("20-nota-vuota"); scrivi("Perché sì, è così: città!\nriga 2x\b")
     n1 = DOC+"/nota-1.txt"; check("nota salvata da sola, accenti in UTF-8", wait(lambda: rd(n1) == "Perché sì, è così: città!\nriga 2"), rd(n1)); shot("21-nota")
     tap(24, 54); scrivi("x"); tap(*IT["del"]); check("tocco nel testo sposta il cursore; Canc", wait(lambda: rd(n1) == "xerché sì, è così: città!\nriga 2"), rd(n1))
     tap(*IT["up"]); tap(*IT["\b"]); scrivi("P"); tap(944, 740)
     tap(*HOME); check("si salva anche uscendo", rd(n1) == "Perché sì, è così: città!\nriga 2", rd(n1))
-    tap(*NOTE); tap(720, 740); scrivi("parola "*60); time.sleep(1.8); check("nuova nota: secondo file", rd(DOC+"/nota-2.txt") == "parola "*60 and rd(n1).startswith("P")); shot("22-a-capo")
+    nota_nuova(); scrivi("parola "*60); time.sleep(1.8); check("nuova nota: secondo file", rd(DOC+"/nota-2.txt") == "parola "*60 and rd(n1).startswith("P")); shot("22-a-capo")
     # file
     open(DOC+"/strano <b>&ò.txt", "w").write("ciao\n"); open(DOC+"/lungo.txt", "w").write("".join(f"riga {i}\n" for i in range(9000))); open(DOC+"/dati.bin", "wb").write(bytes(500)); os.mkdir(DOC+"/sotto")
     tap(*bt("Apri")); time.sleep(.3); shot("23-file")
@@ -310,7 +314,7 @@ try:
     tap(*BACK); time.sleep(.2); f7 = sorted(os.listdir(RUN)); dirs = sorted(x for x in f7 if os.path.isdir(RUN+"/"+x)); fl = dirs+[x for x in sorted(f7, key=lambda s: s.encode()) if x not in dirs]
     shot("29-sistema"); tap(*porta(fl.index("out"))); tap(*bt("Copia nei Documenti")); check("Copia nei Documenti", rd(DOC+"/out") == rd(RUN+"/out")); n = rd(RUN+"/out")
     # disegno
-    tap(*HOME); tap(*DRAW); time.sleep(.3); white = fb(); tap(*(933+22+45, 42+34+72)); tap(955, 484)
+    tap(*HOME); foglio_nuovo(); time.sleep(.3); white = fb(); tap(*(933+22+45, 42+34+72)); tap(955, 484)
     import math
     global_pts = [(450+int(200*math.cos(i/5)), 350+int(200*math.sin(i/5))) for i in range(33)]
     cnt += 1
@@ -351,11 +355,11 @@ try:
     def px(x, y): return fb()[(y*W+x)*4]
     tap(*HOME); shot("40-home"); tap(*WEB); check("Internet: la pagina compare", wait(lambda: px(500, 400) == 200)); check("pagina iniziale con la ricerca", "duckduckgo" in rd(RUN+"/inizio.html"))
     tap(*bi("B_WADDR")); shot("41-indirizzo"); scrivi("example.org/a-b\n"); check("indirizzo: aggiunge https", wait(lambda: cmds()[-1:] == ["G https://example.org/a-b"]), cmds()); check("pagina nuova", wait(lambda: px(500, 400) == 120)); shot("42-pagina")
-    tap(*bt("Preferito")); check("Preferito salva titolo e indirizzo", rd(DOC+"/preferiti.txt") == "https://example.org/a-b\tTitolo di prova\n", rd(DOC+"/preferiti.txt")); check("compare nella pagina iniziale", "Titolo di prova</a>" in rd(RUN+"/inizio.html")); tap(*bt("Preferito")); check("secondo tocco: lo toglie", rd(DOC+"/preferiti.txt") == "")
-    tap(*bi("B_WADDR")); scrivi("perché così?\n".replace("?", "")); check("parole: ricerca in UTF-8", wait(lambda: cmds()[-1] == "G https://html.duckduckgo.com/html/?q=perch%C3%A9%20cos%C3%AC"), cmds()[-1])
+    tap(*bi("B_WFAV")); check("Preferito salva titolo e indirizzo", rd(DOC+"/preferiti.txt") == "https://example.org/a-b\tTitolo di prova\n", rd(DOC+"/preferiti.txt")); check("compare nella pagina iniziale", "Titolo di prova</a>" in rd(RUN+"/inizio.html")); tap(*bi("B_WFAV")); check("secondo tocco: lo toglie", rd(DOC+"/preferiti.txt") == "")
+    tap(*bi("B_WADDR")); scrivi("perché così?\n".replace("?", "")); check("parole: ricerca in UTF-8", wait(lambda: cmds()[-1] == "G https://html.duckduckgo.com/html/?kl=it-it&q=perch%C3%A9%20cos%C3%AC"), cmds()[-1])
     tap(*bi("B_WADDR")); scrivi("192.168.7.1:8000\n"); check("indirizzo numerico: http", wait(lambda: cmds()[-1] == "G http://192.168.7.1:8000"), cmds()[-1])
-    tap(*bt("Leggi")); check("Leggi: chiede il testo della pagina aperta", wait(lambda: rd(RUN+"/leggi.arg") == "http://127.0.0.1:3128|art|http://192.168.7.1:8000\n"), rd(RUN+"/leggi.arg")); time.sleep(.6); check("se non c'e' testo resta la pagina", px(500, 400) == 120); shot("42b-non-si-legge")
-    tap(*bi("B_WADDR")); scrivi("example.org/a\n"); wait(lambda: cmds()[-1] == "G https://example.org/a"); tap(*bt("Leggi")); check("Leggi: si apre il testo", wait(lambda: schermo() == "READ"), schermo()); time.sleep(.3); shot("42c-leggi"); a = region(fb(), 0, 60, W, 600); tap(*bi("B_BNEXT")); time.sleep(.3); check("e si sfoglia", region(fb(), 0, 60, W, 600) != a); tap(*BACK); check("Indietro: di nuovo la pagina", wait(lambda: px(500, 400) == 120)); tap(*bt("Leggi")); wait(lambda: schermo() == "READ"); tap(*bt("Sito")); check("Sito: di nuovo la pagina, senza ricaricarla", wait(lambda: px(500, 400) == 120) and cmds()[-1] == "G https://example.org/a", cmds()[-1])
+    tap(*bi("B_WREAD")); check("Leggi: chiede il testo della pagina aperta", wait(lambda: rd(RUN+"/leggi.arg") == "http://127.0.0.1:3128|art|http://192.168.7.1:8000\n"), rd(RUN+"/leggi.arg")); time.sleep(.6); check("se non c'e' testo resta la pagina", px(500, 400) == 120); shot("42b-non-si-legge")
+    tap(*bi("B_WADDR")); scrivi("example.org/a\n"); wait(lambda: cmds()[-1] == "G https://example.org/a"); tap(*bi("B_WREAD")); check("Leggi: si apre il testo", wait(lambda: schermo() == "READ"), schermo()); time.sleep(.3); shot("42c-leggi"); a = region(fb(), 0, 60, W, 600); tap(*bi("B_BNEXT")); time.sleep(.3); check("e si sfoglia", region(fb(), 0, 60, W, 600) != a); tap(*BACK); check("Indietro: di nuovo la pagina", wait(lambda: px(500, 400) == 120)); tap(*bi("B_WREAD")); wait(lambda: schermo() == "READ"); tap(*bt("Sito")); check("Sito: di nuovo la pagina, senza ricaricarla", wait(lambda: px(500, 400) == 120) and cmds()[-1] == "G https://example.org/a", cmds()[-1])
     tap(200, 200); check("tocco: coordinate della pagina", wait(lambda: vicino(cmds()[-1], "T 200 164")), cmds()[-1])
     drag((500, 600), (500, 300), 12, .03, .05); time.sleep(3); v = [c.split() for c in cmds() if c[0] == "V"]; t = sum(int(c[3]) for c in v); check("scorrimento con inerzia", t >= 290 and len(v) > 3 and px(500, 400) == 50+min(2000, t)//20, (t, len(v)))
     tap(500, 600); check("campo di testo: compare la tastiera", wait(lambda: px(15, 700) != px(15, 300))); shot("43-tastiera"); scrivi("è\b"); tap(*IT["\n"]); check("tasti alla pagina", wait(lambda: cmds()[-3:] == ["K 232", "K 8", "K 13"]), cmds()[-3:])

@@ -31,9 +31,9 @@ def voce(n):
     if n not in m: check(f"nel menu manca {n}", False, list(m)); return
     tap(*m[n]); time.sleep(.15)
 def comandi(): return [c for c in (rd(RUN+"/web.cmd") or "").split("\n")[:-1]]
-def nuova(testo=""): tap(*HOME); tap(*NOTE); tap(*NUOVA); time.sleep(.2); testo and scrivi(testo)
+def nuova(testo=""): tap(*HOME); nota_nuova(); time.sleep(.2); testo and scrivi(testo)
 def incollato():                                # cosa c'e' negli appunti: si incolla in una nota nuova e si legge il file
-    global nn; tap(*HOME); tap(*NOTE); tap(*NUOVA); time.sleep(.2); tieni((300, 200)); voce("Incolla"); nn = max([int(re.search(r"\d+", f)[0]) for f in os.listdir(DOC) if f.startswith("nota-")] or [0])
+    global nn; tap(*HOME); nota_nuova(); time.sleep(.2); tieni((300, 200)); voce("Incolla"); nn = max([int(re.search(r"\d+", f)[0]) for f in os.listdir(DOC) if f.startswith("nota-")] or [0])
     time.sleep(2); fs = sorted((int(re.search(r"\d+", f)[0]) for f in os.listdir(DOC) if re.fullmatch(r"nota-\d+\.txt", f))); return nota(fs[-1]) if fs and fs[-1] > nn else None
 CHIP = (80, 393); VAI, INDIR = (954, 392-22), (602, 740)
 open(RUN+"/parole.txt", "w").write("acasa\nadue\nauno\n"); os.makedirs(DOC+"/Libri"); LIBRO = "Il gatto nero dorme sul tetto della casa rossa e non si sveglia mai prima di sera. " * 6
@@ -41,7 +41,7 @@ open(DOC+"/Libri/Prova - Autore.txt", "w").write("# Capitolo primo\n"+LIBRO.stri
 p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 def alive(): return p.poll() is None
 try:
-    time.sleep(.8); tap(*NOTE); time.sleep(.3); scrivi("uno due tre"); tieni(riga(0, 34)); shot("c01-parola"); check("dito fermo su una parola: il menu", list(menu()) == ["Copia", "Taglia", "Tutto"], menu())
+    time.sleep(.8); nota_nuova(); time.sleep(.3); scrivi("uno due tre"); tieni(riga(0, 34)); shot("c01-parola"); check("dito fermo su una parola: il menu", list(menu()) == ["Copia", "Taglia", "Tutto"], menu())
     voce("Taglia"); check("Taglia", salvata(" due tre"), nota()); check("il menu si chiude", not menu()); tap(*ANNULLA); check("Annulla la rimette", salvata("uno due tre"), nota())
     tieni(riga(0, 34), riga(0, 400)); shot("c02-trascinata"); voce("Copia"); check("copiare non cambia la nota", nota() == "uno due tre", nota())
     tap(*riga(0, 600)); tap(*INVIO); time.sleep(.2); shot("c03-proposta"); tap(*CHIP); check("si incolla dalla riga sopra la tastiera", salvata("uno due tre\nuno due tre"), nota())
@@ -67,7 +67,7 @@ try:
     tap(*BACK); time.sleep(.2); tieni((300, 300)); time.sleep(.2); check("dove non c'e' niente: nessun menu", not menu())
     n = len(comandi()); tieni((100, 300), (150, 420)); time.sleep(.3); voce("Traduci"); time.sleep(.6); a = rd(RUN+"/leggi.arg") or ""; check("Traduci riconosce l'inglese", "|tr|en|it" in a and "The cat is on" in a, a[-200:]); shot("c11-traduci"); tap(*BACK); time.sleep(.4)
     n = len(comandi()); tap(100, 300); check("Indietro riporta alla pagina", len(comandi()) > n, comandi()[n:])
-    tieni((100, 300), (150, 420)); time.sleep(.3); voce("Cerca"); time.sleep(.2); check("Cerca", any("duckduckgo.com/html/?q=The%20cat%20is%20on%20the%20table" in c for c in comandi()[-3:]), comandi()[-3:])
+    tieni((100, 300), (150, 420)); time.sleep(.3); voce("Cerca"); time.sleep(.2); check("Cerca", any("duckduckgo.com/html/?kl=it-it&q=The%20cat%20is%20on%20the%20table" in c for c in comandi()[-3:]), comandi()[-3:])
     # un libro
     tap(*HOME); tap(*LIBRI); time.sleep(.3); tap(300, 140); time.sleep(.5); shot("c12-libro"); n0 = fb(); tieni((120, 200), (330, 260)); shot("c13-scelto"); check("menu nel libro", list(menu()) == ["Copia", "Traduci", "Cerca"], menu()); voce("Copia"); r = incollato(); check("il testo del libro", r and len(r.split()) > 4 and r in LIBRO, r)
     tap(*HOME); tap(*LIBRI); time.sleep(.3); tap(300, 140); time.sleep(.5); a = fb(); tieni((120, 200), (330, 260)); tap(900, 400); check("un tocco chiude il menu e non gira pagina", not menu() and region(fb(), 0, 40, W, 640) == region(a, 0, 40, W, 640)); tieni((120, 200), (330, 260)); voce("Traduci"); time.sleep(.5); a = rd(RUN+"/leggi.arg") or ""; check("dall'italiano: verso l'inglese", "|tr|it|en" in a, a[-160:]); tap(*BACK); time.sleep(.4); shot("c14-tornati")

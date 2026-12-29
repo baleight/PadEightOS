@@ -49,6 +49,7 @@ metti(DOC+"/iscrizioni.csv", "ID canale,URL canale,Titolo canale\n".encode()+b""
 def compila(o, *a): return subprocess.run(["gcc", "-O1", "-w", "-o", RUN+"/ns/"+o, *a], capture_output=True).returncode == 0
 compila("cornice", RAD+"/cornice/cornice.c", "-ljpeg", "-lpng", "-lm"); compila("musica", RAD+"/musica/musica.c", "-lm"); _m = os.environ.get("MUPDF") or ""
 if _m: compila("pdf", "-I", _m+"/include", RAD+"/pdf/pdf.c", _m+"/build/pc/libmupdf.a", _m+"/build/pc/libmupdf-third.a", "-ljpeg", "-lpng", "-lz", "-lm")
+if os.path.isdir(APP+"/gleam"): compila("../../app/gleam/sfondo", RAD+"/gleam/sfondo.c", "-ljpeg", "-lm"); [shutil.copy(RAD+"/gleam/"+x, APP+"/gleam/") for x in os.listdir(RAD+"/gleam") if x.endswith((".jpg", ".raw"))]; metti(DOC+"/.gleam", una([b"1 2 0 1 1\n", b"0 0 0 1 1\n", spazza(200), b"1 5 3 1 0\n"+DOC.encode()+b"/foto-1.jpg"]))
 _y = open(RUN+"/ns/yt", encoding="utf-8").read(); _k = "    d = (s+\"\\n\").encode()\n"; assert _y.count(_k) == 1           # ogni tanto una riga di yt arriva rovinata
 open(RUN+"/ns/yt", "w", encoding="utf-8").write(_y.replace(_k, _k+"    if random.random() < .02: d = random.choice([d[:random.randrange(len(d))]+b'\\n', os.urandom(60).replace(b'\\n', b' ')+b'\\n', d[:2]+b'9'*300+b'\\n', d.replace(b'\\t', b'\\t\\t\\t'), d.replace(b'\\t', b' '), d[:1]+b' -5 99999999999 -7 x\\n'])\n"))
 _f = open(RUN+"/ns/nsfb", encoding="utf-8").read(); _k = 'if sys.argv[1:3] == ["--app", "meteo"]:'; CAT = open(RAD+"/catalogo", "rb").read(); ICO = next((RAD+"/"+x for x in os.listdir(RAD) if x.startswith("icone-")), "")
@@ -76,15 +77,15 @@ threading.Thread(target=lambda: [threading.Thread(target=_beve, args=(srv.accept
 W_ = random.Random(SEME+1); fermo = False       # per conto loro, su altri fili: numeri a caso separati, cosi' le mosse restano le stesse
 def _numero(a=0, b=700): return str(W_.choice([0, 1, -1, -50, 1024, 5000, 99999999999, "", "x"]) if W_.random() < .12 else W_.randrange(a, b))
 def _testo(): return W_.choice(["", "Una riga", "città "*W_.randrange(40), "x"*W_.randrange(900), "a\x1fb\x1fc", "•…‹›←↑→↓", "\U0001f600 così", "12%"])
-def pc_navi():
+def pc_navi(porta=3132):                        # Chrome, e con 3133 Geary
     F = Foglio(1024, 676)
     while not fermo:
-        c = PC(attesa=2, saluta=W_.random() < .95); t = time.time()+W_.random()*25
+        c = PC(attesa=2, saluta=W_.random() < .95, porta=porta); t = time.time()+W_.random()*25
         while c.s and time.time() < t and not fermo:
             k = W_.random(); c.leggi()
             try:
                 if k < .35: x, y = W_.randrange(0, 1000, 8), W_.randrange(0, 660, 8); c.quadro(F, x, y, W_.randrange(8, 1025-x), W_.randrange(8, 677-y), W_.randrange(2), WH=W_.choice([None, None, None, (768, 932), (1024, 676), (100, 100), (9000, 9000)]))
-                elif k < .7: c.manda(W_.choice("TMEKBGWCOX") if W_.random() < .96 else W_.choice("XZ\x01"), W_.choice([_testo(), "1", "0", "1 text 300 200 2 20", "1 "+" ".join(_numero() for _ in range(5)), "pronto", "manca", "no "+_testo(), "si a b"]))
+                elif k < .7: c.manda(W_.choice("TMEKBGWCOX") if W_.random() < .96 else W_.choice("XZ\x01"), W_.choice([_testo(), "1", "0", "1 text 300 200 2 20", "1 "+" ".join(_numero() for _ in range(5)), "pronto", "manca", "pagina https://a.it/"+_testo(), "pagina -", "no "+_testo(), "si a b", "manca geary"]))
                 elif k < .72: c.crudo(struct.pack("<IB", W_.choice([0, 5, 1 << 31, 4 << 20, 70000]), W_.randrange(256))+os.urandom(W_.randrange(400)))
                 elif k < .8: c.manda("A", bytes(W_.randrange(9000)*4))
             except (OSError, ValueError): break
@@ -117,7 +118,7 @@ def pc_pan():
             except OSError: break
             time.sleep(W_.choice([.02, .1, .4]))
         x.close(); time.sleep(W_.random())
-for f in (pc_navi, pc_pan): threading.Thread(target=f, daemon=True).start()
+for f in (pc_navi, lambda: pc_navi(3133), pc_pan): threading.Thread(target=f, daemon=True).start()
 
 # ------------------------------------------------ le mosse
 fuori = {}                                      # le app tolte, che poi tornano

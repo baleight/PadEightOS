@@ -26,7 +26,7 @@ static int wt_last(int tube)                    // l'ultima vista fra quelle di 
 }
 static void wt_shot(void)                       // la pagina davanti, com'e' adesso
 {
-    int y, w = W / 4, h = PG_H / 4;
+    int y, w = W / 4, h = W_PH / 4;
     if (!w_pid || !w_px || w_pw != W || wt_wait || w_zk != 256) return;
     for (y = 0; y < h; y++) q_row(wt[wt_cur].px + y * w, w_px + y * 4 * W, w);
     wt[wt_cur].w = w; wt[wt_cur].h = h;
@@ -34,7 +34,7 @@ static void wt_shot(void)                       // la pagina davanti, com'e' ade
 static void wt_front(int i)                     // da qui in poi si parla della scheda i
 {
     wt_cur = i; wt[i].seen = ++wt_clock; wt_ok = 0; wt_wait = t_ms ? t_ms : 1; w_nav = 1; w_edit = w_touch = w_drag = w_hold = w_v = w_wx = w_wy = w_off = 0; w_zk = 256; w_zt = 0;
-    w_max = w_pos = w_back = w_fwd = 0; inval_all();
+    w_max = w_pos = w_back = w_fwd = w_vuota = 0; w_bl = t_ms + 2500; inval_all();
 }
 static void wt_boot(const char *u)              // il browser e' appena partito: una scheda sola
 { wt_n = 1; wt_ord[0] = wt_cur = 0; wt_wait = 0; wt[0].par = -1; wt[0].load = 1; wt[0].w = 0; wt[0].t[0] = 0; wt[0].seen = ++wt_clock; strlcpy(wt[0].u, u, sizeof wt[0].u); }
@@ -145,8 +145,8 @@ static void wt_draw(void)
 static void wt_blur(int bot)                    // intanto che il browser disegna: l'ultima immagine, ingrandita, o una pagina bianca
 {
     int x, y, w = wt[wt_cur].w; const unsigned *s; unsigned *d;
-    if (w != W / 4) { fill(0, TOPH, W, bot - TOPH, C(SURFACE)); return; }
-    for (y = imax(cy0, TOPH); y < imin(cy1, bot); y++) { s = wt[wt_cur].px + (y - TOPH + w_off) / 4 * w; d = bb + y * W; for (x = cx0; x < cx1; x++) d[x] = s[x / 4]; }
+    if (w != W / 4) { fill(0, W_TOP, W, bot - W_TOP, C(SURFACE)); return; }
+    for (y = imax(cy0, W_TOP); y < imin(cy1, bot); y++) { s = wt[wt_cur].px + (y - W_TOP + w_off) / 4 * w; d = bb + y * W; for (x = cx0; x < cx1; x++) d[x] = s[x / 4]; }
 }
 static int wt_action(int id)
 {
@@ -155,6 +155,6 @@ static int wt_action(int id)
         if (k == 49) id = B_WTNEW; else if (k >= 50 && k < 50 + wt_n) { wt_close(wt_ord[k - 50]); return 1; } else { if (k < wt_n) wt_show(wt_ord[k]); return 1; }
     }
     if (id == B_WTAB) { w_edit = 0; wt_shot(); go(S_TABS); return 1; }
-    if (id == B_WTNEW) { w_homepage(); if (wt_new("file://" HOMEPG, 1, -1) < 0) say("Ci sono già 8 schede: chiudine una"); else go(S_WEB); return 1; }
+    if (id == B_WTNEW) { w_homepage(); if (wt_new(ws_first(), 1, -1) < 0) say("Ci sono già 8 schede: chiudine una"); else go(S_WEB); return 1; }
     return 0;
 }

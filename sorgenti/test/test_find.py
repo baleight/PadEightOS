@@ -63,7 +63,7 @@ try:
     r = cerca("scacchi"); tap(*riga(0)); time.sleep(.6); shot("f11-scacchi"); check("un gioco", titolo() != T); r = cerca("12x3,5"); tap(*riga(0)); time.sleep(.3); shot("f12-calcolo"); tap(*BACK); time.sleep(.2)
     r = cerca("timer"); tap(*riga(0)); time.sleep(.3); a = fb(); tap(*HOME); tap(*OROL); time.sleep(.3); check("Timer apre quella parte dell'Orologio", region(a, 480, 716, 530, 50) == region(fb(), 480, 716, 530, 50)); shot("f13-timer"); tap(380, 740)
     # cercare fuori
-    r = cerca("città è"); tap(*INT); check("Internet: parole con le percentuali", wait(lambda: " https://html.duckduckgo.com/html/?q=citt%C3%A0%20%C3%A8" in (rd(RUN+"/web.cmd") or ""), 4), rd(RUN+"/web.cmd")); time.sleep(.3)
+    r = cerca("città è"); tap(*INT); check("Internet: parole con le percentuali", wait(lambda: " https://html.duckduckgo.com/html/?kl=it-it&q=citt%C3%A0%20%C3%A8" in (rd(RUN+"/web.cmd") or ""), 4), rd(RUN+"/web.cmd")); time.sleep(.3)
     r = cerca("repubblica.it"); tap(*INVIO); check("un indirizzo si apre com'e'", wait(lambda: " https://repubblica.it" in (rd(RUN+"/web.cmd") or ""), 4), rd(RUN+"/web.cmd"))
     r = cerca("firenze"); tap(*WIKI); check("Wikipedia", wait(lambda: "|wc|firenze" in (rd(RUN+"/leggi.arg") or ""), 4), rd(RUN+"/leggi.arg")); time.sleep(.5); shot("f14-wiki"); tap(*BACK); time.sleep(.3); check("da Wikipedia si torna qui", titolo() == T); tap(*DIZ); check("Dizionario", wait(lambda: "|dc|firenze" in (rd(RUN+"/leggi.arg") or ""), 4), rd(RUN+"/leggi.arg"))
     tap(*BACK); time.sleep(.3); tap(*YT); check("YouTube", wait(lambda: " t firenze\n" in (rd(RUN+"/ns/yt.cmd") or ""), 4), rd(RUN+"/ns/yt.cmd")); time.sleep(.6); shot("f14b-youtube"); tap(*BACK); time.sleep(.3); check("da YouTube si torna qui", titolo() == T)

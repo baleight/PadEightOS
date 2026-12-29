@@ -21,6 +21,7 @@
 /sorgenti/rootfs-overlay/browser/res/serif.ttf
 /sorgenti/rootfs-overlay/browser/res/serif_bold.ttf
 /sorgenti/rootfs-overlay/etc/app.api
+/sorgenti/rootfs-overlay/etc/nucleo
 /sorgenti/rootfs-overlay/etc/versione
 /sorgenti/rootfs-overlay/lib/firmware/regulatory.db
 /sorgenti/rootfs-overlay/lib/firmware/regulatory.db.p7s

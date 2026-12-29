@@ -14,7 +14,7 @@ static struct scroll sc_fd = {.dir = -1};
 static int fd_w[6][24], fd_wl[6], fd_wn;        // le parole cercate, senza maiuscole ne' accenti
 static double fd_v;
 static const struct { short id, sub; const char *t, *k; } fd_app[] = {      // sub: la parte dell'app da aprire; k: altri nomi
-    {B_NAVI, 0, "Internet", "browser web siti pagine google navigare"},
+    {B_NAVI, 0, "Internet", "browser web siti pagine google navigare navigatore chrome chromium gmail drive"},
     {B_FILE, 0, "File", "documenti archivio cartelle"}, {B_NOTE, 0, "Note", "appunti scrivere elenchi lista spesa testo"},
     {B_CLOCK, 0, "Orologio", "ora comodino"}, {B_CLOCK, 1, "Sveglia", "svegliare orologio"}, {B_CLOCK, 2, "Timer", "conto rovescia orologio cucina"},
     {B_CLOCK, 3, "Cronometro", "orologio tempo"},
@@ -240,7 +240,7 @@ static int fd_action(int id)
     if (!fd_il) return 1;
     fd_edit = 0;
     if (!k) {                                   // "repubblica.it" e' un indirizzo, il resto si cerca
-        if (strchr(fd_in, '.') && !strchr(fd_in, ' ') && fd_in[fd_il-1] != '.') snprintf(u, sizeof u, "%s%s", url_pre(fd_in), fd_in); else fd_url(u, sizeof u, "https://html.duckduckgo.com/html/?q=");
+        if (strchr(fd_in, '.') && !strchr(fd_in, ' ') && fd_in[fd_il-1] != '.') snprintf(u, sizeof u, "%s%s", url_pre(fd_in), fd_in); else ws_query(u, sizeof u, fd_in);
         w_visit(u);
     } else { for (i = 0; i < ap_n; i++) for (j = 0; j < 2; j++) if (AP[i]->seek[j] && fd_seek(i, j) == k) { AP[i]->lookup(j, fd_in); i = ap_n - 1; break; } }
     return 1;

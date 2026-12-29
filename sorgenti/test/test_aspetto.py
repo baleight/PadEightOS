@@ -17,7 +17,7 @@ MANO = {"leggi.h": 5, "disegno.c": 17, "libri.c": 3, "mappe.c": 1, "terminale.c"
 male = {}
 for f in glob.glob(DESK+"/*.[ch]")+glob.glob(APPD+"/*/*.[ch]"):
     n = os.path.basename(f)
-    if n.startswith("font_") or n in ("icona.h", "icone.h", "tema_dati.h", "neon.h", "panel.h", "tabs.h", "zoom.h", "genfont.c", "fbdesk.c"): continue            # dati, o maschere di bit
+    if n.startswith("font_") or n in ("icona.h", "icone.h", "tema_dati.h", "gleam_dati.h", "icone_dati.h", "neon.h", "panel.h", "tabs.h", "zoom.h", "genfont.c", "fbdesk.c"): continue            # dati, o maschere di bit
     k = [v for l in open(f, encoding="utf-8") for v in re.findall(r"\b0x[0-9a-fA-F]{6}\b", l.split("//")[0]) if v.lower() not in ("0xffffff", "0x3f3f3f") or n in ("disegno.c", "terminale.c")]
     if len(k) > MANO.get(n, 0): male[n] = k
 check("nessun colore scritto a mano nei sorgenti", not male, male)

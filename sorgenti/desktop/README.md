@@ -45,6 +45,9 @@ Segue Material Design 3: chiaro e scuro, un colore principale fra 25, caratteri 
 - **I pezzi pronti** (`pezzi.h`): `card`, `line`, `veil` per gli elenchi, `badge` per il simbolo nel cerchio, `slider`, `lever`, `gauge`, `empty` per le schermate vuote.
 - **I pulsanti** si aggiungono con `add` o, nella barra in basso, con `nav`. Il loro aspetto dice che cosa fanno: `ST_ACC` l'azione principale, una sola per
   schermata; `ST_TXT` le altre; `ST_NORM` quello che è già scelto; `ST_RED` quello che cancella; `ST_DIS` quello che adesso non si può.
+- **Un'app può vestire tutto il sistema**, come Tema Gleam: riempie `as_tema` (i ruoli, chiaro e scuro), `as_tile` (i colori delle icone), `as_figura` (icone tutte sue, per nome), `as_vetro` e `as_nome`, poi chiama
+  `as_pick()`. Quando si spegne o viene tolta li svuota. Offre `te_via()`, che Aspetto chiama quando si sceglie un altro colore. Uno sfondo nella sua cartella lo prepara
+  il suo programma `sfondo` (`sfondo.h`), e può restare chiaro: le scritte sopra diventano scure.
 - Dopo aver cambiato `simboli.txt`, `tinte.py` o il simbolo di un'app: `genera.sh`.
 
 ## Le app

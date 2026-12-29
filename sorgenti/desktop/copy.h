@@ -31,7 +31,7 @@ static int rs_text(char *o, int n)              // senza i segni dei titoli
 
 // ---------------------------------------------------------- Internet: sceglie il browser (I, i, e, c in ../browser/ipad_run.h), qui il menu
 static int w_hx, w_hy0, w_hy1, w_hit; static long w_hms; static char w_hurl[1024], w_hext[8];
-static void w_hcmd(char c, int x, int y) { char s[40]; snprintf(s, sizeof s, "%c %d %d\n", c, x, imax(0, imin(y, w_bot() - 1) - TOPH) + w_off); w_cmd(s); }
+static void w_hcmd(char c, int x, int y) { char s[40]; snprintf(s, sizeof s, "%c %d %d\n", c, x, imax(0, imin(y, w_bot() - 1) - W_TOP) + w_off); w_cmd(s); }
 static void w_hstart(int x, int y) { w_touch = 0; w_hold = 1; w_hms = t_ms; w_hx = x; w_hy0 = w_hy1 = y; w_hurl[0] = 0; w_hcmd('I', x, y); }
 static void w_hoff(void) { if (w_hold > 1 && w_hold < 4) w_cmd("c\n"); if (w_hold) { w_hold = 0; layout(); } }
 static void w_held(char t, const char *s)       // la risposta del browser: che cosa c'e' sotto il dito, o quanto si e' scelto
@@ -126,7 +126,7 @@ static void cm_do(int w)
     switch (w) {
     case CM_COPY: sel_off(); if (!cb_from8(io, n)) say("Non c'è niente da copiare"); break;
     case CM_TR: squash(u, io, sizeof u); sel_off(); if (!wk_trad(u)) ap_want("Wiki"); break;
-    case CM_WEB: squash(u, io, 300); sel_off(); { static char q[1300]; url_q(q, sizeof q, "https://html.duckduckgo.com/html/?q=", u); w_visit(q); } break;
+    case CM_WEB: squash(u, io, 300); sel_off(); { static char q[1300]; ws_query(q, sizeof q, u); w_visit(q); } break;
     case CM_PASTE:
         if (ap_sel) { sel_off(); A->paste(); cb_new = 0; }
         else { sel_off(); for (i = 0; i < imin(cb_n, 2000); i++) { snprintf(u, sizeof u, "K %d\n", cb[i] < 32 ? ' ' : cb[i]); w_cmd(u); } cb_new = 0; }

@@ -54,7 +54,7 @@ try:
     tap(*bi("B_CCROT")); check("blocco della rotazione", wait(lambda: conf(8) == "1")); tap(*bi("B_CCROT")); check("e sblocco", wait(lambda: conf(8) == "0"))
     tap(200, 600); time.sleep(.3); check("toccando fuori si chiude", mappa() == region(home, 0, 100, 1024, 540))
     drag((900, 12), (900, 220)); check("si apre trascinando giu' dalla barra", mappa() != region(home, 0, 100, 1024, 540)); drag((700, 470), (700, 200)); check("e si chiude trascinando su", mappa() == region(home, 0, 100, 1024, 540))
-    tap(*NOTE); nota = fb(); drag((512, 740), (512, 480)); time.sleep(.3); check("trascinando su dalla barra in basso si va alla Home", mappa() == region(home, 0, 100, 1024, 540) and not os.path.exists(DOC+"/nota-1.txt"))
+    nota_nuova(); nota = fb(); drag((512, 740), (512, 480)); time.sleep(.3); check("trascinando su dalla barra in basso si va alla Home", mappa() == region(home, 0, 100, 1024, 540) and not os.path.exists(DOC+"/nota-1.txt"))
     tap(500, 15); tap(*bi("B_CCLOCK")); time.sleep(.3); blocco = fb(); shot("t03-blocco"); check("Blocca dal centro di controllo", region(blocco, 0, 100, 1024, 580) != region(home, 0, 100, 1024, 540)); sblocca(); check("e si sblocca", mappa() == region(home, 0, 100, 1024, 540))
     # ---- luce calda: solo sullo schermo vero, con meno blu e un po' meno verde
     def calda(d): return b"".join(struct.pack("<I", (v & 0xffff0000) | ((v & 0xff00)*205 >> 8 & 0xff00) | (v & 255)*141 >> 8) for v in struct.unpack("<%dI" % (len(d)//4), d))

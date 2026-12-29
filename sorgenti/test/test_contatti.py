@@ -7,7 +7,7 @@ exec(compile(_s[:_s.index("p = subprocess.Popen([EXE]")], "test_ipadui.py", "exe
 CONTATTI, AGENDA = CA["contatti"], CA["agenda"]; IT["@"] = (10+7*67//8-3, 422+2*58+26); IT["bs"] = (10+56*67//4-3, 422+26)
 NUOVO, MODIF, ELIM, SALVA, SI = (352, 740), (480, 740), (608, 740), (377, 740), (642, 470)
 campo = lambda i: (12+506*(i//5)+480, 36+14+i % 5*52+22); riga = lambda i: (200, 98+50*i+25); voce = lambda i: (700, 156+56*i+27)
-VCF = DOC+"/contatti.vcf"; oggi = time.gmtime(time.time()+3600)
+VCF = DOC+"/contatti.vcf"; oggi = time.gmtime()          # come wall() in ipadui.c, che nelle prove legge l'ora UTC
 def vcf(): return (open(VCF, encoding="utf-8", newline="").read() if os.path.exists(VCF) else "").replace("\r\n", "\n")
 def togli(n): [tap(*IT["bs"], .02, .03) for _ in range(n)]
 def schede(): return [x for x in vcf().split("BEGIN:VCARD\n") if x]
@@ -61,7 +61,7 @@ try:
     check("senza foto", "PHOTO" not in vcf() and len(vcf()) < 2000, len(vcf()))
     tap(*HOME); tap(*FILE); time.sleep(.4); tap(400, 170); tap(950, 740); time.sleep(.5); shot("k09-di-nuovo"); check("importando due volte non si raddoppiano", len(schede()) == 4, nomi())
     # ---- scheda e tocchi
-    tap(*riga(2)); time.sleep(.3); shot("k10-verdi"); tap(*voce(0)); time.sleep(.3); shot("k11-copiato"); tap(*HOME); tap(*NOTE); time.sleep(.3); tap(80, 393); time.sleep(2); check("il numero toccato si copia", (rd(DOC+"/nota-1.txt") or "") == "+39 333 123 4567", rd(DOC+"/nota-1.txt")); tap(*HOME); tap(*CONTATTI); time.sleep(.3)
+    tap(*riga(2)); time.sleep(.3); shot("k10-verdi"); tap(*voce(0)); time.sleep(.3); shot("k11-copiato"); tap(*HOME); nota_nuova(); time.sleep(.3); shot("k11b-incolla"); tap(80, 393); time.sleep(2); check("il numero toccato si copia", (rd(DOC+"/nota-1.txt") or "") == "+39 333 123 4567", rd(DOC+"/nota-1.txt")); tap(*HOME); tap(*CONTATTI); time.sleep(.3)
     tap(*riga(2)); time.sleep(.2); tap(*voce(2)); time.sleep(.4); shot("k12-email"); check("senza account Scrivi porta all'account", not os.path.exists(DOC+"/.bozza.dat")); tap(*HOME); tap(*CONTATTI); time.sleep(.3)
     # ---- modificare: cio' che l'app non conosce resta
     tap(*riga(2)); tap(*MODIF); time.sleep(.3); shot("k13-modifica"); tap(*campo(3)); togli(20); scrivi("333 999"); tap(*campo(4)); shot("k14-scritto"); tap(*SALVA); time.sleep(.4); shot("k15-salvato")

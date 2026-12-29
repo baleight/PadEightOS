@@ -37,7 +37,7 @@ try:
     a = vfb(); verso = 3; gira(0, -16000); b = vfb(); check("capovolto in verticale: stessa immagine", sum(x != y for x, y in zip(a[40*768:840*768], b[40*768:840*768])) == 0); verso = 2; gira(0, 16000)
     gira(9000, 9500); check("a meta' strada resta com'e'", vfb()[40*768:840*768] == a[40*768:840*768]); gira(0, 16000)
     # note
-    vtap(*VT["note"]); vscrivi("prova in verticale con una riga lunga che deve andare a capo da sola prima del bordo destro"); time.sleep(1.8); vshot("v02-note")
+    vtap(*VT["note"]); time.sleep(.3); vnav(931); time.sleep(.3); vscrivi("prova in verticale con una riga lunga che deve andare a capo da sola prima del bordo destro"); time.sleep(1.8); vshot("v02-note")
     check("note: la tastiera scrive giusto", rd(DOC+"/nota-1.txt") == "prova in verticale con una riga lunga che deve andare a capo da sola prima del bordo destro", rd(DOC+"/nota-1.txt"))
     gira(-16000, 0); shot("v03-note-oriz"); gira(0, 16000); vtap(28, 52); vscrivi("x"); check("girando il testo resta e il tocco e' preciso", wait(lambda: (rd(DOC+"/nota-1.txt") or "")[:3] in ("xpr", "pxr")), rd(DOC+"/nota-1.txt"))
     vnav(944); vshot("v04-note-senza-tastiera"); vtap(*VHOME)
@@ -59,7 +59,7 @@ try:
     # foto
     vtap(*VHOME); vtap(*VT["foto"]); time.sleep(2.5); vshot("v10-foto"); vtap(131, 154); time.sleep(1); vshot("v11-foto-aperta"); check("foto alta: riempie l'altezza", pv(384, 45) & 0xffffff not in (0, 0x101010)); gira(-16000, 0); time.sleep(.6); shot("v12-foto-oriz"); gira(0, 16000); time.sleep(.6); check("girando si ridisegna", pv(384, 45) & 0xffffff != 0); vtap(*VBACK)
     # disegno
-    vtap(*VHOME); vtap(*VT["draw"]); time.sleep(.4); vtap(676+47+22, 42+34+72); vdrag((100, 100), (600, 900)); time.sleep(.3); vshot("v13-disegno"); check("il tratto e' sotto il dito", pv(350, 500) & 0xffffff != 0xffffff, hex(pv(350, 500)))
+    vtap(*VHOME); vtap(*VT["draw"]); time.sleep(.4); vshot("v12-disegni"); vnav(931); time.sleep(.3); vtap(676+47+22, 42+34+72); vdrag((100, 100), (600, 900)); time.sleep(.3); vshot("v13-disegno"); check("il tratto e' sotto il dito", pv(350, 500) & 0xffffff != 0xffffff, hex(pv(350, 500)))
     a = vfb(); gira(-16000, 0); check("un disegno iniziato non si gira", vfb()[40*768:900*768] == a[40*768:900*768]); vnav(720); check("Salva: PNG in piedi", wait(lambda: os.path.exists(DOC+"/disegno-1.png")) and struct.unpack(">II", open(DOC+"/disegno-1.png", "rb").read()[16:24]) == (676, 932))
     vtap(*VHOME); time.sleep(1); check("uscendo lo schermo torna diritto", fb() == oriz or region(fb(), 38, 110, 948, 470) == region(oriz, 38, 110, 948, 470)); tap(*FILE); time.sleep(.3); tap(300, 96+23); tap(300, 96+23); time.sleep(.5); check("riaperto da orizzontale: identico", vfb()[40*768:900*768] == a[40*768:900*768]); vtap(*VHOME); gira(0, 16000)
     # giochi e video

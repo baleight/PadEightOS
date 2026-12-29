@@ -26,15 +26,14 @@ HOST=(gcc -m32 -O1 -static -fno-pic -no-pie -fno-builtin "${COMMON[@]}" -w)
 "${HOST[@]}" -DZ2_MOCK -o "$W/touchd.host"  touch/touchd.c
 "${HOST[@]}" -DZ2_MOCK -o "$W/mtprobe.host" touch/mtprobe.c
 export TMPDIR="$W/tmp"                                  # le prove lasciano qui le loro cose
-python3 -I test/test_touchd.py "$W/touchd.host" "$W/mtprobe.host"
-python3 -I test/test_fbdesk.py "$W/fbdesk.host" "$W/fb" "$W/touch"
-python3 -I test/test_carica.py rootfs-overlay/bin/usb-guardia
-python3 -I test/test_ora.py rootfs-overlay/bin/ora
-python3 -I test/test_uirun.py
-python3 -I test/test_pacchetti.py; python3 -I test/test_initramfs.py; python3 -I test/test_rete.py
+p=(); prova() { python3 -I "$@" >"$W/$(basename "$1").log" 2>&1 & p+=("$!:$(basename "$1")"); }       # non dipendono l'una dall'altra: tutte insieme
+prova test/test_touchd.py "$W/touchd.host" "$W/mtprobe.host"; prova test/test_fbdesk.py "$W/fbdesk.host" "$W/fb" "$W/touch"
+prova test/test_carica.py rootfs-overlay/bin/usb-guardia; prova test/test_ora.py rootfs-overlay/bin/ora; prova test/test_uirun.py
+prova test/test_pacchetti.py; prova test/test_sistema.py; prova test/test_initramfs.py; prova test/test_rete.py
+for x in "${p[@]}"; do if wait "${x%%:*}"; then echo "OK   ${x#*:}"; else cat "$W/${x#*:}.log"; echo "ERRORE: ${x#*:}" >&2; exit 1; fi; done
 [ ! -x "$NSFB" ] || {                                   # NetSurf per il PC, con gli stessi file di browser/
     python3 -I test/test_scarica.py; python3 -I test/test_schede_browser.py; python3 -I test/test_immagini.py; }
-export APP="${APP:-$PWD/app}"; U="${PROVE:-raggi aspetto ipadui esempio verticale tablet app zoom extra maps radio news recenti libri carte sugg podcast check note find copia contatti posta posta2 pdf down ics schede store pannello navigatore cornice youtube codice}"
+export APP="${APP:-$PWD/app}"; U="${PROVE:-raggi aspetto ipadui esempio verticale tablet app zoom extra maps radio news recenti libri carte sugg podcast check note find copia contatti posta elenchi pdf down ics schede store aggiorna pannello gleam navigatore cornice youtube codice}"
 [ -x "$NSFB" ] || { U="$(echo " $U " | sed 's/ down / /; s/ schede / /; s/^ *//; s/ *$//')"; echo "Senza NetSurf per il PC (../terzi/compila.sh browser-pc) non provo Internet: schede e file da scaricare"; }
 if [ "$U" = - ]; then :
 elif [ -d "$APP" ]; then FUORI="$W/prove" CODA=40 test/prove.sh $U

@@ -18,7 +18,7 @@ _f = open(RUN+"/ns/nsfb", encoding="utf-8").read(); _k = '    if c == "T": ev(';
 p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 try:
     time.sleep(.8); check("avvio", p.poll() is None)
-    tap(*NOTE); time.sleep(.4); vuoto = striscia(); check("senza parole la riga e' vuota", len(set(vuoto[::4])) < 12); shot("g00-nota")
+    nota_nuova(); time.sleep(.4); vuoto = striscia(); check("senza parole la riga e' vuota", len(set(vuoto[::4])) < 12); shot("g00-nota")
     scrivi("Citt"); time.sleep(.2); check("scrivendo compaiono le parole", striscia() != vuoto); shot("g01-citta"); s(0); check("Citt: Città, con lo spazio", nota() == "Città ", nota())
     check("dopo la parola la riga si svuota", striscia() == vuoto); scrivi("perche"); time.sleep(.2); s(0); tap(*IT["."]); check("accento corretto, e il punto va attaccato", nota() == "Città perché.", nota())
     scrivi(" buomgiorno"); time.sleep(.2); shot("g02-errore"); s(0); check("errore di battitura", nota() == "Città perché. buongiorno ", nota())
@@ -31,7 +31,7 @@ try:
     tap(*HOME); tap(*WEB); time.sleep(.6); tap(602, 740); time.sleep(.3); scrivi("meteo ro"); time.sleep(.2); check("e nell'indirizzo di Internet", striscia() != vuoto); shot("g05-indirizzo")
     tap(210, 740); time.sleep(.3); tap(*HOME); tap(*TERM); time.sleep(.6); a = region(fb(), 0, 372, 1024, 42); scrivi_us = [tap(174+67*k, 621, .03, .05) for k in (0, 1, 2)]; time.sleep(.2); shot("g06-terminale"); check("nel Terminale no", p.poll() is None)
     # un campo in fondo a una pagina: mentre si scrive una nota il sito muove il cursore. Questa riga alza la tastiera delle note, non quella della pagina
-    tap(*HOME); tap(*WEB); time.sleep(.4); tap(500, 600); time.sleep(.3); tap(*HOME); tap(*NOTE); time.sleep(2.8); tap(*HOME); tap(*WEB); time.sleep(.5); check("tornando in Internet non si legge oltre la pagina", p.poll() is None); tap(300, 200)
+    tap(*HOME); tap(*WEB); time.sleep(.4); tap(500, 600); time.sleep(.3); tap(*HOME); nota_nuova(); time.sleep(2.8); tap(*HOME); tap(*WEB); time.sleep(.5); check("tornando in Internet non si legge oltre la pagina", p.poll() is None); tap(300, 200)
     check("e la pagina e' spostata quanto serve", wait(lambda: vicino((rd(RUN+"/web.cmd") or "\n").split("\n")[-2], "T 300 460")), (rd(RUN+"/web.cmd") or "\n").split("\n")[-3:])
     check("ancora viva", p.poll() is None)
 finally:
@@ -40,7 +40,7 @@ finally:
 os.remove(RUN+"/parole.txt"); [os.remove(DOC+"/"+f) for f in os.listdir(DOC) if f.startswith("nota")]
 p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 try:
-    time.sleep(.8); tap(*NOTE); time.sleep(.4); check("senza elenco: la nota arriva fino ai tasti", pix(500, 400) == pix(500, 300)); scrivi("ciao"); check("e si scrive come prima", nota() == "ciao", (nota(), os.listdir(DOC))); shot("g09-senza")
+    time.sleep(.8); nota_nuova(); time.sleep(.4); check("senza elenco: la nota arriva fino ai tasti", pix(500, 400) == pix(500, 300)); scrivi("ciao"); check("e si scrive come prima", nota() == "ciao", (nota(), os.listdir(DOC))); shot("g09-senza")
 finally:
     p.kill(); p.wait()
 print("ERRORI:", bad); sys.exit(bad != 0)

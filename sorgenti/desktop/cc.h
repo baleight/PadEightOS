@@ -70,7 +70,7 @@ static void cc_draw(void)
 {
     char t[200]; const char *s; int w = wifi_on(), y = CCY + 356;
     fill_a(0, 0, W, H, 0, 80);
-    rrect(CCX, CCY, CCW, CCH, 28, C(BOX_LOW), 256);
+    if (as_vetro) { rrect(CCX, CCY, CCW, CCH, 28, C(OUTLINE_VAR), 200); rrect(CCX + 1, CCY + 1, CCW - 2, CCH - 2, 28, C(BOX_LOW), 214); } else rrect(CCX, CCY, CCW, CCH, 28, C(BOX_LOW), 256);
     cc_tile(B_CCWIFI, SY_wifi, "Wi-Fi", w ? wf_cur[0] ? wf_cur : "Acceso" : "Spento", w);
     cc_tile(B_CCDARK, as_mode == AS_AUTO ? SY_routine : as_dark ? SY_dark_mode : SY_light_mode, "Tema", as_mode == AS_AUTO ? "Automatico" : as_dark ? "Scuro" : "Chiaro", as_dark);
     cc_tile(B_CCROT, rot_on ? SY_screen_rotation : SY_screen_lock_rotation, "Rotazione", rot_on ? "Automatica" : "Bloccata", rot_on);

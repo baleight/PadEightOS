@@ -6,7 +6,7 @@
 #define SS_W (PORT ? 736 : 496)
 static void sl_inval(void)                      // luminosita' o volume sono cambiati, o la tinta
 { if (scr == S_SYS && !dlg_on) inval(SS_X, SS_Y + 424, SS_W, 128); else if (sl_who == 3) inval_all(); cc_inval(); }
-static int sl_hue(int f) { int v = imin(AS_HUES - 1, f * AS_HUES / 1000); if (v == as_hue) return 0; as_hue = v; as_pick(); return 1; }
+static int sl_hue(int f) { int v = imin(AS_HUES - 1, f * AS_HUES / 1000); if (v == as_hue && !as_nome) return 0; te_via(); as_hue = v; as_pick(); return 1; }
 
 // ------------------------------------------------------------ righe
 static void ss_row(int id, int x, int y, int w, int h, const char *s, const char *t, const char *sub)       // simbolo, nome e, sotto, una spiegazione
@@ -21,7 +21,7 @@ static int ss_on(int i) { return i == 0 ? lock_on : i == 1 ? abl_on : i == 2 ? r
 static void ss_layout(void)
 {
     int i, x = SS_X, y = SS_Y, w = SS_W, k = (w - 8) / 2;
-    add(B_LOOK, x, y, w, 72, ST_ROW, 0);
+    add(B_LOOK, x, y, w, 72, ST_ROW, 0); add(B_AGAPRI, 24, SS_IY(0), PORT ? 352 : 468, PORT ? 60 : 76, ST_ROW, 0);
     for (i = 0; i < 4; i++) add(ss_sw[i].id, x, y + 84 + i * 52, w, 52, ST_ROW, 0);
     add(B_AUTOS, x, y + 308, w, 52, ST_ROW, 0); if (pb_switch() >= 0) add(B_SWMODE, x, y + 360, w, 52, ST_ROW, 0);
     add(B_VOLT, x, y + 432, 56, 56, ST_ROW, 0);
@@ -57,7 +57,8 @@ static void draw_sys(void)
         case 6: if (touch_ok) snprintf(v, sizeof v, "attivo, %d tocchi", seen); else strcpy(v, "in attesa del primo tocco"); break;
         case 7: strcpy(v, tcal[1] == 14744 && tcal[3] == 19660 && !tcal[0] && !tcal[2] ? "di fabbrica" : "personalizzata"); break;
         }
-        n = PORT ? 60 : 76; badge(x, y + (n - 40) / 2, s[i], C(SECONDARY_BOX), C(ON_SECONDARY_BOX));
+        n = PORT ? 60 : 76; if (!i) { if (down_on(B_AGAPRI)) rrect(24, y + 4, PORT ? 352 : 468, n - 8, 12, C(ON_SURFACE), 24); sym(PORT ? 344 : 460, y + (n - 24) / 2, SY_chevron_right, C(ON_SURFACE_VAR)); if (ae_new && ae_n && ae_state(AE + ae_n - 1) == SV_UP) avv_numero(PORT ? 336 : 446, y + n / 2 - 6); }
+        badge(x, y + (n - 40) / 2, s[i], C(SECONDARY_BOX), C(ON_SECONDARY_BOX));
         text(&f_small, x + 56, y + n / 2 - 21, k[i], C(ON_SURFACE_VAR)); text(width(&f_txt, v) > w ? &f_small : &f_txt, x + 56, y + n / 2 - 1, v, C(ON_SURFACE));
         if (i == 2 && btn(B_FAST)) { struct btn *b = btn(B_FAST); int r = b->x + b->w - 16; if (down_on(B_FAST)) rrect(b->x + 40, y + 6, b->w - 48, n - 12, 12, C(ON_SURFACE), 24); lever(r - 52, y + (n - 32) / 2, fast_chg, 0); textr(&f_small, r - 62, y + (n - f_small.h) / 2, "Veloce", C(ON_SURFACE_VAR)); }
         if (PORT ? i % 4 < 3 : i < 7) line(x + 56, y + n - 1, PORT ? 280 : 396);
@@ -67,7 +68,7 @@ static void draw_sys(void)
     card(x, y, w, 72); if (down_on(B_LOOK)) rrect(x, y, w, 72, 16, C(ON_SURFACE), 24);
     badge(x + 16, y + 16, SY_palette, C(PRIMARY_BOX), C(ON_PRIMARY_BOX)); text(&f_title, x + 72, y + 11, "Aspetto", C(ON_SURFACE));
     for (e = 0, i = 0; i < (int)(sizeof as_ready / sizeof as_ready[0]); i++) if (as_ready[i].h == as_hue) e = i + 1;
-    snprintf(v, sizeof v, "Tema %s, %s", as_mode == AS_DARK ? "scuro" : as_mode == AS_AUTO ? "automatico" : "chiaro", e ? as_ready[e-1].n : "tinta a scelta"); text(&f_small, x + 72, y + 39, v, C(ON_SURFACE_VAR));
+    snprintf(v, sizeof v, "Tema %s, %s", as_mode == AS_DARK ? "scuro" : as_mode == AS_AUTO ? "automatico" : "chiaro", as_nome ? as_nome : e ? as_ready[e-1].n : "tinta a scelta"); text(&f_small, x + 72, y + 39, v, C(ON_SURFACE_VAR));
     sym(x + w - 40, y + 24, SY_chevron_right, C(ON_SURFACE_VAR));
     card(x, y + 80, w, 216);
     for (i = 0; i < 4; i++) { ss_row(ss_sw[i].id, x, y + 84 + i * 52, w, 52, ss_sw[i].s, ss_sw[i].t, 0); lever(x + w - 72, y + 84 + i * 52 + 10, ss_on(i), 0); }
@@ -122,16 +123,16 @@ static void ax_draw(void)
     for (i = 0; i < 2; i++) { snprintf(b, sizeof b, "%d:00", i ? as_to : as_from); textc(&f_lab, i ? 418 : 194, 160, 68, 48, b, off ? mix(C(CARD), C(ON_SURFACE), 97) : C(ON_SURFACE)); }
     card(16, 232, w, 240); text(&f_title, 32, 244, "Colore principale", C(ON_SURFACE));
     for (i = 0; i < AX_READY; i++) {
-        int x = 32 + i * c + (c - 52) / 2, on = as_hue == as_ready[i].h, dn = down_on(B_LKHUE + i); const unsigned *r = as_roles[as_ready[i].h][as_dark];
+        int x = 32 + i * c + (c - 52) / 2, on = !as_nome && as_hue == as_ready[i].h, dn = down_on(B_LKHUE + i); const unsigned *r = as_roles[as_ready[i].h][as_dark];
         if (on || dn) edge(x - 4, 280, 60, 60, 30, 3, on ? C(ACCENT) : C(OUTLINE_VAR));
         rrect(x, 284, 52, 52, 26, r[C_PRIMARY], 256); if (on) sym(x + 14, 298, SY_check, r[C_ON_PRIMARY]);
         textc(&f_small, 32 + i * c, 342, c, 22, as_ready[i].n, on ? C(ACCENT) : C(ON_SURFACE_VAR));
     }
-    text(&f_small, 32, 382, "Oppure scegli la tinta", C(ON_SURFACE_VAR));
+    { char t[90]; snprintf(t, sizeof t, as_nome ? "Adesso c'è il tema %s: scegliendo un colore si toglie" : "Oppure scegli la tinta", as_nome); text(&f_small, 32, 382, t, C(ON_SURFACE_VAR)); }
     for (i = 0; i < AS_HUES; i++) { int a = 32 + i * (w - 32) / AS_HUES, z = 32 + (i + 1) * (w - 32) / AS_HUES, s0 = cx0, s1 = cx1; cx0 = imax(cx0, a); cx1 = imin(cx1, z); rrect(32, 420, w - 32, 32, 16, as_roles[i][as_dark][C_PRIMARY], 256); cx0 = s0; cx1 = s1; }
-    if (as_hue < AS_HUES) { int x = 32 + (2 * as_hue + 1) * (w - 32) / AS_HUES / 2; rrect(x - 7, 408, 14, 56, 7, C(CARD), 256); rrect(x - 4, 411, 8, 50, 4, C(ON_SURFACE), 256); }
+    if (!as_nome && as_hue < AS_HUES) { int x = 32 + (2 * as_hue + 1) * (w - 32) / AS_HUES / 2; rrect(x - 7, 408, 14, 56, 7, C(CARD), 256); rrect(x - 4, 411, 8, 50, 4, C(ON_SURFACE), 256); }
     card(16, 484, w, 104); text(&f_title, 32, 494, "Icone delle app", C(ON_SURFACE));
-    for (i = 0; i < 2; i++) seg(B_LKICON + i, i, 2, as_mono == i, ax_icons[i]);
+    for (i = 0; i < 2; i++) seg(B_LKICON + i, i, 2, !as_tile && as_mono == i, ax_icons[i]);
     if (!sf_path[0]) text(&f_small, 330, 614, "Vale subito, anche per le app nuove.", C(ON_SURFACE_VAR));
     if (PORT) { card(16, 660, w, 300); text(&f_title, 32, 670, "Anteprima", C(ON_SURFACE)); ax_sample(32, 704, w - 32, 244); }
     else { card(656, 48, 352, 656); text(&f_title, 672, 60, "Anteprima", C(ON_SURFACE)); ax_sample(672, 96, 320, 592); }
@@ -140,11 +141,11 @@ static int ax_action(int id)
 {
     if (id == B_LOOK) go(S_LOOK);
     else if (id >= B_LKMODE && id < B_LKMODE + 3) as_mode = id - B_LKMODE;
-    else if (id >= B_LKICON && id < B_LKICON + 2) as_mono = id - B_LKICON;
+    else if (id >= B_LKICON && id < B_LKICON + 2) te_via(), as_mono = id - B_LKICON;
     else if (id >= B_LKHOUR && id < B_LKHOUR + 4) { int *h = id < B_LKHOUR + 2 ? &as_from : &as_to; *h = (*h + ((id - B_LKHOUR) & 1 ? 1 : 23)) % 24; }
-    else if (id >= B_LKHUE && id < B_LKHUE + AX_READY) as_hue = as_ready[id - B_LKHUE].h;
+    else if (id >= B_LKHUE && id < B_LKHUE + AX_READY) te_via(), as_hue = as_ready[id - B_LKHUE].h;
     else if (id == B_LKPHOTO) { sf_clear(); say("Foto di sfondo tolta"); }
-    else if (id == B_LKRESET) { as_mode = as_hue = as_mono = 0; as_from = 20; as_to = 7; say("Aspetto iniziale"); }
+    else if (id == B_LKRESET) { te_via(); as_mode = as_hue = as_mono = 0; as_from = 20; as_to = 7; say("Aspetto iniziale"); }
     else return 0;
     as_pick(); save_conf(); inval_all(); return 1;
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_initramfs.py - l'initramfs si rilegge uguale, i programmi mancanti tornano da un Linux gia' pronto, i file di Apple non ci entrano."""
-import lzma, os, shutil, subprocess, sys, tempfile
+import hashlib, lzma, os, shutil, subprocess, sys, tarfile, tempfile
 QUI = os.path.dirname(os.path.abspath(__file__)); S = os.path.dirname(QUI); sys.path.insert(0, S)
 import initramfs
 W = tempfile.mkdtemp(); SOPRA = os.path.join(W, "sopra"); male = 0
@@ -17,6 +17,9 @@ try:
     nomi = list(v); check("ogni cartella prima di cio' che contiene", all(os.path.dirname(n) in ("", ".") or nomi.index(os.path.dirname(n)) < i for i, n in enumerate(nomi)))
     with subprocess.Popen(["cpio", "-it", "--quiet"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=False) as c: fuori = c.communicate(lzma.open(x).read())[0].decode().split("\n")
     check("cpio lo legge", fuori[:-1] == nomi, fuori[:5])
+    b = v["etc/base"][1].decode().splitlines(); check("etc/base: versione, nucleo e ogni file", b[0].startswith("versione ") and b[1].startswith("nucleo ") and len(b) == len(initramfs.COMPILATI) + 4 and "%s 755 bin/wifi" % hashlib.md5(v["bin/wifi"][1]).hexdigest() in b, b[:4])
+    g = [os.path.join(W, n) for n in "ab"]; r = [lancia("pacchetto", x, y) for y in g]; check("il pacchetto e' sempre uguale", not r[0].returncode and open(g[0], "rb").read() == open(g[1], "rb").read(), r[0].stderr)
+    t = tarfile.open(g[0]); check("elenco e file, senza /init", t.getnames()[0] == "elenco" and t.extractfile("elenco").read() == v["etc/base"][1] and t.extractfile("f/bin/wifi").read() == v["bin/wifi"][1] and len(t.getnames()) == len(b) - 1 and "f/init" not in t.getnames())
     os.remove(os.path.join(SOPRA, "bin/ipadui")); os.remove(os.path.join(SOPRA, "lib/wifi/brcmutil.ko"))
     p = lancia("fai", x + "2"); check("si ferma se manca un programma", p.returncode and "bin/ipadui" in p.stderr, p.stderr)
     p = lancia("prendi", x); e = os.stat(os.path.join(SOPRA, "bin/ipadui"))

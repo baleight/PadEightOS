@@ -28,5 +28,7 @@ cp "$S/VERSIONE" "$R/etc/versione"
 if [ -f "$K612/arch/arm/boot/zImage" ]; then
     cp "$K612/arch/arm/boot/zImage" "$D/zImage"; "$K612/scripts/dtc/dtc" -q -I dts -O dtb -o "$D/k48ap.dtb" "$S/kernel612/k48ap.dts"
 fi
+# il nucleo (kernel e device tree) da Internet non si cambia: bin/sistema rifiuta un Linux fatto per un altro
+cat "$D/zImage" "$D/k48ap.dtb" | sha256sum | cut -c1-16 >"$R/etc/nucleo"
 python3 -I "$S/initramfs.py" fai "$D/initramfs.cpio.xz"
 cp "$S/VERSIONE" "$D/VERSIONE"; (cd "$D" && sha256sum zImage k48ap.dtb initramfs.cpio.xz >SHA256SUMS && ls -l && cat SHA256SUMS)

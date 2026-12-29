@@ -9,16 +9,23 @@ static int as_night(void)                       // con "automatico": adesso e' s
     int h = wall() > 1700000000 ? wall() / 3600 % 24 : 12;
     return as_from == as_to ? 0 : as_from > as_to ? h >= as_from || h < as_to : h >= as_from && h < as_to;
 }
+// Un'app puo' vestire tutto il sistema (Tema Gleam): riempie questi e poi chiama as_pick(). Vuoti, vale quello scelto in Aspetto. Li svuota lei, quando si toglie.
+static const unsigned *as_tema[2], (*as_tile)[2][2]; static const char *as_nome; static int as_vetro;       // i ruoli, chiaro e scuro; fondo e simbolo delle icone, come as_icon; come si chiama; 1 = pannelli di vetro sopra lo sfondo
 static void inval_all(void);
 static int as_deep(void);                       // la schermata di adesso e' scura con qualunque tema: filmati, foto intere, Terminale
 static void as_pick(void)                       // la tavolozza giusta, prima di ogni disegno; se cambia si ridisegna tutto
 {
     int d = as_mode == AS_DARK || (as_mode == AS_AUTO && as_night()); const unsigned *t;
     if (d != as_dark) { as_dark = d; inval_all(); }
-    as_dk = d || as_deep(); t = as_roles[as_hue][as_dk]; if (t != as_c) { as_c = t; inval_all(); }
+    as_dk = d || as_deep(); t = as_tema[as_dk] ? as_tema[as_dk] : as_roles[as_hue][as_dk]; if (t != as_c) { as_c = t; inval_all(); }
 }
-static int over;                                // si disegna sopra la foto dello sfondo (scurita da foto.c quanto basta): le scritte sono bianche
-#define OV(ruolo) (over ? RGB(255,255,255) : C(ruolo))
+static int over;                                // si disegna sopra la foto dello sfondo. 1: scurita da foto.c quanto basta, le scritte sono bianche; 2: chiara (sfondo.h), le scritte sono scure con qualunque tema
+#define OV(ruolo) (over == 2 ? RGB(18,22,34) : over ? RGB(255,255,255) : C(ruolo))
+static int vetro(int x, int y, int w, int h, int r, int giu)     // un pannello di vetro sopra lo sfondo, col bordo che prende luce; 0 = qui il vetro non c'e'
+{
+    if (!over || !as_vetro) return 0;
+    rrect(x, y, w, h, r, RGB(255,255,255), over == 2 ? 190 : 84); rrect(x + 1, y + 1, w - 2, h - 2, r - 1, over == 2 ? RGB(236,241,248) : RGB(20,26,40), (over == 2 ? 130 : 96) + (giu ? 60 : 0)); return 1;
+}
 static unsigned held(unsigned c, unsigned on) { return mix(c, on, 34); }        // premuto: un velo del colore di quello che c'e' sopra
 
 // ------------------------------------------------------------ icone delle app
@@ -50,13 +57,23 @@ static void sym_at(int x, int y, int s, const char *t, unsigned c)      // un si
 // Il quadrato colorato col simbolo: lato s. Tutte le icone hanno lo stesso tono, chiaro o scuro: cambia la tinta (0..AS_HUES-1).
 static void app_tile(const struct icon *ic, int hue, const char *name, void (*more)(int x, int y, int s, unsigned c, unsigned bg), int x, int y, int s, int down)
 {
-    const unsigned *q = as_icon[hue % AS_HUES][as_dark]; unsigned bg = as_mono ? C(PRIMARY_BOX) : q[0], fg = as_mono ? C(ON_PRIMARY_BOX) : q[1]; int k = (s * ICON + 46) / 92;
+    const unsigned *q = (as_tile ? as_tile : as_icon)[hue % AS_HUES][as_dark]; int mono = as_mono && !as_tile, i; unsigned bg = mono ? C(PRIMARY_BOX) : q[0], fg = mono ? C(ON_PRIMARY_BOX) : q[1]; int k = (s * ICON + 46) / 92;
     if (down) bg = held(bg, fg);
-    rrect(x, y, s, s, (s * 28 + 46) / 92, bg, 256);
+    if (!as_tile) rrect(x, y, s, s, (s * 28 + 46) / 92, bg, 256);
+    else {                                      // con un tema: piu' chiara in alto, a fasce
+        int s0 = cy0, s1 = cy1;
+        for (i = 0; i < 23; i++) { cy0 = imax(s0, y + s * i / 23); cy1 = imin(s1, y + s * (i + 1) / 23); if (cy0 < cy1) rrect(x, y, s, s, (s * 28 + 46) / 92, mix(bg, i < 12 ? RGB(255,255,255) : 0, i < 12 ? (12 - i) * 7 / 2 : (i - 11) * 3 / 2), 256); }
+        cy0 = s0; cy1 = s1;
+    }
     if (ic) mask_at(ic->px, ICON, x + (s - k) / 2, y + (s - k) / 2, k, fg);
     else { char b[8]; const char *e = name; utf8(&e); strlcpy(b, name, e - name + 1); textc(&f_big, x, y, s, s, b, fg); }
     if (more) more(x, y, s, fg, bg);
 }
+
+// L'icona di un'app. Un tema puo' avere le sue figure: as_figura la disegna per nome e risponde 1, o 0 se ci pensa il sistema.
+static int (*as_figura)(const struct icon *ic, int hue, const char *name, int x, int y, int s, int down);
+static void app_fig(const struct icon *ic, int hue, const char *name, void (*more)(int x, int y, int s, unsigned c, unsigned bg), int x, int y, int s, int down)
+{ if (!as_figura || !as_figura(ic, hue, name, x, y, s, down)) app_tile(ic, hue, name, more, x, y, s, down); }
 
 // ------------------------------------------------------------ componenti
 static void card(int x, int y, int w, int h) { rrect(x, y, w, h, 16, C(CARD), 256); }

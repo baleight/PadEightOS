@@ -26,7 +26,7 @@ enum { GS_POSTA, GS_AGENDA, GS_CONT, GS_YT };
 static const struct { const char *nome, *id, *sim, *che, *una, *tante, *file; char lett; int ogni; } gs_c[GS_N] = {         // ogni: minuti fra un giro e l'altro
     {"Posta", "posta", SY_mail, "Le email di Gmail, senza una password a parte", 0, 0, 0, 'T', 0},
     {"Agenda", "agenda", SY_event, "Gli impegni di Google Calendar, accanto ai tuoi", "un impegno", "impegni", "agenda.txt", 'A', 30},
-    {"Contatti", "contatti", SY_contacts, "I contatti di Google, anche in Posta e in Agenda", "un contatto", "contatti", "contatti.vcf", 'C', 360},
+    {"Contatti", "contatti", SY_contacts, "I contatti di Google, anche in Agenda", "un contatto", "contatti", "contatti.vcf", 'C', 360},
     {"YouTube", "youtube", SY_slideshow, "Le tue iscrizioni, aggiunte a quelle dell'iPad", "un'iscrizione", "iscrizioni", "iscrizioni.txt", 'Y', 1440}};
 static struct { char cl[204], se[204], ri[1004], chi[200]; int avuti, cose; } gs;      // il permesso: per che cosa Google l'ha dato (avuti), e quello che si usa (cose), un bit l'uno. Niente ri = non collegato
 static int gs_pid, gs_in = -1, gs_ev = -1, gs_wifi, gs_via, gs_st[GS_N], gs_num[GS_N], gs_vuole = 7;   // gs_via: il permesso non vale piu'; gs_st: 1 = chiesto; gs_vuole: quello scelto per il prossimo collegamento, senza YouTube finche' non lo si accende (gs_rischio)
@@ -159,9 +159,15 @@ static void gs_salutato(int bene)
     gs_addio = 0; gs_ferma(); gs_lavoro(15); gs_mostra();
     if (bene) say("Account scollegato"); else two_lines("Scollegato dall'iPad", "Google però non ha risposto. Per togliere il permesso anche lì: myaccount.google.com, App e servizi di terze parti.");
 }
-static int gs_collega(int v)                    // la pagina di Google si apre nel Navigatore, e il permesso torna in GS_NUOVO
+#ifdef UI_TEST
+#define GS_PONV NSDIR "/posta.nv"               // sul PC i programmi delle app stanno tutti insieme, e "nv" ce l'ha anche il Navigatore
+#else
+#define GS_PONV PROG("posta", "nv")
+#endif
+static int gs_da(void) { return exists(GS_PONV); }          // da quale riga: la Posta 2 e' un programma del PC, e all'account ci pensa li'
+static int gs_collega(int v)                    // la pagina di Google si apre in Chrome, e il permesso torna in GS_NUOVO
 {
-    char u[60] = "google:"; gs_nomi(v, u + 7);
+    char u[60] = "google:"; if (gs_da()) v &= ~1; gs_nomi(v, u + 7);
     if (!(nv_stato() & 1)) return ap_want("Navigatore");
     if (!nv_open(u, 1)) { gg_on = 0; strcpy(ae_want, "Navigatore"); ae_look(ae_want); inval_all(); say("Prima aggiorna il Navigatore"); }
     return 1;
@@ -238,7 +244,7 @@ static int gs_c_e(int i) { return ap_id(gs_c[i].id) != 0; }     // l'app e' inst
 static const char *gs_che(void)
 {
     static char b[330];
-    if (!gs.ri[0]) return gs_addio ? "Tolgo il permesso..." : "È facoltativo. Scegli quali app possono usare il tuo account: poi si apre la pagina di Google, nel Navigatore, e lì confermi. Le app possono solo leggere; la Posta anche spedire e cancellare.";
+    if (!gs.ri[0]) return gs_addio ? "Tolgo il permesso..." : gs_da() ? "È facoltativo. Scegli quali app possono usare il tuo account: poi si apre la pagina di Google, in Internet, e lì confermi. Le app possono solo leggere." : "È facoltativo. Scegli quali app possono usare il tuo account: poi si apre la pagina di Google, in Internet, e lì confermi. Le app possono solo leggere; la Posta anche spedire e cancellare.";
     if (gs_via) return "Google non accetta più il permesso: forse l'hai tolto, o è scaduto. Collega di nuovo l'account: quello che era già arrivato resta.";
     snprintf(b, sizeof b, "Collegato%s%s. Il permesso sta solo sull'iPad, e si aggiorna da solo quando c'è Internet: il PC non serve più.", gs.chi[0] ? " a " : "", gs.chi); return b;
 }
@@ -246,20 +252,20 @@ static int gs_y(void) { return TOPH + 84 + imax(56, para_h(&f_txt, W - 232, gs_c
 static void gs_layout(void)
 {
     int y = gs_y() - 72, i, k = 0; for (i = 1; i < GS_N; i++) k |= gs_st[i];
-    if (!gs.ri[0] || gs_via) add(B_GSGO, 148, y, 220, 48, gs_addio || (!gs_vuole && !gs.ri[0]) ? ST_OFF : ST_ACC, gs_via ? "Collega di nuovo" : "Collega");
+    if (!gs.ri[0] || gs_via) add(B_GSGO, 148, y, 220, 48, gs_addio || (!(gs_vuole >> gs_da()) && !gs.ri[0]) ? ST_OFF : ST_ACC, gs_via ? "Collega di nuovo" : "Collega");
     else add(B_GSORA, 148, y, 220, 48, k || gs.cose < 2 ? ST_OFF : ST_NORM, k ? "Aggiorno..." : SY_refresh "  Aggiorna adesso");
     if (gs.ri[0]) add(B_GSVIA, 380, y, 140, 48, ST_OUT, "Scollega");
-    for (i = 0; i < GS_N; i++) add(B_GSCO + i, 20, gs_y() + 8 + i * GS_RH, W - 40, GS_RH, ST_ROW, 0);
+    for (i = gs_da(); i < GS_N; i++) add(B_GSCO + i, 20, gs_y() + 8 + (i - gs_da()) * GS_RH, W - 40, GS_RH, ST_ROW, 0);
 }
-static int gs_si(int i) { return (gs.ri[0] ? gs.cose : gs_c_e(i) ? gs_vuole : 0) >> i & 1; }
+static int gs_si(int i) { return i < gs_da() ? 0 : (gs.ri[0] ? gs.cose : gs_c_e(i) ? gs_vuole : 0) >> i & 1; }
 static void gs_draw(void)
 {
-    int y = gs_y(), i, on = gs.ri[0] && !gs_via; char b[120], h[8];
+    int y = gs_y(), da = gs_da(), i, on = gs.ri[0] && !gs_via; char b[120], h[8];
     card(12, TOPH + 12, W - 24, y - TOPH - 24); rrect(36, TOPH + 40, 84, 84, 28, C(SECONDARY_BOX), 256); sym(66, TOPH + 70, on ? SY_check : gs_via ? SY_warning : SY_account_circle, C(ON_SECONDARY_BOX));
     text(&f_title, 148, TOPH + 36, "Nelle app dell'iPad", C(ON_SURFACE)); para(&f_txt, 148, TOPH + 72, W - 232, gs_che(), C(ON_SURFACE_VAR));
-    card(12, y, W - 24, GS_N * GS_RH + 16);
-    for (i = 0; i < GS_N; i++) {
-        int yy = y + 8 + i * GS_RH, c = gs_c_e(i), si = gs_si(i); const char *s = gs_c[i].che;
+    card(12, y, W - 24, (GS_N - da) * GS_RH + 16);
+    for (i = da; i < GS_N; i++) {
+        int yy = y + 8 + (i - da) * GS_RH, c = gs_c_e(i), si = gs_si(i); const char *s = gs_c[i].che;
         veil(B_GSCO + i, 20, yy + 2, W - 40, GS_RH - 4, 12);
         if (!c) s = "Non è installata: tocca per vederla in AppStorEight";
         else if (on && si && gs_st[i] && i) s = "Scarico...";
@@ -270,7 +276,7 @@ static void gs_draw(void)
         item(-1, 20, yy, W - 40 - 76, GS_RH, gs_c[i].sim, on && si && gs_err[i][0] ? TN_WARN : si ? TN_MAIN : TN_PLAIN, gs_c[i].nome, s, 0, 0); if (i < GS_N - 1) item_line(20, yy, W - 40, GS_RH);
         lever(W - 20 - 68, yy + (GS_RH - 32) / 2, si, !c || (gs_via && gs.ri[0]));
     }
-    y += GS_N * GS_RH + 28;
+    y += (GS_N - da) * GS_RH + 28;
     for (i = 0; i < GS_N; i++) if (on && gs_si(i) && gs_err[i][0]) { snprintf(b, sizeof b, "%s: %s.", gs_c[i].nome, gs_err[i]); notice(12, y, W - 24, SY_warning, TN_WARN, b); return; }
     if (gs_si(GS_YT)) { notice(12, y, W - 24, SY_warning, TN_WARN, GS_RISCHIO); return; }
     if (!gs.ri[0] && !gs_addio) notice(12, y, W - 24, SY_info, TN_PLAIN, "La prima volta serve un passo sul PC, una volta sola: crei un progetto Google tutto tuo, così il permesso è fra te e Google. Lo spiega il file GOOGLE.md, accanto al programma del Navigatore.");
@@ -290,7 +296,7 @@ static int gs_azione(int id)
     if (gs.cose >> i & 1) { gs.cose &= ~(1 << i); gs_st[i] = 0; gs_pulisci(1 << i); gs_salva(); }
     else if (gs.avuti >> i & 1) { gs.cose |= 1 << i; gs_salva(); gs_poi[i] = t_ms; }
     else if (gs_vuole = gs.cose | 1 << i, i == GS_YT) gs_rischio(B_GSALTRO);
-    else { snprintf(t, sizeof t, "Aggiungere %s?", gs_c[i].nome); ask(B_GSALTRO, t, "Serve un altro sì nella pagina di Google.", "Continua", 0); strcpy(dlg.l2, "Si apre nel Navigatore, col PC collegato."); }
+    else { snprintf(t, sizeof t, "Aggiungere %s?", gs_c[i].nome); ask(B_GSALTRO, t, "Serve un altro sì nella pagina di Google.", "Continua", 0); strcpy(dlg.l2, "Si apre in Internet, col PC collegato."); }
     inval_all(); return 1;
 }
 static int gs_conferma(int act)

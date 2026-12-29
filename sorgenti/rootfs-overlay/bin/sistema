@@ -1,0 +1,99 @@
+#!/bin/sh
+# sistema - aggiorna Linux da Internet, senza il PC. Linux sta in un file che da qui non si puo' riscrivere (la "base", messa col cavo): i file nuovi
+# si tengono con le app, in /app/.sistema/VERSIONE, e a ogni avvio si mettono al posto di quelli della base. Sono collegamenti: in RAM non pesano due volte.
+#   sistema installa FILE   prepara la versione nuova; vale dal prossimo avvio
+#   sistema avvio           da /init: mette al loro posto i file della versione scelta
+#   sistema conferma        la versione in prova funziona (lo dice l'interfaccia, dopo un po' che gira)
+#   sistema togli           si torna alla base, dal prossimo avvio
+# La prima volta una versione nuova e' in prova: se non arriva la conferma l'iPad si riavvia da solo e torna quella di prima. Lo stesso se si blocca
+# e lo si riavvia a mano. Il pacchetto e' un .tar.gz con "elenco" (il /etc/base della versione nuova) e f/, i suoi file; la firma l'ha gia'
+# controllata chi l'ha scaricato (../../browser/negozio.h). /etc/base: "versione V", "nucleo N", poi "md5 permessi percorso" di ogni file.
+# In /tmp/sistema.stato: BUONA NUOVA ESITO. BUONA: quella che si usa (- e' la base); ESITO della NUOVA: ok (non ce n'e'), nuovo, prova, guasto.
+# Kernel e /init non si cambiano cosi': se il nucleo e' un altro serve il PC.
+# Le variabili con :? fermano lo script se sono vuote: qui si cancella e si sostituisce a partire dalla radice.
+export PATH=${PATH_PROVA:-/bin:/sbin:/usr/bin:/usr/sbin}; D=${RADICE:-/.}; A=${APPDIR:-$D/app}; R=${RUNDIR:-$D/tmp}; E=$D/etc/base; S=$A/.sistema; N=$A/.sis
+no() { echo "$*"; exit 1; }
+campo() { busybox sed -n "s/^$1 //p" "$2" 2>/dev/null | busybox head -n 1; }
+righe() { busybox grep '^[0-9a-f]\{32\} [0-7]\{3\} [A-Za-z0-9_][A-Za-z0-9._/-]*$' "$1" | busybox grep -v '\.\.'; }
+md5() { busybox md5sum <"$1" | busybox cut -c1-32; }
+leggi() { B=; V=; X=; read -r B V X 2>/dev/null <$R/sistema.stato; B=${B:--}; V=${V:--}; X=${X:-ok}; }
+metti() { echo "$1 $2 $3" >$R/sistema.stato~ && busybox mv $R/sistema.stato~ $R/sistema.stato; }
+salva() { [ ! -x $D/bin/memo ] || $D/bin/memo salva >/dev/null 2>&1; }
+via() { busybox rm -rf "${S:?}/${1:?}"; }       # una versione tenuta da parte
+pulisci() { busybox rm -rf "${A:?}/.sis" "${A:?}/.uso"; }
+solo() { i=0; while ! busybox mkdir $A/.uso 2>/dev/null; do i=$((i + 1)); [ $i -gt 40 ] && break; busybox sleep 1; done; trap pulisci EXIT; }      # una alla volta, con bin/app
+libera() { pulisci; trap - EXIT; }
+tenute() { e=; read -r e _ 2>/dev/null <$R/app.stato; [ "$e" = ok ] || [ -z "$e" ]; }         # la memoria interna le ha prese
+restano() { for d in $S/*; do d=${d##*/}; [ ! -d "$S/$d" ] || [ "$d" = "$1" ] || via "$d"; done; }       # solo questa versione
+applica() {                                     # ogni file si sostituisce in un colpo solo: chi usa quello di prima lo tiene
+    [ -d $S/$1/f ] || return 1
+    (cd $S/$1/f && busybox find . -type f) | while read -r f; do
+        f=${f#./}; busybox mkdir -p "$D/${f%/*}"; busybox ln -f "$S/$1/f/$f" "$D/$f.~" && busybox mv -f "$D/$f.~" "$D/$f"
+    done
+    while read -r f; do busybox rm -f "${D:?}/${f:?}"; done <$S/$1/togli
+    [ ! -f $S/$1/f/bin/touchd ] || busybox pkill -x touchd      # riparte da solo, nuovo (init.sh)
+}
+case $1 in
+installa)
+    [ -s "$2" ] || no "Il pacchetto non c'è"
+    [ -s $E ] || no "Questo Linux si aggiorna solo dal PC"
+    solo; busybox rm -rf "${A:?}/.sis"; busybox mkdir -p $N; busybox tar xzf "$2" -C $N 2>/dev/null || no "Il pacchetto è rovinato"
+    [ -s $N/elenco ] && [ -z "$(busybox find $N ! -type f ! -type d)" ] || no "Il pacchetto è rovinato"
+    v=$(campo versione $N/elenco); case $v in ''|*[!0-9.]*|.*) no "Il pacchetto è rovinato" ;; esac
+    [ "$(campo nucleo $N/elenco)" = "$(campo nucleo $E)" ] || no "Questa versione cambia anche il kernel: si installa dal PC"
+    leggi; [ "$v" != "$B" ] || no "C'è già"
+    righe $E >$N/1; righe $N/elenco >$N/2; [ -s $N/2 ] && [ $(busybox wc -l <$N/elenco) -eq $(($(busybox wc -l <$N/2) + 2)) ] || no "Il pacchetto è rovinato"
+    busybox grep -Fxf $N/1 $N/2 | while read -r m p f; do busybox rm -f "${N:?}/f/${f:?}"; done         # quelli uguali alla base ci sono gia'
+    busybox grep -Fxvf $N/1 $N/2 >$N/3
+    [ "$(busybox find $N/f -type f | busybox wc -l)" -eq "$(busybox wc -l <$N/3)" ] || no "Il pacchetto è rovinato"
+    while read -r m p f; do
+        [ -f "$N/f/$f" ] && [ "$(md5 "$N/f/$f")" = $m ] && busybox chmod $p "$N/f/$f" || no "Il pacchetto è rovinato"
+        [ -f "$S/$B/f/$f" ] && busybox cmp -s "$S/$B/f/$f" "$N/f/$f" && busybox ln -f "$S/$B/f/$f" "$N/f/$f"
+    done <$N/3
+    busybox cut -d' ' -f3 $N/2 >$N/4; busybox cut -d' ' -f3 $N/1 | busybox grep -Fxvf $N/4 >$N/togli
+    md5 $E >$N/base; busybox rm -f $N/elenco $N/1 $N/2 $N/3 $N/4
+    busybox mkdir -p $S; restano "$B"
+    busybox mv $N $S/$v || no "Memoria piena"
+    metti $B $v nuovo; : >$R/sistema.riavvia; libera; salva
+    if ! tenute && [ -d $S/$B ]; then           # tutte e due non ci stanno: se la nuova non va si torna alla base
+        busybox rm -rf "${R:?}/sistema.prima"; busybox mv $S/$B $R/sistema.prima; metti - $v nuovo; salva
+        tenute || busybox mv $R/sistema.prima $S/$B
+        busybox rm -rf "${R:?}/sistema.prima"
+    fi
+    if ! tenute; then
+        via "$v"; busybox rm -f $R/sistema.riavvia; metti $B - ok; salva; no "Nella memoria interna non c'è posto: togli qualche app"
+    fi
+    echo "$v" ;;
+avvio)
+    busybox mkdir $R/sistema.turno 2>/dev/null || exit 1        # /init si e' stancato di aspettare: troppo tardi
+    [ -d $S ] || exit 0
+    leggi; i=$(md5 $E)
+    for d in $S/*; do [ ! -d "$d" ] || [ "$(busybox cat $d/base 2>/dev/null)" = "$i" ] || via "${d##*/}"; done       # la base e' cambiata (dal PC): vale quella
+    if [ $X = ok ] && [ ! -d $S/$B ]; then for d in $S/*; do [ -d $d ] && V=${d##*/} X=nuovo; done; B=-; fi     # le scelte si sono perse, i file no
+    [ -d $S/$B ] || B=-
+    case $X in
+    nuovo)
+        if [ ! -d $S/$V ]; then metti $B - ok
+        else
+            metti $B $V prova
+            if salva; then                      # prima si scrive che e' una prova: se si blocca tutto, il prossimo avvio lo sa
+                busybox mkdir -p $D/.base; busybox ln -f $D/bin/busybox $D/.base/busybox
+                applica $V
+                ( $D/.base/busybox sleep ${ATTESA:-180}; [ -e $R/sistema.viva ] || ${RIAVVIA:-$D/.base/busybox reboot -f} ) </dev/null >/dev/null 2>&1 &
+                exit 0
+            fi
+            metti $B $V nuovo
+        fi ;;
+    prova) via "$V"; metti $B $V guasto; echo $V >$R/sistema.guasta ;;
+    esac
+    [ $B = - ] || applica $B ;;
+conferma)
+    leggi; [ $X = prova ] || exit 0
+    $D/browser/nsfb --negozio - prova </dev/null >/dev/null 2>&1; [ $? = 2 ] || no "Internet non parte"       # e' la sua risposta a un ordine che non conosce: senza, non ci si aggiorna piu'
+    : >$R/sistema.viva; metti $V - ok; restano "$V"; salva ;;
+togli)
+    solo; busybox rm -rf "${A:?}/.sistema"; metti - - ok; libera
+    if [ "$(campo versione $E)" = "$(busybox cat $D/etc/versione 2>/dev/null)" ]; then busybox rm -f $R/sistema.riavvia; else : >$R/sistema.riavvia; fi
+    salva; exit 0 ;;
+*) echo "uso: sistema installa FILE | avvio | conferma | togli"; exit 2 ;;
+esac

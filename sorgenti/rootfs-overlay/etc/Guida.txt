@@ -9,7 +9,7 @@ In Sistema, Collaudo guidato prova con te touch, tasti, suono e sensori: ci vogl
 
 ## Gesti
 Dal bordo in basso, dito verso l'alto: si torna alla Home.
-Dal bordo in basso, dito verso l'alto e poi fermo: app recenti. Un tocco le riapre, la crocetta le chiude.
+Dal bordo in basso, dito verso l'alto e poi fermo: app recenti. La pagina segue il dito e diventa una scheda. Un tocco le riapre, la crocetta le chiude.
 Barra in alto, un tocco o dito verso il basso: centro di controllo, con luce, volume, Wi-Fi e musica. «Luce calda» riposa gli occhi la sera.
 Due dita: ingrandiscono foto, pagine PDF, siti e mappe. Anche un doppio tocco ingrandisce le foto.
 Nella Home, dito verso il basso: Cerca.
@@ -25,7 +25,7 @@ In Internet, il dito fermo su un collegamento lo apre in un'altra scheda o ne co
 Nelle Note, Annulla torna indietro di un passo.
 
 ## Aspetto
-In Sistema, Aspetto: tema chiaro, scuro o automatico (scuro la sera, agli orari che vuoi tu), il colore principale e le icone. Il cambiamento vale subito per tutto l'iPad. Il tema si cambia anche dal centro di controllo.
+In Sistema, Aspetto: tema chiaro, scuro o automatico (scuro la sera, agli orari che vuoi tu), il colore principale e le icone. Il cambiamento vale subito per tutto l'iPad. Con l'app Tema Gleam, da AppStorEight, tutto l'iPad prende i colori, gli sfondi e i pannelli di vetro di GleamOS; spegnendola torna com'era. Il tema si cambia anche dal centro di controllo.
 Per avere una foto dietro la Home, aprila con Foto e tocca Sfondo.
 
 ## Codice
@@ -39,31 +39,31 @@ Levetta sul fianco: blocca la rotazione, oppure toglie l'audio. Si sceglie in Si
 
 # Le app
 
-Con il Wi-Fi collegato funzionano da sole, senza PC. Solo Pannello e Navigatore hanno bisogno del PC.
+Con il Wi-Fi collegato funzionano da sole, senza PC. Solo Pannello e Chrome in Internet hanno bisogno del PC.
 
 ## AppStorEight
 Un tocco su un'app mostra che cosa fa, quanto pesa e i bottoni per installarla, aggiornarla o toglierla. Le app restano anche dopo lo spegnimento. Togliendone una, i suoi documenti restano sull'iPad.
 Se un'app si blocca più volte, l'iPad la ferma da solo: da qui si può riprovare o reinstallarla.
 ## Internet
-Tocca «Cerca o indirizzo» in basso per scrivere un sito o una ricerca. I siti molto pesanti possono non vedersi bene.
-Il numero nel quadratino apre le schede: fino a otto pagine insieme, e si cambia con un tocco.
-Il pulsante Leggi mostra solo il testo della pagina, come in un libro. Inizio riporta alla ricerca, ai preferiti e alle ultime pagine viste.
+Col cavo attaccato e il PC pronto, Internet apre Chrome, che gira sul PC: i siti si vedono interi, con i video e l'audio. Senza PC usa il browser dell'iPad, più semplice: i siti molto pesanti possono restare vuoti.
+La scelta la fa da solo. Se preferisci sempre il browser dell'iPad, tocca l'ingranaggio e spegni «Usa Chrome del PC».
+In tutti e due: la stella mette la pagina fra i preferiti, che stanno nella barra in alto; i tre puntini li mostrano tutti, per riordinarli, rinominarli o toglierli. L'ingranaggio apre le impostazioni: motore di ricerca, pagina che si apre per prima, grandezza dei caratteri.
+Col browser dell'iPad tocca «Cerca o indirizzo» in basso per scrivere un sito o una ricerca. Il numero nel quadratino apre le schede, fino a otto. Il libro mostra solo il testo della pagina, lo schermo la apre in Chrome, la casa riporta alla ricerca e alle ultime pagine viste. Google vuole il PC: senza, cerca DuckDuckGo.
 I file si scaricano toccandoli: con l'app Libri i PDF e i libri EPUB si aprono da soli, e Indietro riporta alla pagina. Per tenerli tocca Salva nella striscia in basso; con Chiudi spariscono.
-## Navigatore
-È Google Chrome: gira sul PC e si usa dall'iPad, col cavo attaccato. Apre anche i siti che in Internet non si vedono bene, con i video e l'audio. Sul PC deve girare navigatore.py, che si trova con le istruzioni insieme alle app di AppStorEight.
-La tastiera compare da sola dove si scrive. Due dita ingrandiscono, il dito fermo apre il menu. A- e A+ cambiano la grandezza, Pagina intera toglie le barre.
-I file scaricati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si scelgono anche quelli da mandare a un sito.
-Col PC collegato i siti toccati nelle altre app si aprono qui, altrimenti in Internet. I video di YouTube si aprono sempre nell'app YouTube, se c'è.
+Con Chrome la tastiera compare da sola dove si scrive. Due dita ingrandiscono, il dito fermo apre il menu. A- e A+ cambiano la grandezza, Pagina intera toglie le barre. I file scaricati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si scelgono anche quelli da mandare a un sito.
+Per avere Chrome servono la parte «Navigatore» di AppStorEight e, sul PC, navigatore.py, che si trova con le istruzioni insieme alle app.
+I siti toccati nelle altre app si aprono qui. I video di YouTube si aprono sempre nell'app YouTube, se c'è.
 ## Account Google
-Non è obbligatorio. In AppStorEight tocca Account, poi Entra: la pagina di Google si apre nel Navigatore, e da lì Gmail, YouTube, Drive, Calendar e gli altri siti di Google ti riconoscono. Esci toglie l'accesso.
-Per usare l'account anche in Posta, Agenda e Contatti: nella stessa pagina tocca «Nelle app dell'iPad», scegli le app e poi Collega. La prima volta serve un passo sul PC, spiegato nel file GOOGLE.md accanto a navigatore.py. Dopo il PC non serve più.
+Non è obbligatorio. In AppStorEight tocca Account, poi Entra: la pagina di Google si apre in Internet, col PC collegato, e da lì Gmail, YouTube, Drive, Calendar e gli altri siti di Google ti riconoscono. Esci toglie l'accesso.
+Per usare l'account anche in Agenda e Contatti: nella stessa pagina tocca «Nelle app dell'iPad», scegli le app e poi Collega. La prima volta serve un passo sul PC, spiegato nel file GOOGLE.md accanto a navigatore.py. Dopo il PC non serve più.
 Impegni e contatti di Google sull'iPad si leggono soltanto: si cambiano dal telefono. Scollega li toglie dall'iPad, e su Google restano.
 ## Posta
-La prima volta scrivi nome, indirizzo e password; se hai collegato l'account Google basta toccare Usa questo. Altrimenti Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail non si possono usare.
-Un tocco apre il messaggio; tenendolo premuto se ne scelgono più d'uno. Un messaggio non spedito resta come bozza. Gli allegati si aprono o si salvano nei Documenti.
-La password resta scritta nella memoria dell'iPad, senza cifratura: chi ha in mano l'iPad può leggere la posta. In Account si può togliere.
+È Geary, un programma di posta che gira sul PC e si usa da qui: servono il cavo e, sul PC, Geary e posta.py, che si trova con le istruzioni insieme alle app. Senza PC compare «Collega il PC».
+La prima volta scrivi nome, indirizzo e password. Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail di solito non si possono usare.
+Un tocco apre il messaggio, due dita ingrandiscono. Gli allegati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si scelgono anche quelli da spedire. Le foto e i file dell'iPad si spediscono con Invia.
+Account, password e messaggi restano sul PC: chi usa il tuo PC può leggerli.
 ## Contatti
-Per averli tutti, esporta la rubrica del telefono in un file .vcf e spediscilo a te stesso: aprendolo da Posta i contatti restano sull'iPad. Oppure collega l'account Google, e si aggiornano da soli. I compleanni compaiono in Agenda.
+Per averli tutti, esporta la rubrica del telefono in un file .vcf e mandalo dal PC con invia.py: aprendolo da File i contatti restano sull'iPad. Oppure collega l'account Google, e si aggiornano da soli. I compleanni compaiono in Agenda.
 ## Libri
 Il pulsante Biblioteca cerca fra i libri gratuiti di Project Gutenberg, con i classici italiani: si scaricano con un tocco e restano sull'iPad. Il pulsante Elimina toglie quelli già letti.
 Mentre leggi, Indice mostra i capitoli, una barra per andare avanti o indietro e la ricerca di una parola nel testo.
@@ -86,10 +86,13 @@ Col cavo attaccato lo schermo resta sempre acceso; a batteria si spegne come al 
 ## Musica e radio
 Suona i brani copiati dal PC, le radio e i podcast, anche a schermo spento. Per aggiungere una radio scrivi nel file radio.txt dei Documenti una riga così: Nome|indirizzo.
 ## Agenda
-Tocca un giorno per scrivere un impegno; con un orario davanti, per esempio 15:30, l'iPad avvisa. Un tocco su un impegno lo mostra per intero. Gli inviti ricevuti per posta (file .ics) ci finiscono aprendoli.
+Tocca un giorno per scrivere un impegno; con un orario davanti, per esempio 15:30, l'iPad avvisa. Un tocco su un impegno lo mostra per intero. Gli inviti (file .ics) ci finiscono aprendoli da File.
 ## Note
+Si apre sull'elenco delle note, la più recente in cima. Un tocco ne apre una, Nuova nota ne comincia un'altra, Indietro salva e torna all'elenco.
 Sopra la tastiera ci sono le parole suggerite: un tocco finisce la parola che stai scrivendo, con gli accenti giusti.
 Il pulsante Elenco mette una casella davanti alla riga: tocca la casella per spuntarla. A tastiera chiusa basta toccare la voce.
+## Disegno
+Si apre sui disegni salvati, il più recente in cima. Un tocco ne apre uno, Nuovo disegno dà un foglio bianco, Indietro salva e torna ai disegni.
 ## Orologio
 Sveglia, timer e cronometro; la sveglia suona anche con lo schermo spento, non a iPad spento.
 Modalità comodino mostra l'ora grande e tenue per la notte. Si esce con un tocco.
@@ -123,8 +126,8 @@ Dal Wi-Fi non si entra nell'iPad: le porte per il PC rispondono solo dal cavo. Q
 I programmi che aprono pagine, messaggi, video e file presi da fuori girano chiusi in una gabbia, perché un file fatto apposta per ingannarli non possa prendere i tuoi documenti e spedirli altrove.
 ## Che cosa dipende da te
 Senza un codice, chi prende in mano l'iPad vede tutto. Col codice, chi ha anche un PC e il cavo entra lo stesso: per impedirlo spegni Accesso dal PC, in Rete.
-Quello che è nella memoria dell'iPad non è cifrato, password della Posta compresa: se perdi l'iPad, cambiala. Se avevi collegato l'account Google, togli il permesso da myaccount.google.com, alla voce delle app collegate.
-Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta, Google se colleghi l'account, YouTube, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno a DuckDuckGo.
+Quello che è nella memoria dell'iPad non è cifrato, password del Wi-Fi compresa: se perdi l'iPad, cambiala. La posta sta sul PC, ma chi ha l'iPad col cavo attaccato la legge. Se avevi collegato l'account Google, togli il permesso da myaccount.google.com, alla voce delle app collegate.
+Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta (dal PC), Google se colleghi l'account, YouTube, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno al motore che scegli: DuckDuckGo, se non lo cambi.
 
 # Se qualcosa non va
 
@@ -132,6 +135,11 @@ Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni ap
 Tieni premuti insieme Power e Home per circa dieci secondi. L'iPad si riavvia da solo.
 ## Un'app è bloccata
 Apri le app recenti e chiudila con la crocetta.
+## Gli aggiornamenti
+Linux e le app si aggiornano da Internet, dall'iPad. Ogni mezza giornata, col Wi-Fi acceso, l'iPad guarda se c'è qualcosa di nuovo: te lo dice con una striscia in alto, e il numero resta sull'icona di AppStorEight. Toccala, poi «Aggiorna» o «Aggiorna tutte».
+Per Linux alla fine serve un riavvio di circa un minuto. Se la versione nuova non parte bene, l'iPad torna da solo a quella di prima. Se non ti piace, puoi tornare tu alla versione messa dal PC: in Sistema tocca «Modello e sistema», poi «Torna alla».
+Dalla stessa pagina si spegne la ricerca automatica. Poche versioni cambiano anche il kernel: quelle si installano dal PC, e l'iPad lo dice.
+
 ## Dopo un aggiornamento mancano delle app
 Vanno aggiornate anche loro: l'iPad lo dice quando parte, e in AppStorEight basta un tocco. I loro documenti restano al loro posto.
 ## Batteria

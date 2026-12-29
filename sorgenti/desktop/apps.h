@@ -626,10 +626,10 @@ static int app_action(int id)                   // 1 = gestita
     }
     switch (id) {
     case B_FILE: f_go(DOCDIR); break;
-    case B_NOTE: if (n_ro) n_new(); go(S_NOTE); break;
+    case B_NOTE: go(S_NOTES); break;
     case B_NET: go(S_NET); break;
     case B_NKBD: n_kbd = !n_kbd; n_show(0); inval_all(); break;
-    case B_NNEW: n_new(); inval_all(); break;
+    case B_NNEW: n_new(); if (scr != S_NOTE) go(S_NOTE); inval_all(); break;
     case B_NUNDO: n_undo(); break;
     case B_NLIST: nu_snap(1); n_unsel(); n_list(); if (!n_kbd) { n_kbd = 1; n_show(0); } inval_all(); break;
     case B_NOPEN: case B_FDOC: f_go(DOCDIR); break;
@@ -652,7 +652,7 @@ static int app_action(int id)                   // 1 = gestita
 static int app_confirm(int act)                 // risposta "si'" a una domanda
 {
     char p[400];
-    if (act == B_NDEL) { n_dirty = 0; if (n_path[0]) unlink(n_path); n_new(); say("Nota eliminata"); }
+    if (act == B_NDEL) { n_dirty = 0; if (n_path[0]) unlink(n_path); n_new(); go(S_NOTES); say("Nota eliminata"); }
     else if (act == B_FDEL && f_sel >= 0 && in_docs(f_dir)) {
         int bad; f_path(p, sizeof p, F[fi[f_sel]].name); bad = unlink(p);
         if (!strcmp(p, n_path)) { n_dirty = 0; n_path[0] = 0; n_new(); }    // era aperta in Note
@@ -661,9 +661,11 @@ static int app_confirm(int act)                 // risposta "si'" a una domanda
     } else return 0;
     return 1;
 }
+static int rt_here(void);
 static int app_back(void)                       // 1 = gestita, senno' si esce (torna.h)
 {
     if (scr == S_NOTE && n_kbd && !n_ro) { n_kbd = 0; n_size(); inval_all(); return 1; }
+    if (scr == S_NOTE && !rt_here()) { go(S_NOTES); return 1; }        // all'elenco (notes.h), se non l'ha aperta un'altra app
     if (scr == S_FILE) return f_up();
     return 0;
 }

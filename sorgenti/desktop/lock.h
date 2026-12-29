@@ -29,8 +29,8 @@ static void lock_draw(void)
     ck_status(b, sizeof b); textc(&f_txt, 0, 376, W, 30, b, OV(ON_SURFACE_VAR));
     ap_lines(L_LOCK, b, sizeof b);
     textc(&f_txt, 0, 410, W, 30, clip(&f_txt, b, W - 40), OV(ON_SURFACE));
-    rrect(LKX, LKY, LKW, 76, 38, C(BOX_HIGH), 256);
-    if (lk_x < 120) textc(&f_txt, LKX + LKN, LKY, LKW - LKN, 76, "Scorri per sbloccare", C(ON_SURFACE_VAR));
+    int v = vetro(LKX, LKY, LKW, 76, 28, 0); if (!v) rrect(LKX, LKY, LKW, 76, 38, C(BOX_HIGH), 256);
+    if (lk_x < 120) textc(&f_txt, LKX + LKN, LKY, LKW - LKN, 76, "Scorri per sbloccare", v ? OV(ON_SURFACE) : C(ON_SURFACE_VAR));
     rrect(x, LKY + 6, LKN, 64, 32, lk_drag ? held(C(PRIMARY), C(ON_PRIMARY)) : C(PRIMARY), 256); sym(x + (LKN - 24) / 2, LKY + 26, SY_arrow_forward, C(ON_PRIMARY));
 }
 static void lk_inval(void) { inval(LKX, LKY, LKW, 76); }

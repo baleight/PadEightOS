@@ -18,12 +18,17 @@
 #define APPBIN RUNDIR "/ns/app"
 #define STCONF RUNDIR "/negozio.conf"
 #define STREL RUNDIR "/versione"
+#define OSBASE RUNDIR "/base"
+#define SISBIN RUNDIR "/ns/sistema"
 #else
 #define APPBIN "/bin/app"
 #define STCONF "/etc/negozio.conf"
 #define STREL "/etc/versione"
+#define OSBASE "/etc/base"
+#define SISBIN "/bin/sistema"
 #endif
-enum { SV_GET, SV_WAIT, SV_RUN, SV_OPEN, SV_UP, SV_BAD, SV_NO };        // che cosa si puo' fare con un'app: installarla; e' in coda; ci si sta lavorando; aprirla; aggiornarla; riprovarla; niente, e' per un altro sistema
+enum { B_AGAPRI = B_PIN + 1, B_STRIAV, B_AGAUTO = B_ROW + 500 };
+enum { SV_GET, SV_WAIT, SV_RUN, SV_OPEN, SV_UP, SV_BAD, SV_NO, SV_RIAV, SV_FINE, SV_PC };        // che cosa si puo' fare con un'app: installarla; e' in coda; ci si sta lavorando; aprirla; aggiornarla; riprovarla; niente, e' per un altro sistema. Linux: riavviare; niente, e' l'ultimo; serve il PC
 static struct ae_app { char id[24]; const char *name, *ver, *brief, *text, *news, *file, *sha, *have; int api, icon, hue, bad; long size; char own[200]; } AE[AE_MAX];  // have: la versione installata; own: il testo di app.txt, se non e' nell'elenco
 static int ae_n, ae_v[AE_MAX], ae_vn, ae_tab, ae_cat, ae_inst, ae_new;  // ae_v: quelle da mostrare; ae_tab: tutte, installate, da aggiornare; ae_cat: c'e' l'elenco
 static char ae_txt[98304], ae_sel[24], ae_want[40], ae_err[96];         // ae_sel: l'app aperta ("": l'elenco); ae_want: quella che serviva a un'altra app
@@ -106,6 +111,29 @@ static int ae_lines(char *b, void (*fn)(const char *k, char *v))        // "chia
 }
 static int ae_young(const char *v) { char r[16]; return rdfile(STREL, r, sizeof r) > 0 && ae_ver(v, r); }     // vuole un sistema piu' nuovo di questo
 static struct ae_app ae_e;                      // quella che si sta leggendo
+// Linux stesso e' una voce come le altre: la versione nuova sta nella testa dell'elenco ("os VERSIONE NUCLEO PESO SHA256 FILE" e "osnovita"),
+// la mette /bin/sistema, e vale dopo un riavvio. Un altro nucleo vuol dire un altro kernel: quello si cambia solo dal PC.
+#define OS_ID "sistema"
+static struct { char *f[5]; const char *news; } os_n; static char os_have[16], os_base[16], os_nuc[40], os_male[16]; static int os_riav, os_prova;     // os_male: quella che non e' partita
+static int is_os(const struct ae_app *a) { return !strcmp(a->id, OS_ID); }
+static char *strtok1(char *s) { char *e = s; while (*e && *e != ' ' && *e != '\n') e++; *e = 0; return s; }
+static void os_leggi(void)
+{
+    char b[128], *p; os_have[0] = os_base[0] = os_nuc[0] = os_male[0] = 0; os_riav = exists(RUNDIR "/sistema.riavvia"); os_prova = 0;
+    if (rdfile(STREL, b, sizeof b)) strlcpy(os_have, strtok1(b), sizeof os_have);
+    if (rdfile(OSBASE, b, sizeof b) && !strncmp(b, "versione ", 9) && (p = strstr(b, "\nnucleo "))) { strlcpy(os_nuc, strtok1(p + 8), sizeof os_nuc); strlcpy(os_base, strtok1(b + 9), sizeof os_base); }
+    if (rdfile(RUNDIR "/sistema.stato", b, sizeof b) && (p = strchr(b, ' '))) { char *v = p + 1, *x = strchr(v, ' '); if (x) { *x++ = 0; os_prova = !strncmp(x, "prova", 5); if (!strncmp(x, "guasto", 6)) strlcpy(os_male, v, sizeof os_male); } }
+}
+static void os_voce(void)                       // la mette in fondo all'elenco: "Aggiorna tutte" la fa per ultima
+{
+    struct ae_app *a = AE + ae_n; char **f = os_n.f;
+    os_leggi(); if (!os_have[0] || !os_base[0] || ae_n == AE_MAX) return;
+    memset(a, 0, sizeof *a); ae_n++; strcpy(a->id, OS_ID); a->name = "Linux per iPad"; a->have = a->ver = os_have; a->icon = -1; a->api = APP_API; a->news = os_n.news;
+    a->brief = "Il sistema: interfaccia, Internet, Wi-Fi, audio."; a->text = os_riav ? "La versione nuova è pronta: vale dopo un riavvio, che dura circa un minuto." : "Si aggiorna da Internet, come le app. I documenti e le impostazioni restano. Se una versione nuova non parte bene, l'iPad torna da solo a quella di prima.";
+    if (f[4] && ae_ver(f[0], os_have)) { a->ver = f[0]; a->size = num(f[2]); a->sha = f[3]; a->file = f[4]; if (strcmp(f[1], os_nuc)) a->api = -1; }
+}
+static const char *os_cosa(const struct ae_app *a) { static char t[80]; snprintf(t, sizeof t, "C'è la versione %s: adesso hai la %s", a->ver, os_have); return t; }
+static void os_chiedi(void) { ask(B_STRIAV, "Riavviare adesso?", "Dura circa un minuto.", "Riavvia", 0); strcpy(dlg.l2, "Serve per finire l'aggiornamento di Linux."); }
 static void ae_add(void)
 {
     struct ae_app *o = ae_e.id[0] ? ae_id(ae_e.id) : 0;
@@ -116,6 +144,8 @@ static void ae_add(void)
 static void ae_key(const char *k, char *v)
 {
     if (!*k) ae_add();
+    else if (!strcmp(k, "os")) { int i; for (i = 0; i < 5 && v && *v; i++) { os_n.f[i] = v; if ((v = strchr(v, ' '))) *v++ = 0; } if (i < 5) os_n.f[4] = 0; }
+    else if (!strcmp(k, "osnovita")) os_n.news = v;
     else if (!strcmp(k, "app")) strlcpy(ae_e.id, v, sizeof ae_e.id);
     else if (!strcmp(k, "nome")) ae_e.name = v; else if (!strcmp(k, "versione")) ae_e.ver = v;
     else if (!strcmp(k, "breve")) ae_e.brief = v; else if (!strcmp(k, "testo")) { char *p = v; ae_e.text = v; while ((p = strstr(p, "\\n"))) p[0] = ' ', p[1] = '\n'; } else if (!strcmp(k, "novita")) ae_e.news = v;
@@ -127,6 +157,7 @@ static int ae_state(const struct ae_app *a)
     int i;
     for (i = 0; i < ae_qn; i++) if (!strcmp(ae_q[i].id, a->id)) return i || !ae_pid ? SV_WAIT : SV_RUN;
     if (ae_ph == 3 && !strcmp(ae_sel, a->id)) return SV_RUN;
+    if (is_os(a)) return os_riav ? SV_RIAV : !a->file ? SV_FINE : a->api != APP_API ? SV_PC : !strcmp(os_male, a->ver) ? SV_BAD : SV_UP;
     if (!a->have) return a->file && a->api == APP_API ? SV_GET : SV_NO;
     if (a->file && a->api == APP_API && (ae_ver(a->ver, a->have) || (a->bad && strcmp(MB[a->bad-1].why, "si è chiusa male")))) return SV_UP;
     return a->bad ? SV_BAD : SV_OPEN;
@@ -137,9 +168,10 @@ static void ae_list(void)                       // quelle della linguetta scelta
 {
     int i, k, s;
     for (ae_vn = ae_inst = ae_new = i = 0; i < ae_n; i++) {
-        s = ae_state(AE + i); ae_inst += AE[i].have != 0; ae_new += s == SV_UP || (s == SV_BAD && ae_old(AE + i));
-        if ((ae_tab == 1 && !AE[i].have) || (ae_tab == 2 && !(AE[i].have && (s == SV_UP || s == SV_WAIT || s == SV_RUN || ae_old(AE + i))))) continue;
-        for (k = ae_vn++; k > 0 && ae_less(AE[i].name, AE[ae_v[k-1]].name); k--) ae_v[k] = ae_v[k-1];
+        s = ae_state(AE + i); ae_inst += AE[i].have != 0; ae_new += s == SV_UP || s == SV_PC || (s == SV_BAD && ae_old(AE + i));
+        if ((ae_tab == 1 && !AE[i].have) || (ae_tab == 2 && !(AE[i].have && (s == SV_UP || s == SV_WAIT || s == SV_RUN || s == SV_RIAV || s == SV_PC || (is_os(AE + i) && s == SV_BAD) || ae_old(AE + i))))) continue;
+        if (!ae_tab && s == SV_FINE) continue;  // fra le app da installare Linux si vede solo se c'e' da fare qualcosa
+        for (k = ae_vn++; k > 0 && (is_os(AE + i) || (!is_os(AE + ae_v[k-1]) && ae_less(AE[i].name, AE[ae_v[k-1]].name))); k--) ae_v[k] = ae_v[k-1];
         ae_v[k] = i;
     }
 }
@@ -161,15 +193,16 @@ static int ae_dump(const char *dir)             // "ipadui icone CARTELLA": le i
 static void ae_pict(int i, int x, int y, int l)         // l'icona, grande l, coi colori di adesso: dell'app, se c'e', o col simbolo e la tinta che stanno nell'elenco
 {
     static struct icon m; const struct ae_app *s = AE + i; const struct app *a = s->have ? ap_id(s->id) : 0; int k;
-    if (a) { app_tile(a->sym, a->hue, a->name, a->icon, x, y, l, 0); return; }
+    if (is_os(s)) { app_fig(&ic_settings, 0, s->name, 0, x, y, l, 0); return; }
+    if (a) { app_fig(a->sym, a->hue, a->name, a->icon, x, y, l, 0); return; }
     if (s->icon >= 0 && s->icon < ae_pxn) for (k = 0; k < ICON * ICON; k++) m.px[k] = ae_px[s->icon * ICON * ICON + k] >> 24;
-    app_tile(s->icon >= 0 && s->icon < ae_pxn ? &m : 0, s->hue, s->name, 0, x, y, l, 0);
+    app_fig(s->icon >= 0 && s->icon < ae_pxn ? &m : 0, s->hue, s->name, 0, x, y, l, 0);
 }
 static void ae_scan(void)                       // rilegge l'elenco e quello che c'e' in APPDIR
 {
     static char own[AP_MAX][1200]; struct dirent de, *r; struct stat st; DIR *d; char p[128]; int i, k = 0; struct ae_app *a;
     ae_n = 0; memset(&ae_e, 0, sizeof ae_e); ae_e.icon = -1;
-    ae_cat = rdfile(AE_DIR "/catalogo", ae_txt, sizeof ae_txt) > 0;
+    memset(&os_n, 0, sizeof os_n); ae_cat = rdfile(AE_DIR "/catalogo", ae_txt, sizeof ae_txt) > 0;
     if (ae_cat) { ae_lines(ae_txt, ae_key); ae_add(); }
     if (!ae_px && !stat(AE_DIR "/icone", &st) && st.st_size >= ICON * ICON * 4) {
         int fd = open(AE_DIR "/icone", O_RDONLY | O_CLOEXEC); long q = my_syscall6(__NR_mmap2, 0, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
@@ -189,12 +222,13 @@ static void ae_scan(void)                       // rilegge l'elenco e quello che
         closedir(d);
     }
     if (mo_safe) for (i = 0; i < ae_n; i++) if (AE[i].have) AE[i].bad = 0;
-    if (ae_sel[0] && !ae_id(ae_sel)) ae_sel[0] = 0;
+    os_voce(); if (ae_sel[0] && !ae_id(ae_sel)) ae_sel[0] = 0;
     ae_list();
 }
 
 // ---------------------------------------------------------- scaricare, installare, togliere
 static void gs_tick(void); static void gs_morto(int p);         // google.h
+static void avv_guarda(void); static int avv_due, avv_pid;            // aggiorna.h
 static void ae_show(void) { if (scr == S_STORE) inval_all(); }
 static const char *ae_proxy(void) { static char px[64]; strlcpy(px, wifi_on() ? "-" : "http://" PROXY_IP ":3128", sizeof px); return px; }
 static int ae_base(char *o, int n)              // dove sta AppStorEight
@@ -225,9 +259,9 @@ static long ae_room(void)                       // quanti byte restano nella mem
 static int ae_get(struct ae_app *a)             // in coda; 0 = non si puo'
 {
     long r = ae_room(), n = a->size; int i, s = ae_state(a);
-    if ((s != SV_GET && s != SV_UP) || ae_qn == AE_MAX || !a->file || !a->sha) return 0;
+    if ((s != SV_GET && s != SV_UP && !(s == SV_BAD && is_os(a))) || ae_qn == AE_MAX || !a->file || !a->sha) return 0;
     for (i = 0; i < ae_qn; i++) n += ae_q[i].size;
-    if (r >= 0 && n > r + (a->have ? a->size : 0)) { say("Nella memoria interna non c'è più posto: togli qualche app"); return 0; }
+    if (!is_os(a) && r >= 0 && n > r + (a->have ? a->size : 0)) { say("Nella memoria interna non c'è più posto: togli qualche app"); return 0; }
     strlcpy(ae_q[ae_qn].id, a->id, sizeof ae_q[0].id); strlcpy(ae_q[ae_qn].name, a->name, sizeof ae_q[0].name); strlcpy(ae_q[ae_qn].ver, a->ver, sizeof ae_q[0].ver);
     strlcpy(ae_q[ae_qn].file, a->file, sizeof ae_q[0].file); strlcpy(ae_q[ae_qn].sha, a->sha, sizeof ae_q[0].sha); ae_q[ae_qn++].size = a->size;
     ae_next(); ae_list(); ae_show(); return 1;
@@ -250,12 +284,14 @@ static void ae_reaped(int pid)
 {
     char b[160], v[24], *e; int k; static char m[120];
     gs_morto(pid); if (!pid) return;
+    if (pid == avv_pid) { avv_pid = 0; ae_scan(); if (!os_prova && !os_male[0]) avv_due = 3; return; }        // AVV_FATTO: la versione nuova e' confermata
     if (pid == ae_cpid) {
         ae_cpid = 0;
         if (nw_read(AE_ESI, b, sizeof b)) {
             ae_at = wall(); if (ae_px) my_syscall2(__NR_munmap, ae_px, ae_pxn * ICON * ICON * 4); ae_px = 0; ae_pxn = 0;
             if (rdfile(AE_DIR "/catalogo", ae_txt, sizeof ae_txt) && (e = strstr(ae_txt, "\nserie "))) { char s[16]; snprintf(s, sizeof s, "%ld", (long)num(e)); put_file(AE_SER, s, strlen(s)); }
             ae_scan();
+            avv_guarda();
             if (ae_want[0]) { for (k = 0; k < ae_n; k++) if (!strcmp(AE[k].name, ae_want)) strlcpy(ae_sel, AE[k].id, sizeof ae_sel); ae_want[0] = 0; }
         } else { strlcpy(ae_err, nw_err, sizeof ae_err); if (ae_n && scr == S_STORE) say(ae_err); }
         ae_show(); return;
@@ -266,13 +302,17 @@ static void ae_reaped(int pid)
         static char *av[] = {(char *)APPBIN, (char *)"installa", (char *)AE_PKG, 0};
         ae_close();
         if (!nw_read(AE_ESI, b, sizeof b)) { ask(0, "Non installata", 0, 0, 0); two_lines("Non installata", nw_err); ae_done(); }
-        else { ae_ph = 2; if (!(ae_pid = run_bg(av, &ae_out))) { say("Non parte"); ae_done(); } }
+        else { ae_ph = 2; av[0] = (char *)(strcmp(ae_q[0].id, OS_ID) ? APPBIN : SISBIN); if (!(ae_pid = run_bg(av, &ae_out))) { say("Non parte"); ae_done(); } }
     } else if (ae_ph == 2) {
         k = read(ae_out, b, sizeof b - 1); b[imax(0, k)] = 0; if ((e = strchr(b, '\n'))) *e = 0;
         ae_close(); ae_have(ae_q[0].id, v, sizeof v);
+        if (!strcmp(ae_q[0].id, OS_ID)) {
+            ae_done(); ae_scan(); if (!os_riav) two_lines("Linux non è stato aggiornato", b[0] ? b : "Qualcosa è andato storto"); else if (scr == S_STORE && !dlg_on && !ae_qn) os_chiedi(); else avv_due = 2;       // AVV_PRONTO
+            ae_next(); ae_list(); ae_show(); return;
+        }
         if (strcmp(v, ae_q[0].ver)) two_lines("Non installata", b[0] ? b : "Qualcosa è andato storto"); else { snprintf(m, sizeof m, "%s è pronta: è nella Home", ae_q[0].name); say(m); }
         ae_done(); mo_due = 1;
-    } else { ae_ph = 0; mo_due = 1; }
+    } else { ae_ph = 0; mo_due = 1; if (!strcmp(ae_sel, OS_ID)) { ae_scan(); if (os_riav) os_chiedi(); } }
     ae_next(); ae_list(); ae_show();
 }
 static void ae_tick(void)
@@ -296,6 +336,8 @@ static void ae_look(const char *name)           // la scheda dell'app con questo
 #define GG_COLS 3
 static int gg_on;                               // si guarda questa pagina; 2: quella delle app dell'iPad (google.h)
 #include "google.h"
+static int avv_on; static long avv_poi; static void avv_salva(void);       // aggiorna.h
+static void ss_row(int id, int x, int y, int w, int h, const char *s, const char *t, const char *sub); static void action(int id);
 static const struct { const char *l, *u; } gg_sv[GG_N] = {{SY_mail "   Gmail", "https://mail.google.com/"}, {SY_slideshow "   YouTube", "https://www.youtube.com/"}, {SY_event "   Calendar", "https://calendar.google.com/"},
     {SY_photo_library "   Foto", "https://photos.google.com/"}, {SY_folder_f "   Drive", "https://drive.google.com/"}, {SY_draft "   Documenti", "https://docs.google.com/document/"}, {SY_contacts "   Contatti", "https://contacts.google.com/"},
     {SY_location_on "   Maps", "https://www.google.com/maps"}, {SY_sticky_note_2 "   Keep", "https://keep.google.com/"}};
@@ -315,7 +357,7 @@ static void gg_layout(void)
 }
 static void gg_draw(void)
 {
-    int n = nv_stato(), y = gg_y(); const char *t = "Sono pagine web: si aprono nel Navigatore, col PC collegato.";
+    int n = nv_stato(), y = gg_y(); const char *t = "Sono pagine web: si aprono in Internet, col PC collegato.";
     card(12, TOPH + 12, W - 24, y - TOPH - 24); rrect(36, TOPH + 40, 84, 84, 28, C(SECONDARY_BOX), 256); sym(66, TOPH + 70, n & 4 ? SY_check : SY_account_circle, C(ON_SECONDARY_BOX));
     text(&f_title, 148, TOPH + 36, "Account Google", C(ON_SURFACE)); para(&f_txt, 148, TOPH + 72, W - 232, gg_what(n), C(ON_SURFACE_VAR));
     if (!(n & 1)) return;
@@ -335,8 +377,8 @@ static int gg_action(int id)
 // ---------------------------------------------------------- schermata
 static void ae_put(int id, int x, int y, int w, int h, int s)   // il bottone di un'app; quello di SV_RUN lo disegna ae_bar
 {
-    static const char *const lb[] = {"Installa", "In coda", "", "Apri", "Aggiorna", "Riprova", "Non va qui"};
-    add(id, x, y, w, h, s == SV_NO ? ST_OFF : s == SV_RUN ? ST_ROW : s == SV_UP || (id == B_STGO && (s == SV_GET || s == SV_OPEN)) ? ST_ACC : s == SV_OPEN ? ST_OUT : ST_NORM, lb[s]);
+    static const char *const lb[] = {"Installa", "In coda", "", "Apri", "Aggiorna", "Riprova", "Non va qui", "Riavvia", "Aggiornato", "Dal PC"};
+    add(id, x, y, w, h, s == SV_NO || s == SV_FINE || s == SV_PC ? ST_OFF : s == SV_RUN ? ST_ROW : s == SV_UP || s == SV_RIAV || (id == B_STGO && (s == SV_GET || s == SV_OPEN)) ? ST_ACC : s == SV_OPEN ? ST_OUT : ST_NORM, lb[s]);
 }
 static void ae_layout(void)
 {
@@ -346,6 +388,10 @@ static void ae_layout(void)
     nav(B_STREF, 292, 130, ae_cpid ? ST_DIS : ST_TXT, SY_refresh " Ricarica"); if (!ae_sel[0]) nav(B_ACC, 866, 150, ST_TXT, SY_account_circle " Account");
     if ((a = ae_id(ae_sel))) {
         s = ae_state(a); ae_put(B_STGO, W - 196, TOPH + 28, 160, 48, s);
+        if (is_os(a)) {
+            if (s != SV_RUN && s != SV_WAIT && s != SV_RIAV && strcmp(os_have, os_base)) { snprintf(t1, sizeof t1, "Torna alla %s", os_base); add(B_STDEL, W - 196, TOPH + 86, 160, 44, ST_OUT, t1); }
+            add(B_AGAUTO, 12, NAVY - 72, W - 24, 60, ST_ROW, 0); return;
+        }
         if (a->have && s != SV_RUN && s != SV_WAIT) add(B_STDEL, W - 196, TOPH + 86, 160, 44, ST_OUT, "Togli");
         if (s == SV_UP && !a->bad) nav(B_STOPEN, 430, 130, ST_NORM, "Apri");
         return;
@@ -390,11 +436,13 @@ static void ae_draw(void)
         int w = imin(W - 72, 760), t; s = ae_state(a);
         ae_pict(a - AE, 36, TOPH + 28, 92);
         text(&f_big, 152, TOPH + 34, clip(&f_big, a->name, W - 364), C(ON_SURFACE)); hsize(z, sizeof z, a->size);
-        if (!a->have) snprintf(b, sizeof b, "Versione %s   •   %s da scaricare", a->ver, z); else if (s == SV_UP) snprintf(b, sizeof b, "Hai la %s   •   Nuova: %s, %s", a->have, a->ver, z); else snprintf(b, sizeof b, "Installata   •   Versione %s", a->have);
+        if (s == SV_RIAV) snprintf(b, sizeof b, "Hai la %s   •   Manca il riavvio", os_have); else if (!a->have) snprintf(b, sizeof b, "Versione %s   •   %s da scaricare", a->ver, z); else if (a->file && is_os(a)) snprintf(b, sizeof b, "Hai la %s   •   Nuova: %s, %s", a->have, a->ver, z); else if (s == SV_UP) snprintf(b, sizeof b, "Hai la %s   •   Nuova: %s, %s", a->have, a->ver, z); else snprintf(b, sizeof b, "Installata   •   Versione %s", a->have);
         text(&f_small, 152, TOPH + 78, clip(&f_small, b, W - 364), C(ON_SURFACE_VAR));
         y = TOPH + 148;
         if (a->bad) y = notice(12, y, W - 24, SY_error, TN_BAD, MB[a->bad-1].why[0] == 's' ? "Si è chiusa male due volte, per questo è ferma. Puoi riprovare, aggiornarla o toglierla." : MB[a->bad-1].why) + 12;
-        else if (s == SV_NO) y = notice(12, y, W - 24, SY_warning, TN_WARN, "Serve una versione più nuova di Linux per l'iPad: si installa dal PC.") + 12;
+        else if (s == SV_NO) y = notice(12, y, W - 24, SY_warning, TN_WARN, "Serve una versione più nuova di Linux per l'iPad: la trovi in «Da aggiornare», oppure si installa dal PC.") + 12;
+        else if (s == SV_PC) y = notice(12, y, W - 24, SY_warning, TN_WARN, "Questa versione cambia anche il kernel: si installa dal PC, col cavo e ./installa.") + 12;
+        else if (s == SV_BAD && is_os(a)) y = notice(12, y, W - 24, SY_error, TN_BAD, "Questa versione non è partita bene, e l'iPad è tornato a quella di prima. Puoi riprovare.") + 12;
         t = (a->brief ? para_h(&f_txt, w, a->brief) + 12 : 0) + (a->text ? para_h(&f_txt, w, a->text) + 12 : 0) + (a->news ? para_h(&f_txt, w, a->news) + 44 : 0);
         if (t) {
             card(12, y, W - 24, t + 32); x = y + t + 44; y += 22;
@@ -403,7 +451,8 @@ static void ae_draw(void)
             if (a->news) { text(&f_lab, 36, y + 4, "Novità", C(ACCENT)); para(&f_txt, 36, y + 32, w, a->news, C(ON_SURFACE_VAR)); }
             y = x;
         }
-        if (a->have) para(&f_small, 36, y, w, "Se la togli, i tuoi documenti restano dove sono.", C(ON_SURFACE_VAR));
+        if (is_os(a)) { card(12, NAVY - 72, W - 24, 60); ss_row(B_AGAUTO, 12, NAVY - 72, W - 24, 60, SY_deployed_code_update, "Cerca da solo gli aggiornamenti", "Linux e app: se c'è qualcosa di nuovo ti avvisa"); lever(W - 84, NAVY - 58, avv_on, 0); }
+        else if (a->have) para(&f_small, 36, y, w, "Se la togli, i tuoi documenti restano dove sono.", C(ON_SURFACE_VAR));
         if (s == SV_RUN) ae_bar(W - 196, TOPH + 28, 160, 48);
         return;
     }
@@ -422,7 +471,7 @@ static void ae_draw(void)
         if (y >= cy1 || y + AE_ROW <= cy0 || x >= cx1 || x + AE_CW <= cx0) continue;
         card(x, y + 4, AE_CW, AE_ROW - 8); veil(B_ROW + i, x, y + 4, AE_CW, AE_ROW - 8, 16);
         ae_pict(ae_v[i], x + 10, y + 12, AE_IC); text(&f_lab, x + 94, y + 14, clip(&f_lab, a->name, AE_CW - 240), C(ON_SURFACE));
-        if (a->bad) text(&f_small, x + 94, y + 42, MB[a->bad-1].why[0] == 's' ? "Si è chiusa male: è ferma" : "Va aggiornata", C(ERROR)); else ae_two(x + 94, y + 40, AE_CW - 240, a->brief ? a->brief : "");
+        if (a->bad) text(&f_small, x + 94, y + 42, MB[a->bad-1].why[0] == 's' ? "Si è chiusa male: è ferma" : "Va aggiornata", C(ERROR)); else ae_two(x + 94, y + 40, AE_CW - 240, ae_state(a) == SV_RIAV ? "Pronto: manca il riavvio" : is_os(a) && a->file ? os_cosa(a) : a->brief ? a->brief : "");
         if (ae_state(a) == SV_RUN) ae_bar(x + AE_CW - 134, y + 26, 118, 44);
     }
     cy0 = sy0; cy1 = sy1; bar(&sc_ae);
@@ -437,7 +486,7 @@ static void ae_del(void)
 {
     static char id[24]; static char *av[] = {(char *)APPBIN, (char *)"togli", id, 0};
     if (ae_pid) { say("Aspetta che finisca l'installazione"); return; }
-    strlcpy(id, ae_sel, sizeof id); ae_ph = 3; if (!(ae_pid = run_bg(av, 0))) { ae_ph = 0; say("Non parte"); }
+    strlcpy(id, ae_sel, sizeof id); av[0] = (char *)(strcmp(id, OS_ID) ? APPBIN : SISBIN); ae_ph = 3; if (!(ae_pid = run_bg(av, 0))) { ae_ph = 0; say("Non parte"); }
     ae_show();
 }
 static int ap_want(const char *name)            // quello che si chiede lo fa un'app che non c'e'
@@ -445,7 +494,7 @@ static int ap_want(const char *name)            // quello che si chiede lo fa un
 static int ae_confirm(int act)
 {
     if (gs_conferma(act)) return 1;
-    if (act == B_STDEL) ae_del(); else if (act == B_STALL) ae_all(0); else if (act == B_STORE) { gg_on = 0; go(S_STORE); } else if (act == B_ACCOUT) nv_open("https://accounts.google.com/Logout", 1); else return 0;
+    if (act == B_STRIAV) action(B_PBOOT); else if (act == B_STDEL) ae_del(); else if (act == B_STALL) ae_all(0); else if (act == B_STORE) { gg_on = 0; go(S_STORE); } else if (act == B_ACCOUT) nv_open("https://accounts.google.com/Logout", 1); else return 0;
     return 1;
 }
 static int ae_action(int id)
@@ -453,7 +502,9 @@ static int ae_action(int id)
     static char t[80], u[80]; struct ae_app *a; struct app *p; int i = id - B_ROW, k; long n = 0;
     if (id == B_STORE) { ae_want[0] = ae_sel[0] = 0; gg_on = 0; go(S_STORE); return 1; }
     if (id == B_ACC) { gg_on = 1; go(S_STORE); inval_all(); return 1; }        // anche da Cerca
+    if (id == B_AGAPRI) { ae_want[0] = 0; gg_on = 0; strcpy(ae_sel, OS_ID); go(S_STORE); inval_all(); return 1; }     // da Sistema e da Cerca
     if (scr != S_STORE) return 0;
+    if (id == B_AGAUTO) { avv_on = !avv_on; avv_salva(); if (avv_on) avv_poi = t_ms; inval_all(); return 1; }
     if (gg_action(id)) return 1;
     if (id == B_STREF) { ae_fetch(); return 1; }
     if (id >= B_STTAB && id < B_STTAB + 3) { ae_tab = id - B_STTAB; sc_ae.pos = sc_ae.v = 0; inval_all(); return 1; }
@@ -467,9 +518,11 @@ static int ae_action(int id)
     if (i >= 0 && i < ae_vn) { strlcpy(ae_sel, AE[ae_v[i]].id, sizeof ae_sel); inval_all(); return 1; }
     a = id == B_STGO || id == B_STDEL || id == B_STOPEN ? ae_id(ae_sel) : i >= 100 && i < 100 + ae_vn ? AE + ae_v[i-100] : 0;
     if (!a) return 0;
+    if (id == B_STDEL && is_os(a)) { snprintf(t, sizeof t, "Tornare a Linux %s?", os_base); ask(B_STDEL, t, "Vale dopo un riavvio. Potrai aggiornare di nuovo.", "Torna indietro", 1); strcpy(dlg.l2, "È la versione messa dal PC."); return 1; }
     if (id == B_STDEL) { snprintf(t, sizeof t, "Togliere %s?", a->name); ask(B_STDEL, t, "Si può rimettere quando vuoi.", "Togli", 1); strcpy(dlg.l2, "I tuoi documenti restano."); return 1; }
     k = id == B_STOPEN ? SV_OPEN : ae_state(a);
-    if (k == SV_GET || k == SV_UP) ae_get(a);
+    if (k == SV_RIAV) os_chiedi(); else if (k == SV_FINE || k == SV_PC) ;
+    else if (k == SV_GET || k == SV_UP || (k == SV_BAD && is_os(a))) ae_get(a);
     else if (k == SV_WAIT || k == SV_RUN) ae_undo(a->id);
     else if (k == SV_BAD && ae_old(a) && !ae_cat) { ae_fetch(); say("Cerco l'aggiornamento..."); }
     else if (k == SV_BAD) { gu_forget(a->id); mo_due = 1; say("Riprovo..."); }
@@ -490,7 +543,9 @@ static void ae_find(int load)                   // Cerca: anche quelle che si po
 }
 static int ae_found(int i) { if (i < 0 || i >= ae_n) return 0; strlcpy(ae_want, AE[i].name, sizeof ae_want); go(S_STORE); return 1; }
 static void ae_icon8(int x, int y, int s, unsigned c, unsigned bg) { (void)c; textc(s > 80 ? &f_title : &f_lab, x, y + s * 7 / 92, s, s, "8", bg); }        // sulla borsa
-static const struct ap_word ae_words[] = {{B_STORE, "AppStorEight", "app store negozio installare aggiornare togliere scaricare"}, {B_ACC, "Account Google", "account google accesso login entrare collegare gmail drive calendar keep"}, {0}};
+static struct app st_app;
+#include "aggiorna.h"
+static const struct ap_word ae_words[] = {{B_STORE, "AppStorEight", "app store negozio installare aggiornare togliere scaricare"}, {B_AGAPRI, "Aggiornamenti", "aggiornamento aggiornare sistema linux versione novita software"}, {B_ACC, "Account Google", "account google accesso login entrare collegare gmail drive calendar keep"}, {0}};
 static struct app st_app = {.api = APP_API, .size = sizeof(struct app), .id = "appstoreight", .name = "AppStorEight", .home = B_STORE, .ord = 900, .scr = {S_STORE}, .words = ae_words, .ev = {&ae_ev, &gs_ev}, .find_ord = 28,
     .sym = &ic_shopping_bag, .hue = 0, .icon = ae_icon8, .stop = ae_stop, .reopen = ae_reopen, .enter = ae_enter, .layout = ae_layout, .draw = ae_draw, .title = ae_title, .action = ae_action, .confirm = ae_confirm, .back = ae_back, .scroller = ae_scroller,
-    .tick = ae_tick, .second = gs_secondo, .sleep = gs_dorme, .reaped = ae_reaped, .busy = ae_busy, .find = ae_find, .found = ae_found};
+    .tick = ae_tick, .second = avv_second, .line = avv_line, .sleep = gs_dorme, .reaped = ae_reaped, .busy = ae_busy, .find = ae_find, .found = ae_found};

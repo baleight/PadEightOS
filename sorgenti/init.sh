@@ -150,48 +150,24 @@ fi
     done
 ) 2>/dev/null &
 
-# Documenti e impostazioni: dalla memoria interna alla RAM (circa mezzo secondo), poi una guardia li salva in secondo
-# piano quando cambiano. Solo kernel 6.12 e una memoria su cui si e' provato (nand/memoria.c): altrove restano in RAM.
-if [ -x /bin/memo ]; then
-    /bin/memo carica </dev/null >/dev/null 2>&1 && /bin/memo guardia </dev/null >/dev/null 2>&1 &
-    i=0; while [ ! -e /tmp/memoria.fatto ] && [ $i -lt 8 ]; do i=$((i + 1)); busybox sleep 1; done
-fi
-# Dimenticato il codice che sblocca l'iPad (desktop/codice.h): "installa --togli-codice" mette in questo Linux un numero a caso. Vale una volta
-# sola, perche' il numero resta fra le impostazioni: un codice scelto dopo non si tocca.
-if [ -s /etc/senza-codice ] && [ "$(busybox cat /etc/senza-codice)" != "$(busybox cat /tmp/senza-codice 2>/dev/null)" ]; then
-    busybox rm -f /tmp/codice; busybox cp /etc/senza-codice /tmp/senza-codice
-fi
+# Documenti, impostazioni e app: dalla memoria interna alla RAM. Poi, se Linux e' stato aggiornato da Internet, i suoi file nuovi prendono il
+# posto di questi (bin/sistema). Solo kernel 6.12 e una memoria su cui si e' provato (nand/memoria.c): altrove restano in RAM.
+( [ -x /bin/memo ] && /bin/memo carica; [ -x /bin/sistema ] && /bin/sistema avvio; busybox touch /tmp/sistema.fatto ) </dev/null >/tmp/sistema.log 2>&1 &
+# si aspettano al massimo 25 s; se invece bin/sistema ha gia' cominciato a sostituire i file (il suo turno), altri 60
+i=0; while [ ! -e /tmp/sistema.fatto ] && [ $i -lt 85 ]; do
+    [ $i = 25 ] && busybox mkdir /tmp/sistema.turno 2>/dev/null && break
+    i=$((i + 1)); busybox sleep 1
+done
 
-# Solo kernel 6.12: ora dal PMU (non serve il PC), guardia dell'USB, audio, Wi-Fi gia' configurato.
-case $(uname -r) in 6.12.*)
-    busybox timeout 10 /bin/ora >/tmp/ora.log 2>&1
-    /bin/usb-guardia </dev/null >/dev/null 2>&1 &
-    # i file grandi nella memoria interna (archivio.py dal PC), in sola lettura su /archivio: l'indice si legge in circa 6 s
-    [ -x /bin/archivio ] && /bin/archivio /archivio </dev/null >/tmp/archivio.log 2>&1 &
-    if [ -x /bin/suono ]; then
-        ( n=0; while [ $n -lt 5 ]; do n=$((n + 1)); /bin/suono servizio >>/tmp/suono.log 2>&1; busybox sleep 2; done; echo errore >/tmp/suono.stato ) </dev/null &
-    fi
-    if busybox grep -q '^network=' /tmp/wpa.conf 2>/dev/null && [ ! -e /tmp/wifi.off ]; then
-        ( busybox sleep 3; /bin/wifi collega ) </dev/null >/tmp/wifi.avvio 2>&1 &
-    fi ;;
-esac
+# Il resto dell'avvio sta a parte, in /etc/avvio, che si aggiorna da Internet: questo file no, cambia solo dal PC. E' un altro processo:
+# se ha un errore non si porta via il primo, che non puo' finire.
+busybox sh /etc/avvio
 
-# ui-run avvia ipadui e la riavvia se esce; se proprio non parte, ripiega su fbdesk.
-if [ -x /bin/ui-run ] && [ -e /dev/fb0 ]; then
-    echo "[initramfs] avvio interfaccia a tocco su /dev/fb0" >/dev/tty0
-    while :; do
-        /bin/ui-run
-        busybox sleep 2
-    done
-else
-    # Fallback: nessun framebuffer o fbdesk assente -> shell sullo schermo.
-    # `setsid -c` fa setsid() + ioctl(TIOCSCTTY) su fd 0 (= /dev/tty0) per
-    # dare alla shell un controlling tty (job control, ^C). Il ciclo mantiene
-    # vivo PID 1 anche se la shell termina.
-    echo "[initramfs] fb0/fbdesk assente: shell interattiva su schermo" >/dev/tty0
-    while :; do
-        busybox setsid -c /bin/sh </dev/tty0 >/dev/tty0 2>&1
-        echo "[initramfs] shell terminata; nuova shell tra 1 secondo..." >/dev/tty0
-        busybox sleep 1
-    done
-fi
+# Non torna mai, se va tutto bene.
+echo "[initramfs] /etc/avvio e' finito: shell interattiva su schermo" >/dev/tty0
+while :; do
+    # `setsid -c` fa setsid() + ioctl(TIOCSCTTY) su fd 0 (= /dev/tty0) per dare alla shell un controlling tty (job control, ^C).
+    busybox setsid -c /bin/sh </dev/tty0 >/dev/tty0 2>&1
+    echo "[initramfs] shell terminata; nuova shell tra 1 secondo..." >/dev/tty0
+    busybox sleep 1
+done

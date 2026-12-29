@@ -1,0 +1,33 @@
+#!/bin/sh
+# avvio - la seconda parte dell'avvio, dopo /init (init.sh): documenti e app sono gia' in RAM. Si aggiorna da Internet con il resto (bin/sistema).
+# Una guardia salva i documenti in secondo piano quando cambiano; se la memoria interna e' lenta si aspetta che abbia finito di leggere.
+( i=0; while [ ! -e /tmp/memoria.fatto ] && [ $i -lt 90 ]; do i=$((i + 1)); busybox sleep 1; done; exec /bin/memo guardia ) </dev/null >/dev/null 2>&1 &
+
+# Dimenticato il codice che sblocca l'iPad (desktop/codice.h): "installa --togli-codice" mette in questo Linux un numero a caso. Vale una volta
+# sola, perche' il numero resta fra le impostazioni: un codice scelto dopo non si tocca.
+if [ -s /etc/senza-codice ] && [ "$(busybox cat /etc/senza-codice)" != "$(busybox cat /tmp/senza-codice 2>/dev/null)" ]; then
+    busybox rm -f /tmp/codice; busybox cp /etc/senza-codice /tmp/senza-codice
+fi
+
+# Solo kernel 6.12: ora dal PMU (non serve il PC), guardia dell'USB, audio, Wi-Fi gia' configurato.
+case $(uname -r) in 6.12.*)
+    busybox timeout 10 /bin/ora >/tmp/ora.log 2>&1
+    /bin/usb-guardia </dev/null >/dev/null 2>&1 &
+    # i file grandi nella memoria interna (archivio.py dal PC), in sola lettura su /archivio: l'indice si legge in circa 6 s
+    [ -x /bin/archivio ] && /bin/archivio /archivio </dev/null >/tmp/archivio.log 2>&1 &
+    if [ -x /bin/suono ]; then
+        ( n=0; while [ $n -lt 5 ]; do n=$((n + 1)); /bin/suono servizio >>/tmp/suono.log 2>&1; busybox sleep 2; done; echo errore >/tmp/suono.stato ) </dev/null &
+    fi
+    if busybox grep -q '^network=' /tmp/wpa.conf 2>/dev/null && [ ! -e /tmp/wifi.off ]; then
+        ( busybox sleep 3; /bin/wifi collega ) </dev/null >/tmp/wifi.avvio 2>&1 &
+    fi ;;
+esac
+
+# ui-run avvia ipadui e la riavvia se esce; se proprio non parte, ripiega su fbdesk. Senza schermo si torna a /init, che apre una shell.
+if [ -x /bin/ui-run ] && [ -e /dev/fb0 ]; then
+    echo "[initramfs] avvio interfaccia a tocco su /dev/fb0" >/dev/tty0
+    while :; do
+        /bin/ui-run
+        busybox sleep 2
+    done
+fi

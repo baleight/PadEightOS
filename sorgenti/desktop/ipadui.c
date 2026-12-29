@@ -277,7 +277,7 @@ static void inval_all(void) { ndr = 0; inval(0, 0, W, H); }
 #include "tema.h"
 
 // ------------------------------------------------------------ stato
-enum { S_HOME, S_TERM, S_MON, S_SYS, S_FILE, S_DRAW, S_NOTE, S_NET, S_WEB, S_VID, S_CALC, S_WIFI, S_CLOCK, S_PHOTO, S_CAL, S_MUSIC, S_BOOKS, S_READ, S_AGENDA, S_VIDEOS, S_GAMES, S_GAME, S_METEO, S_MAPS, S_NEWS, S_WIKI, S_LIB, S_CHECK, S_POD, S_FIND, S_MAIL, S_COMP, S_MACC, S_CONT, S_TABS, S_FILM, S_STORE, S_LOOK, S_APP = 100 };
+enum { S_HOME, S_TERM, S_MON, S_SYS, S_FILE, S_DRAW, S_NOTE, S_NET, S_WEB, S_VID, S_CALC, S_WIFI, S_CLOCK, S_PHOTO, S_CAL, S_MUSIC, S_BOOKS, S_READ, S_AGENDA, S_VIDEOS, S_GAMES, S_GAME, S_METEO, S_MAPS, S_NEWS, S_WIKI, S_LIB, S_CHECK, S_POD, S_FIND, S_MAIL, S_COMP, S_MACC, S_CONT, S_TABS, S_FILM, S_STORE, S_LOOK, S_WSET, S_NOTES, S_APP = 100 };
 static int scr = S_HOME;
 static int show_cur, fast_chg;                  // impostazioni (RUNDIR/ui.conf)
 static int pc_off;                              // "Accesso dal PC" spento in Rete: dal cavo non si entra (bin/entra)
@@ -552,14 +552,14 @@ static struct { short id, ord; const char *l; } home_t[AP_MAX]; static int home_
 static void app_icon(int id, int x, int y, int s, int down)     // l'icona dell'app con quel bottone nella Home
 {
     unsigned i; struct app *p = ap_tile(id);
-    if (p) { app_tile(p->sym, p->hue, p->name, p->icon, x, y, s, down); return; }
-    for (i = 0; i < sizeof home_f / sizeof home_f[0]; i++) if (home_f[i].id == id) app_tile(home_f[i].ic, home_f[i].hue, home_f[i].l, 0, x, y, s, down);
+    if (p) { app_fig(p->sym, p->hue, p->name, p->icon, x, y, s, down); return; }
+    for (i = 0; i < sizeof home_f / sizeof home_f[0]; i++) if (home_f[i].id == id) app_fig(home_f[i].ic, home_f[i].hue, home_f[i].l, 0, x, y, s, down);
 }
 static void home_list(void)                     // le caselle della Home, in ordine
 {
     int i, k, n = sizeof home_f / sizeof home_f[0], u = 0;
     for (i = 0; i < n; i++) if (!ap_tile(home_f[i].id)) { home_t[u].id = home_f[i].id; home_t[u].ord = home_f[i].o; home_t[u++].l = home_f[i].l; }
-    for (i = 0; i < ap_n; i++) if (AP[i]->home) {
+    for (i = 0; i < ap_n; i++) if (AP[i]->home && AP[i]->id && strcmp(AP[i]->id, "navigatore")) {      // quella sta dentro Internet (webconf.h)
         for (k = u++; k > 0 && home_t[k-1].ord > AP[i]->ord; k--) home_t[k] = home_t[k-1];
         home_t[k].id = AP[i]->home; home_t[k].ord = AP[i]->ord; home_t[k].l = AP[i]->tile ? AP[i]->tile : AP[i]->name;
     }
@@ -716,6 +716,8 @@ static void bat_warn(void)
 #include "store.h"
 static void charge_txt(char *v, int n); static void uptxt(char *b, int n);
 #include "sistema.h"
+#include "webset.h"
+#include "notes.h"
 static int ap_confirm(int act) { int i; for (i = 0; i < ap_n; i++) if (AP[i]->confirm(act)) return 1; return 0; }
 static void go_back(void)                       // "Indietro": si chiude una cosa alla volta, poi si esce
 {
@@ -735,6 +737,7 @@ static void action(int id)
     if (scr == S_CHECK && id >= B_ROW) { cl_tap(id - B_ROW); return; }
     if (scr == S_FILE && id >= B_ROW) { app_action(id); return; }
     if (scr == S_TABS && id >= B_ROW) { wt_action(id); return; }
+    if (scr == S_WEB && id >= B_ROW && id < B_APP) { w_action(id); return; }
     if (id >= B_KEY && id < B_ROW) { send_key(id - B_KEY); return; }
     if (id >= B_SG && id < B_SG + 3) { sg_apply(id - B_SG); return; }
     if (id >= B_CM && id < B_CM + CM_N) { cm_do(id - B_CM); return; }
@@ -782,8 +785,9 @@ static void ev_down(int x, int y)
 {
     d_x = x; d_y = m_y = y; d_t = m_t = t_ms; drag = rep = tc_on = tc_no = 0; press = 0; d_sc = 0; gst = 0; zm_fing = zm_pan = 0;
     if (nt_on) { nt_off(); return; }
+    if (avv_down(x, y)) return;
     if (locked && !dlg_on) { lk_down(x, y); return; }
-    if (rc_on && !dlg_on) { rc_down(x, y); return; }
+    if (rc_on && !dlg_on) { ra_fine(); if (rc_on) { rc_down(x, y); return; } }       // un movimento in corso si conclude: se si era gia' nell'app il tocco e' suo
     if (cc_on && !dlg_on) { cc_down(x, y); return; }
     if (!dlg_on && scr != S_CAL) {                      // dai bordi: giu' dalla barra in alto, su da quella in basso
         if (y < TOPH) { gst = 1; return; }
@@ -802,7 +806,9 @@ static void ev_down(int x, int y)
 }
 static void ev_move(int x, int y)
 {
+    if (avv_dito) return;
     if (locked && !dlg_on) { lk_move(x); return; }
+    if (ra_md == RA_DITO) { if (iabs(x - gh_x) > 10 || iabs(y - gh_y) > 10) { gh_x = x; gh_y = y; gh_t = t_ms; } ra_dito(); return; }
     if (rc_on) return;
     if (sl_who) { sl_move(x); return; }
     if (ix_sl) { ix_slide(x); return; }
@@ -813,7 +819,7 @@ static void ev_move(int x, int y)
     if (press && press_in && !dlg_on && !(tc_no & 1) && (iabs(x - d_x) > 12 || iabs(y - d_y) > 12)) { if (A->touch(T_GRAB, d_x, d_y)) { press = 0; tc_on = 1; A->touch(T_MOVE, x, y); return; } tc_no |= 1; }
     if (gst == 1) return;
     if (gst == 2 && (iabs(x - gh_x) > 10 || iabs(y - gh_y) > 10)) { gh_x = x; gh_y = y; gh_t = t_ms; }
-    if (gst == 2 && d_y - y > 30) { if (press && press_in) { press_in = 0; inval_btn(press); } return; }
+    if (gst == 2 && d_y - y > 30) { if (press && press_in) { press_in = 0; inval_btn(press); } ra_segui(); return; }
     if (w_touch) { w_move(x, y); return; }
     if (d_sc) {
         if (!drag && iabs(y - d_y) > 12) { drag = 1; inval_btn(press); press = 0; }
@@ -836,8 +842,9 @@ static void ev_move(int x, int y)
 static void ev_up(int cancel)
 {
     int id = press;
+    if (avv_up(cancel)) return;
     if (locked && !dlg_on) { press = 0; lk_up(cancel); return; }
-    if (rc_on && !dlg_on) { gst = 0; rc_up(cancel); return; }
+    if (rc_on && !dlg_on) { gst = 0; if (!ra_su(cancel)) rc_up(cancel); return; }
     if (gst == 1) { gst = 0; if (!cancel && (ty - d_y > 40 || (iabs(ty - d_y) < 16 && iabs(tx - d_x) < 30))) cc_open(); return; }
     if (gst == 2 && !cancel && d_y - ty > 80) { gst = 0; if (press) inval_btn(press); press = 0; if (scr == S_HOME) rc_open(); else action(B_HOME); return; }
     gst = 0;
@@ -918,7 +925,7 @@ static void draw_btn(const struct btn *b)
     if (x >= cx1 || y >= cy1 || x + w <= cx0 || y + h <= cy0 || b->st == ST_ROW || b->st == ST_SW) return;
     if (b->st == ST_TILE) {
         int t = 92, iy = y + (h - t - 32) / 2;
-        app_icon(b->id, x + (w - t) / 2, iy, t, on); textc(width(&f_lab, lab) > w - 4 ? &f_small : &f_lab, x, iy + t + 6, w, 26, lab, OV(ON_SURFACE)); return;
+        app_icon(b->id, x + (w - t) / 2, iy, t, on); if (b->id == B_STORE) avv_numero(x + (w + t) / 2, iy); textc(width(&f_lab, lab) > w - 4 ? &f_small : &f_lab, x, iy + t + 6, w, 26, lab, OV(ON_SURFACE)); return;
     }
     switch (b->st) {
     case ST_ACC: case ST_ON: bg = C(PRIMARY); fg = C(ON_PRIMARY); break;
@@ -939,7 +946,7 @@ static void draw_btn(const struct btn *b)
     if (b->id >= B_CKEY && b->id < B_CKEY + 20) r = 28;
     if (on && a == 256) bg = held(bg, fg);
     if (b->id >= B_KEY && b->id < B_ROW && b->st == ST_ON) r = 8;
-    rrect(x, y, w, h, r, bg, a);
+    if (over && as_vetro && scr == S_HOME && !cc_on && !dlg_on && (b->id == B_FIND || b->id == B_POWER)) { vetro(x, y, w, h, h / 2, on); fg = OV(ON_SURFACE); } else rrect(x, y, w, h, r, bg, a);
     if (b->st == ST_FIND) { text(f, x + 16, y + (h - f->h) / 2, clip(f, lab, w - 28), fg); return; }
     if (!lab) { const struct keydef *d = keys + b->id - B_KEY; int c1 = sh_on(d) ? d->b : d->a;
         if (c1 < 128) s[0] = c1; else { s[0] = 0xC0 | c1 >> 6; s[1] = 0x80 | (c1 & 63); }
@@ -973,7 +980,7 @@ static void draw(void)
 {
     int i, y; char b[40];
     if (nt_on && !dlg_on) { nt_draw(); return; }
-    over = sf_px && sf_w == W && sf_h == H && (locked || rc_on || scr == S_HOME);
+    over = sf_px && sf_w == W && sf_h == H && (locked || rc_on || scr == S_HOME) ? 1 + (sf_chiaro == 1) : 0;
     if (over) for (y = cy0; y < cy1; y++) cpy32(bb + y * W + cx0, sf_px + y * W + cx0, cx1 - cx0);
     else fill(cx0, cy0, cx1 - cx0, cy1 - cy0, C(SURFACE));
     if (locked) { lock_draw(); goto top; }
@@ -1015,6 +1022,7 @@ static void draw(void)
     if (scr != S_HOME) fill(0, NAVY, W, NAVH, C(BOX));
     for (i = 0; i < (cc_on && !dlg_on ? nbs : nbd); i++) { if (cm_on && B[i].id == cm_first) { rrect(cm_x - 8, cm_y - 8, cm_w + 16, 60, 28, C(OUTLINE_VAR), 256); rrect(cm_x - 7, cm_y - 7, cm_w + 14, 58, 28, C(BOX_LOW), 256); } draw_btn(B + i); }
     if (cc_on && !dlg_on) { cc_draw(); for (i = nbs; i < nb; i++) draw_btn(B + i); }
+    if (avv_vis) avv_draw();
 top:
     if (toast[0] && toast_v) {                  // volume
         int x = W / 2 - 180, z = H - 124;
@@ -1087,7 +1095,7 @@ int main(int argc, char **argv)
     memcpy(oc, tcal, sizeof oc); load_ints(RUNDIR "/touch.cal", oc, 4); if (cal_ok(oc)) memcpy(tcal, oc, sizeof oc);
     t_ms = now_ms(); last_s = t_in = t_ms; sample(); pb_init(); sens_power(1);
     if ((i = touch_pid(&st)) && st == 'T') KILL(i, SIGCONT);   // chiusa mentre era sospesa
-    mkdir(DOCDIR, 0755); sf_init(); gu_init(&st); ap_add(&st_app); mo_safe = argc > 1 && !strcmp(argv[1], "sicura"); mo_sync(1); gu_tell();
+    mkdir(DOCDIR, 0755); sf_init(); gu_init(&st); ap_add(&st_app); ap_add(&ws_app); ap_add(&nn_ap); ws_load(); mo_safe = argc > 1 && !strcmp(argv[1], "sicura"); mo_sync(1); gu_tell();
     if (!rot_on && conf[16] > 1 && conf[16] <= 4) set_orient(conf[16] - 1);       // rotazione bloccata: stesso verso di prima
     cz_load(); if (cz_has) lock_set();          // anche dopo un riavvio, o se l'interfaccia e' ripartita
     inval_all();
@@ -1108,10 +1116,10 @@ int main(int argc, char **argv)
         else if (idle_ms() && t_ms - t_in > idle_ms()) { sleep_on(); continue; }
         else if (idle_ms() && bl_max && !bl_dim && t_ms - t_in > idle_ms() - 15000) { bl_dim = 1; bl_write(imax(1, imin(bl_now, bl_max / 10))); }   // preavviso
         if (tdown && press >= B_ROW && press_in && !dlg_on && !(tc_no & 2) && t_ms - d_t > 450 && iabs(tx - d_x) < 20 && iabs(ty - d_y) < 20) { tc_no |= 2; if (A->touch(T_HOLD, d_x, d_y)) { inval_btn(press); press = 0; } }
-        if (tdown && gst == 2 && !rc_on && d_y - ty > 80 && t_ms - gh_t > 350) { gst = 0; if (press) inval_btn(press); press = 0; rc_open(); rc_press = -2; }      // su e fermo
+        if (tdown && gst == 2 && (!rc_on || ra_md == RA_DITO) && d_y - ty > 80 && t_ms - gh_t > 350) { gst = 0; if (press) inval_btn(press); press = 0; rc_open(); rc_press = -2; }      // su e fermo
         if (tdown && scr == S_READ && !press && !gst && !dlg_on && !cc_on && !rc_on && !locked && !ix_sl && !zm_fing && !held_r && t_ms - d_t > 550 && iabs(tx - d_x) < 14 && iabs(ty - d_y) < 14) held_r = 1 + bk_hold(d_x, d_y);       // una parola del libro
         if (!tdown) held_r = 0;
-        cm_tick(tdown && !press && !gst && !dlg_on && !cc_on && !rc_on && !locked && !nt_on && !zm_fing && !drag && t_ms - d_t > 500 && iabs(tx - d_x) < 14 && iabs(ty - d_y) < 14);
+        cm_tick(tdown && !press && !gst && !avv_dito && !dlg_on && !cc_on && !rc_on && !locked && !nt_on && !zm_fing && !drag && t_ms - d_t > 500 && iabs(tx - d_x) < 14 && iabs(ty - d_y) < 14);
         // tasto tenuto premuto: si ripete
         if (tdown && press >= B_KEY && press < B_ROW && !modifier(press - B_KEY) && t_ms - d_t > (rep ? 70 : 450)) { rep = 1; d_t = t_ms; send_key(press - B_KEY); if (!kb_on()) press = 0; }
         // inerzia
@@ -1125,7 +1133,7 @@ int main(int argc, char **argv)
         if (mo_due) { mo_due = 0; mo_sync(1); }
         net_tick();
         if (n_dirty && t_ms - n_t > 1500) n_save();
-        off_tick();
+        off_tick(); ra_tick();
         // una volta al secondo
         if (t_ms - last_s >= 1000) {
             last_s = t_ms - last_s > 3000 ? t_ms : last_s + 1000;

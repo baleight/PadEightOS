@@ -5,6 +5,7 @@
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
 g() { busybox i2cget -y 0 0x74 $1 2>/dev/null; }
 s() { busybox i2cset -y 0 0x74 $1 $2 2>/dev/null || { echo "E il PMU non risponde (registro $1)"; exit 1; }; }
+[ -x /bin/sistema ] && /bin/sistema conferma >/dev/null 2>&1       # chi spegne dall'interfaccia la sta usando: la versione in prova va bene
 busybox sync; [ -x /bin/memo ] && /bin/memo salva        # documenti e impostazioni nella memoria interna
 case $1 in
 riavvia) busybox reboot -f ;;
