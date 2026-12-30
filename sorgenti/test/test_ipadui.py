@@ -220,7 +220,7 @@ def bi(n, attesa=3):                            # il centro del pulsante col num
     if not L or not L[-1]: check(f"c'e' il pulsante numero {n}", False, [b[0] for b in pulsanti()]); return (1, 1)
     b = L[-1][0]; return (b[2]+b[4]//2, b[3]+b[5]//2)
 def riga_n(i): return bi(B_ROW+i)               # la riga i di un elenco
-CASE = "web posta tube video foto cornice musica spotifeight libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
+CASE = "web posta tube video foto cornice sendeight musica spotifeight libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
 def cella(i, n=27, v=0):                         # il centro della casella i della Home, che sa la sua pagina; v: in verticale (come in casa.h)
     co, ro, w, h = (4, 5, 192, (968-112)//5) if v else (5, 4, 204, (712-112)//4); k = i % 20
     return Cel((2 if not v else 0)+k % co*w+w//2, i//20), Cel(112+k//co*h+h//2-14, i//20)

@@ -247,6 +247,7 @@ SY_chevron_left	macro  "\356\200\212"
 SY_chevron_right	macro  "\356\200\211"
 SY_close	macro  "\356\200\215"
 SY_contacts	macro  "\356\202\234"
+SY_content_copy	macro  "\356\200\274"
 SY_contrast	macro  "\356\201\251"
 SY_dark_mode	macro  "\356\200\233"
 SY_delete	macro  "\356\200\223"
@@ -256,6 +257,7 @@ SY_developer_board	macro  "\356\200\254"
 SY_device_thermostat	macro  "\356\201\206"
 SY_dictionary	macro  "\356\201\256"
 SY_download	macro  "\356\200\276"
+SY_draft	macro  "\356\200\266"
 SY_drafts	macro  "\356\202\254"
 SY_edit	macro  "\356\200\224"
 SY_edit_location_alt	macro  "\356\202\226"
@@ -325,6 +327,7 @@ SY_storage	macro  "\356\201\207"
 SY_swap_horiz	macro  "\356\202\202"
 SY_swap_vert	macro  "\356\201\210"
 SY_sync	macro  "\356\201\243"
+SY_tablet_mac	macro  "\356\200\257"
 SY_terminal	macro  "\356\201\213"
 SY_text_decrease	macro  "\356\202\244"
 SY_text_fields	macro  "\356\201\250"
@@ -342,6 +345,7 @@ SY_volume_up	macro  "\356\200\237"
 SY_wallpaper	macro  "\356\202\211"
 SY_warning	macro  "\356\201\235"
 SY_water_drop	macro  "\356\202\225"
+SY_wifi	macro  "\356\200\200"
 SY_wifi_off	macro  "\356\201\261"
 SY_work	macro  "\356\202\240"
 S_AGENDA	numero 18
@@ -400,6 +404,7 @@ ag_show	servizio SERV(int,ag_show,(long day))
 ap_hush	nome extern void ap_hush(void);
 ap_id	nome extern struct app*ap_id(const char*id);
 ap_n	nome extern int ap_n;
+ap_open	nome extern int ap_open(const char*path,int from);
 ap_want	nome extern int ap_want(const char*name);
 app_tile	nome extern void app_tile(const struct icon*ic,int hue,const char*name,void(*more)(int x,int y,int s,unsigned c,unsigned bg),int x,int y,int s,int down);
 as_c	nome extern const unsigned*as_c;
@@ -424,6 +429,7 @@ asleep	nome extern int auto_i,asleep;
 auto_i	nome extern int auto_i,asleep;
 ax_sample	nome extern void ax_sample(int x,int y,int w,int h);
 badge	nome extern void badge(int x,int y,const char*s,unsigned bg,unsigned c);
+badge_t	nome extern void badge_t(int x,int y,const char*s,int tone);
 bar	nome extern void bar(const struct scroll*s);
 base	nome extern const char*base(const char*p);
 bat_st	nome extern char bat_st;
@@ -501,6 +507,7 @@ disk	nome extern void disk(int cx,int cy,int r,unsigned c);
 dl_name	nome extern char dl_name[128];
 dlg	nome extern struct{const char*title,*l1;char l2[96];const char*yes;int act,danger;void(*more)(void);int tall;}dlg;
 dlg_on	nome extern int dlg_on;
+doc_room	nome extern int doc_room(long n);
 down_on	nome extern int down_on(int id);
 dr	nome extern struct{int x0,y0,x1,y1;}dr[16];
 draw	nome extern void draw(void);

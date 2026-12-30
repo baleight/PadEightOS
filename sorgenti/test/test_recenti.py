@@ -61,8 +61,8 @@ try:
     alza(); shot("r03-calc"); tap(*croce(1)); check("la crocetta toglie una scheda", wait(lambda: schede() == 2), schede())
     tap(*croce(0)); check("togliendo quella aperta se ne vede una", wait(lambda: schede() == 1), schede()); tap(1005, 400); check("e sotto c'e' la Home", wait(lambda: parte() == home))
     # ---- due volte il tasto Home
-    tap(*C["draw"]); time.sleep(.2); tasti(1, 0); time.sleep(.2); check("Home una volta: la Home", parte() == home); time.sleep(.8)
-    tap(*C["draw"]); time.sleep(.2); tasti(1, 0, 1, 0); check("due volte: app recenti", wait(lambda: schede() == 2), schede()); time.sleep(.9)
+    tap(*C["calc"]); time.sleep(.2); tasti(1, 0); time.sleep(.2); check("Home una volta: la Home", parte() == home); time.sleep(.8)
+    tap(*C["calc"]); time.sleep(.2); tasti(1, 0, 1, 0); check("due volte: app recenti", wait(lambda: schede() == 2), schede()); time.sleep(.9)
     tasti(1, 0); check("ancora Home: si chiudono", wait(lambda: parte() == home)); time.sleep(.9); tasti(1, 0); time.sleep(.2); check("dalla Home una volta sola non fa niente", parte() == home)
     # ---- piu' di sei
     for n in ("calc", "agenda", "orol", "note", "file", "mon", "sys"): tap(*C[n], .05, .3); tap(70, 740, .05, .3)

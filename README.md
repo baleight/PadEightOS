@@ -79,7 +79,7 @@ Col cavo collegato, l'iPad e il PC formano una piccola rete: l'iPad è `192.168.
 
 ### Sicurezza e dati personali
 
-- **Dal Wi-Fi** non si entra nell'iPad: nessuna porta risponde.
+- **Dal Wi-Fi** non si entra nell'iPad: nessuna porta risponde. Fa eccezione l'app SendEight, se la installi: ne apre una (53317) solo mentre è sullo schermo e riceve.
 - **Dal cavo sì**: chi lo collega a un computer può comandarlo senza password (`telnet 192.168.7.2`). Serve ad aggiornarlo e a copiare i documenti; si
   spegne sull'iPad, in **Rete**, con «Accesso dal PC».
 - **Il codice per sbloccare**, da 4 a 8 cifre, si sceglie in Sistema. Ferma chi prende in mano l'iPad, non chi ha anche un PC e il cavo, a meno di spegnere

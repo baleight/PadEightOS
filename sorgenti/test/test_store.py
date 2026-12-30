@@ -14,6 +14,8 @@ os.rename(APP, D+"/tutte"); os.makedirs(APP)
 for i in IDS:
     if os.path.exists(f"{AP}/{i}/motore.c"): open(f"{D}/tutte/{i}/motore.mod", "wb").write(b"m"*999)
     for p in re.findall(r"^programmi (.*)", open(f"{AP}/{i}/scheda.txt").read(), re.M): [open(f"{D}/tutte/{i}/{x}", "wb").write(os.urandom(300000 if x == "pdf" else 2000)) for x in p.split()]
+for i in IDS:                                   # i file che un'app si porta dietro, come fa compila.sh
+    for c in re.findall(r"^dati (.*)", open(f"{AP}/{i}/scheda.txt").read(), re.M): [shutil.copy(f"{AP}/{i}/{c}/{x}", f"{D}/tutte/{i}/{x}") for x in os.listdir(f"{AP}/{i}/{c}")]
 SCH = D+"/schede"; shutil.rmtree(SCH, True); shutil.copytree(AP, SCH, ignore=shutil.ignore_patterns("*.c", "*.h", "__pycache__"))
 for i in IDS:                                   # qui cominciano tutte dalla 1.0, senza novita': i numeri veri cambiano, la prova no
     p = f"{SCH}/{i}/scheda.txt"; t = open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(re.sub(r"^(versione) .*", r"\1 1.0", re.sub(r"^novita .*\n", "", t, flags=re.M), flags=re.M))
@@ -74,7 +76,7 @@ try:
     tap(*slot(L.index("libri"))[1]); check("annullata la prima, parte la seconda", wait(lambda: vers("calc") == "1.0", 8), ci()); time.sleep(1); check("quella annullata non c'e'", "libri" not in ci() and not os.path.exists(RUN+"/pacchetto.app"), ci()); lento.clear()
     # pacchetti e cataloghi falsi
     b = bytearray(open(NEG+"/pacchetti/disegno-1.0.app", "rb").read()); b[len(b)//2] ^= 1; guasto["pacchetti/disegno-1.0.app"] = bytes(b); tap(*slot(L.index("disegno"))[1]); time.sleep(1.5); shot("s08-falso"); check("un pacchetto cambiato si rifiuta", "disegno" not in ci()); tap(512, 470); guasto.clear()
-    t = open(NEG+"/catalogo", "rb").read(); guasto["catalogo"] = t.replace(b"nome Agenda", b"nome Agenxa"); q = corpo(); tap(*RIC); time.sleep(1); shot("s09-firma"); check("un elenco cambiato si rifiuta, e resta quello di prima", b"Agenxa" not in open(RUN+"/negozio/catalogo", "rb").read()); guasto.clear(); time.sleep(2.3); check("l'elenco a schermo e' ancora lo stesso", corpo() == q)
+    t = open(NEG+"/catalogo", "rb").read(); guasto["catalogo"] = t.replace(b"nome Agenda", b"nome Agenxa"); time.sleep(3.5); q = corpo(); tap(*RIC); time.sleep(1); shot("s09-firma"); check("un elenco cambiato si rifiuta, e resta quello di prima", b"Agenxa" not in open(RUN+"/negozio/catalogo", "rb").read()); guasto.clear(); time.sleep(2.3); check("l'elenco a schermo e' ancora lo stesso", corpo() == q)
     # aggiornare
     scheda("meteo", "versione 1.0", "versione 1.1\nnovita Le nuvole sono più belle."); r = pubblica(); check("versione nuova nel negozio", r[0] and "numero 2" in r[1], r)
     tap(*RIC); check("il numero sale", wait(lambda: rd(RUN+"/negozio.serie") == "2"), rd(RUN+"/negozio.serie")); time.sleep(.5); shot("s10-aggiornamento"); tap(*slot(L.index("meteo"))[0]); time.sleep(.3); shot("s11-novita"); tap(*VAI); check("Aggiorna", wait(lambda: vers("meteo") == "1.1", 8), vers("meteo")); time.sleep(1.2); tap(*BACK); time.sleep(.2)
@@ -97,7 +99,7 @@ try:
     # posto finito
     open(RUN+"/app.stato", "w").write("ok 30171000 30171136\n"); tap(*casa("store")); time.sleep(.3); n = len(chiesti); tap(*slot(L.index("musica"))[1]); time.sleep(.6); shot("s19-pieno"); check("senza posto non si scarica", not any("musica" in c for c in chiesti[n:]), chiesti[n:]); open(RUN+"/app.stato", "w").write("ok 1000 30171136\n")
     # tutte
-    wr(RUN+"/versione", "1.7\n"); time.sleep(.2); tap(*RIC); time.sleep(1); tap(*TUTTE); time.sleep(.3); shot("s20-tutte"); tap(*SI); check("Installa tutte", wait(lambda: len(ci()) == len(IDS), 60), ci()); time.sleep(1.5); shot("s21-tutte-fatte"); tap(*HOME); time.sleep(.3); shot("s22-home-piena"); check("ancora viva", p.poll() is None)
+    wr(RUN+"/versione", "1.7\n"); time.sleep(.2); tap(*RIC); time.sleep(1); tap(*TUTTE); time.sleep(.3); shot("s20-tutte"); tap(*SI); check("Installa tutte", wait(lambda: len(ci()) == len(IDS), 120), ci()); time.sleep(1.5); shot("s21-tutte-fatte"); tap(*HOME); time.sleep(.3); shot("s22-home-piena"); check("ancora viva", p.poll() is None)
     # senza rete
     os.remove(RUN+"/negozio/catalogo"); open(RUN+"/negozio.conf", "w").write("http://127.0.0.1:9/neg\n"); tap(*casa("store")); time.sleep(1); shot("s23-senza-rete"); check("senza rete si vedono quelle installate", p.poll() is None)
     tap(200, 66); time.sleep(.2); tap(*HOME)
