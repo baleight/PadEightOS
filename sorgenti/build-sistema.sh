@@ -19,6 +19,8 @@ fresco bin/fbdesk  ./build-userland.sh "$S/desktop/fbdesk.c"
 fresco bin/suono   audio/build.sh "$S/audio/suono.c"
 fresco bin/memoria nand/build-memoria.sh "$S"/nand/{memoria.c,k48nand.c,k48nandw.c,k48dma.c,k48aes-neon.S}
 fresco bin/archivio nand/build-archivio.sh "$S"/nand/{archivio.c,k48nand.c,k48dma.c,k48aes-neon.S}
+fresco gleam/sfondo gleam/build.sh "$S/gleam/sfondo.c"
+for f in "$S"/gleam/*.jpg "$S/gleam/icone.raw" "$S/gleam/logo.raw"; do cmp -s "$f" "$R/gleam/${f##*/}" || { echo "ERRORE: gleam/${f##*/} e' cambiato: lancia gleam/build.sh" >&2; VECCHI=1; }; done
 fresco browser/nsfb  browser/build-arm.sh "$S"/browser/{*.c,*.h,applica.py} "$S"/desktop/carica.h
 tail -c "$(stat -c %s "$S/browser/pagine.css")" "$R/browser/res/internal.css" | cmp -s - "$S/browser/pagine.css" || { echo "ERRORE: browser/res/internal.css non ha le ultime righe di browser/pagine.css: lancia browser/build-arm.sh" >&2; VECCHI=1; }
 [ "$VECCHI" = 0 ] || exit 1

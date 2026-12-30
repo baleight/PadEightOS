@@ -137,8 +137,21 @@ def put(x, y, dn, x0, y0, lost=False, due=None):       # due = (x, y) del second
     r = [*sens(x, y), dn, cnt, *((-30000, -30000) if lost else sens(x0, y0))]; k = r[0]^r[1]^r[2]^r[3]^r[4]^r[5]
     q = [*sens(*due), 1] if due else [0, 0, 0]
     with open(TD, "r+b") as f: f.write(struct.pack("<11i", *r, k, *q, k^q[0]^q[1]^q[2]))
+class Cel(int):                                 # una coordinata di una casella della Home: sa anche in quale pagina sta (.pg)
+    def __new__(c, v, pg): o = int.__new__(c, v); o.pg = pg; return o
+    def __rsub__(s, a): return Cel(a-int(s), s.pg)       # da verticale a schermo vero (fis)
+def pagina_home(): r = (rd(RUN+"/pagina_home") or "").split(); return [int(x) for x in r] if len(r) == 3 else [-1, 1, 5]
+def alla_pagina(x, y):                          # se x, y e' una casella di un'altra pagina, ci si va coi pallini
+    global cnt; pg = getattr(x, "pg", getattr(y, "pg", None))
+    if pg is None or schermo() != "HOME": return
+    for _ in range(8):
+        q, n, co = pagina_home()
+        if q == pg or pg >= n: return
+        px = -55 if q > pg else 55; a = (512+px, 737) if co == 5 else (993, 767-384-px) if globals().get("verso", 2) == 2 else (30, 384+px)
+        cnt += 1; put(*a, 1, *a); time.sleep(.04); put(*a, 0, *a); wait(lambda: pagina_home()[0] != q, 1); time.sleep(.12)
 def tap(x, y, hold=.05, after=.25):
-    global cnt; cnt += 1; put(x, y, 1, x, y); time.sleep(hold); put(x, y, 0, x, y); time.sleep(after)
+    global cnt; alla_pagina(x, y)
+    cnt += 1; put(x, y, 1, x, y); time.sleep(hold); put(x, y, 0, x, y); time.sleep(after)
 def drag(a, b, n=12, dt=.02, after=.3):
     global cnt; cnt += 1
     for i in range(n+1): put(a[0]+(b[0]-a[0])*i//n, a[1]+(b[1]-a[1])*i//n, 1, *a); time.sleep(dt)
@@ -185,7 +198,15 @@ def pulsanti():                                 # cio' che si puo' toccare adess
     for l in r[:-2]:
         *n, t = l.split("|", 6); o.append((*map(int, n), "".join(c for c in t if not 0xE000 <= ord(c) < 0xF900).strip(), next((k for k, v in SY.items() if v[0] in t), "")))
     return o
-def bt(t, n=0, attesa=3):                       # il centro dell'n-esimo pulsante con la scritta t, o col simbolo SY_t
+def quieto(t=5):                                # aspetta che lo schermo smetta di muoversi (un elenco che rallenta)
+    a, k, fine = fb(), 0, time.time()+t
+    while k < 3 and time.time() < fine: time.sleep(.08); b = fb(); k = k+1 if b[W*160:] == a[W*160:] else 0; a = b
+def bt(t, n=0, attesa=3):                       # il centro dell'n-esimo pulsante con la scritta t, o col simbolo SY_t; nella Home lo cerca in tutte le pagine
+    if schermo() == "HOME" and not ce(t):
+        q, m, _ = pagina_home()
+        for g in range(m):
+            if g != q: alla_pagina(Cel(0, g), 0)
+            if ce(t): break
     L = []; wait(lambda: L.append([b for b in pulsanti() if t in (b[6], b[7])]) or len(L[-1]) > n or -n > len(L[-1]) > 0, attesa)
     if not L or len(L[-1]) <= n: check(f"c'e' il pulsante {t}", False, [b[6] or b[7] for b in pulsanti()]); return (1, 1)
     b = L[-1][n]; return (b[2]+b[4]//2, b[3]+b[5]//2)
@@ -199,9 +220,10 @@ def bi(n, attesa=3):                            # il centro del pulsante col num
     if not L or not L[-1]: check(f"c'e' il pulsante numero {n}", False, [b[0] for b in pulsanti()]); return (1, 1)
     b = L[-1][0]; return (b[2]+b[4]//2, b[3]+b[5]//2)
 def riga_n(i): return bi(B_ROW+i)               # la riga i di un elenco
-CASE = "web posta tube video foto cornice musica libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello gleam".split()
-def cella(i, n=27, v=0):                         # il centro della casella i della Home con n app; v: in verticale (come home_layout)
-    co, h = (6, 1024) if v else (8, 768); ro = max(3, -(-n//co)); h -= 184 if ro > 3 else 128; p = min(200, h//ro); return 71+i % co*126, 112+(h-ro*p)//2+i//co*p+p//2-14
+CASE = "web posta tube video foto cornice musica spotifeight libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
+def cella(i, n=27, v=0):                         # il centro della casella i della Home, che sa la sua pagina; v: in verticale (come in casa.h)
+    co, ro, w, h = (4, 5, 192, (968-112)//5) if v else (5, 4, 204, (712-112)//4); k = i % 20
+    return Cel((2 if not v else 0)+k % co*w+w//2, i//20), Cel(112+k//co*h+h//2-14, i//20)
 CA = {n: cella(i) for i, n in enumerate(CASE)}  # le caselle della Home, con tutte le app
 API = int(re.search(r"^#define APP_API (\d+)", open(os.path.dirname(os.path.abspath(__file__))+"/../desktop/app.h", encoding="utf-8").read(), re.M).group(1))
 _tema = open(os.path.dirname(os.path.abspath(__file__))+"/../desktop/tema_dati.h", encoding="utf-8").read(); RUOLI = re.search(r"enum \{ (.*?), C_N \}", _tema).group(1).replace("C_", "").split(", ")
@@ -241,7 +263,7 @@ def porta(k):                                   # scorre l'elenco finche' la rig
     for _ in range(12):
         b = next((b for b in pulsanti() if b[0] == B_ROW+k and b[5] > 40), None)
         if b: return (b[2]+b[4]//2, b[3]+b[5]//2)
-        drag((300, 600), (300, 330)); time.sleep(.7)
+        drag((300, 600), (300, 330)); quieto()
     check(f"la riga {k} si trova scorrendo", False); return (1, 1)
 def righe(): return [b for b in pulsanti() if B_ROW <= b[0] < B_ROW+900]                         # le righe dell'elenco che si vede
 p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
@@ -249,12 +271,13 @@ def alive(): return p.poll() is None
 try:
     time.sleep(.8); check("avvio", alive()); home = fb(); check("Home disegnata", len(set(region(home, 60, 120, 180, 200))) > 20); shot("1-home")
     # effetto pressione
+    alla_pagina(*TERM); seconda = fb()
     cnt += 1; put(*TERM, 1, *TERM); time.sleep(.15); pr = fb()
-    check("bottone: cambia aspetto da premuto", region(pr, TERM[0]-40, TERM[1]-40, 80, 80) != region(home, TERM[0]-40, TERM[1]-40, 80, 80)); shot("2-premuto")
-    put(600, 700, 1, *TERM); time.sleep(.15); put(600, 700, 0, *TERM); time.sleep(.3)
-    check("uscire dal bottone annulla", region(fb(), 38, 110, 948, 470) == region(home, 38, 110, 948, 470))
+    check("bottone: cambia aspetto da premuto", region(pr, TERM[0]-40, TERM[1]-40, 80, 80) != region(seconda, TERM[0]-40, TERM[1]-40, 80, 80)); shot("2-premuto")
+    put(420, 700, 1, *TERM); time.sleep(.15); put(420, 700, 0, *TERM); time.sleep(.3)
+    check("uscire dal bottone annulla", region(fb(), 38, 110, 948, 470) == region(seconda, 38, 110, 948, 470))
     cnt += 1; put(*TERM, 1, *TERM); time.sleep(.1); put(*TERM, 0, *TERM, True); time.sleep(.3)
-    check("rilascio perso: nessuna azione", region(fb(), 38, 110, 948, 470) == region(home, 38, 110, 948, 470))
+    check("rilascio perso: nessuna azione", region(fb(), 38, 110, 948, 470) == region(seconda, 38, 110, 948, 470))
     # terminale
     tap(*TERM); time.sleep(.5); shot("3-terminale")
     k0 = region(fb(), 0, 420, 1024, 230); f = RUN+"/out"; typ(f"echo Ciao_{{1,2}} \"x|y\" > {f}\n")
@@ -278,7 +301,7 @@ try:
     typ("yes 1234567890\n"); time.sleep(1.5); t = time.time(); tap(*KEY["^C"], .05, .1); typ("clear; echo fine > "+f+"7\n"); check("output continuo: resta comandabile", wait(lambda: os.path.exists(f+"7"), 5) and alive())
     typ("exit\n"); time.sleep(2); typ("echo di nuovo > "+f+"8\n"); check("shell chiusa: se ne apre un'altra", wait(lambda: os.path.exists(f+"8")))
     # monitor
-    tap(*HOME); check("Home dal terminale", region(fb(), 38, 110, 948, 470) == region(home, 38, 110, 948, 470))
+    tap(*HOME); check("Home dal terminale", region(fb(), 38, 110, 948, 470) == region(seconda, 38, 110, 948, 470))
     tap(*MON)
     time.sleep(6)
     shot("9-monitor"); a = fb()
@@ -422,7 +445,7 @@ try:
     drag((700, 300), (300, 310)); check("e si passa alla successiva", wait(lambda: vic2(rgb(512, 300), 1), 5), hex(rgb(512, 300))); [tap(*bi("B_PHDEL")) for b in pulsanti() if b[0] == NB["B_PHDEL"]]; time.sleep(.3); shot("83-archivio-foto")
     check("nell'archivio non si elimina", vic2(rgb(512, 300), 1) and os.path.exists(ARC+"/Film/p1.jpg"))
     tap(*BACK); time.sleep(.3); tap(*riga(2)); time.sleep(.2); tap(*bt("Copia nei Documenti")); check("copia nei Documenti", wait(lambda: os.path.exists(DOC+"/p2.jpg")) and open(DOC+"/p2.jpg", "rb").read() == open(ARC+"/Film/p2.jpg", "rb").read()); os.remove(DOC+"/p2.jpg")
-    tap(*BACK); time.sleep(.3); shot("84-archivio-radice"); tap(*BACK); time.sleep(.4); check("dalla radice dell'archivio si torna alla Home", region(fb(), 38, 110, 948, 470) == region(home, 38, 110, 948, 470))
+    tap(*BACK); time.sleep(.3); shot("84-archivio-radice"); tap(*BACK); check("dalla radice dell'archivio si torna alla Home", wait(lambda: schermo() == "HOME", 2) and ce("File"))
     # video .ipv dell'archivio: li apre il lettore, senza passare dal browser
     os.makedirs(ARC+"/Video")
     for n in ("film.ipv", "finisce.ipv", "rotto.ipv"): open(ARC+"/Video/"+n, "w").write("finto")

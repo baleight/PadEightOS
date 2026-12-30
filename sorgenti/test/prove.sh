@@ -10,7 +10,7 @@ S="$SRC"; . "$S/percorsi.sh"; export APP="$(realpath -m "${APP:-$SRC/app}")"
 mkdir -p "$FUORI" "$FIX"; cd "$SRC" || exit 1
 C=(gcc -m32 -O1 -static -fno-pic -no-pie -fno-builtin -fno-stack-protector -ffreestanding -nostdlib -I"$NOLIBC" -include nolibc.h -w ${EXTRA:-}
    -DUI_TEST -DFBDEV="\"$FIX/fb\"" -DRUNDIR="\"$FIX/run\"" -DSYSDIR="\"$FIX/sys\"" -DPROCDIR="\"$FIX/proc\"" -DDOCDIR="\"$FIX/run/doc\"" -DARCDIR="\"$FIX/run/arc\""
-   -DBUSYBOX="\"$FIX/run/bb\"" -DNSDIR="\"$FIX/run/ns\"" -DWIFIBIN="\"$FIX/run/ns/wifi\"" -DPROXY_IP="\"127.0.0.1\"" -DAPPDIR="\"$FIX/app\"")
+   -DBUSYBOX="\"$FIX/run/bb\"" -DNSDIR="\"$FIX/run/ns\"" -DWIFIBIN="\"$FIX/run/ns/wifi\"" -DPROXY_IP="\"127.0.0.1\"" -DAPPDIR="\"$FIX/app\"" -DGLDIR="\"$FIX/gleam\"")
 T0=$(date +%s)
 if [ -z "${SALTA:-}" ]; then
     python3 desktop/moduli.py sistema "$FUORI/gen" "${C[@]}" || exit 1

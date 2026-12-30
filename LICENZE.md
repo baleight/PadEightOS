@@ -37,6 +37,8 @@ scaricano dai siti dei loro autori con `terzi/scarica.sh`, che ne controlla l'im
 
 | Cosa | Licenza |
 |---|---|
+| L'aspetto: colori e quattro sfondi (ridotti e ricompressi) di [GleamOS 1.2.4](https://github.com/Spidermonkey1234/gleam-os), GleamOS Contributors | [MIT](licenze/GleamOS-MIT.txt) |
+| Icone di GleamOS ([Cutefish](https://github.com/cutefishos/icons), basate su [Colloid](https://github.com/vinceliuice/Colloid-icon-theme)); quelle di Store e Wallpaper sono ridisegnate dalla sua immagine. Sorgenti in `sorgenti/gleam/icone` | [GPL 3.0](licenze/GleamOS-icone-GPL-3.0.txt) |
 | Roboto, i caratteri dell'interfaccia, disegnati dentro `sorgenti/desktop/font_aa.h` e `font_num.h`, e quelli delle schermate di avvio, in `avviatore/common/fonts.c` | [OFL 1.1](licenze/font-roboto.txt) |
 | [Material Symbols Rounded](https://github.com/google/material-design-icons) di Google: i simboli, in `sorgenti/desktop/font_sy.h` e `icone.h` | [Apache-2.0](licenze/material-symbols.txt) |
 | Noto Serif, i caratteri dei libri, in `sorgenti/desktop/font_book.h` | [OFL 1.1](licenze/font-noto.txt) |

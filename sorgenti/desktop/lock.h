@@ -19,6 +19,7 @@ static void numc(int y, const char *s, unsigned c)              // cifre grandi 
 }
 static void lock_set(void);
 #include "codice.h"
+#include "suona.h"
 static void lock_draw(void)
 {
     char b[320]; int x = LKX + 6 + lk_x;
@@ -31,16 +32,17 @@ static void lock_draw(void)
     textc(&f_txt, 0, 410, W, 30, clip(&f_txt, b, W - 40), OV(ON_SURFACE));
     int v = vetro(LKX, LKY, LKW, 76, 28, 0); if (!v) rrect(LKX, LKY, LKW, 76, 38, C(BOX_HIGH), 256);
     if (lk_x < 120) textc(&f_txt, LKX + LKN, LKY, LKW - LKN, 76, "Scorri per sbloccare", v ? OV(ON_SURFACE) : C(ON_SURFACE_VAR));
-    rrect(x, LKY + 6, LKN, 64, 32, lk_drag ? held(C(PRIMARY), C(ON_PRIMARY)) : C(PRIMARY), 256); sym(x + (LKN - 24) / 2, LKY + 26, SY_arrow_forward, C(ON_PRIMARY));
+    suo_draw(); rrect(x, LKY + 6, LKN, 64, 32, lk_drag ? held(C(PRIMARY), C(ON_PRIMARY)) : C(PRIMARY), 256); sym(x + (LKN - 24) / 2, LKY + 26, SY_arrow_forward, C(ON_PRIMARY));
 }
 static void lk_inval(void) { inval(LKX, LKY, LKW, 76); }
 static void lock_set(void) { locked = 1; lk_x = lk_drag = 0; lk_min = -1; cz_st = CZ_NO; cz_key = -1; }
-static void lk_down(int x, int y) { if (cz_st) { cz_down(x, y); return; } lk_drag = x >= LKX - 20 && x < LKX + LKN + 40 && y >= LKY - 24 && y < LKY + 100; lk_inval(); }
+static void lk_down(int x, int y) { if (cz_st) { cz_down(x, y); return; } lk_drag = suo_giu = 0; if (suo_down(x, y)) return; lk_drag = x >= LKX - 20 && x < LKX + LKN + 40 && y >= LKY - 24 && y < LKY + 100; lk_inval(); }
 static void lk_move(int x) { if (lk_drag) { lk_x = imax(0, imin(LKW - LKN - 12, x - d_x)); lk_inval(); } }
 static void lk_up(int cancel)
 {
     if (cz_st) { cz_up(tx, ty, cancel); return; }
+    if (suo_giu) { suo_up(cancel); return; }
     if (lk_drag && !cancel && lk_x > (LKW - LKN) * 3 / 4) { if (cz_has) { lk_x = lk_drag = 0; cz_open(CZ_APRE); return; } locked = 0; inval_all(); }
     lk_x = lk_drag = 0; if (locked) lk_inval();
 }
-static void lk_second(void) { int m = wall() / 60 % 1440; cz_second(); if (locked && !cz_st && (m != lk_min || uptime_s % 15 == 0)) { lk_min = m; inval(0, 90, W, 352); } }
+static void lk_second(void) { int m = wall() / 60 % 1440; cz_second(); if (locked && !cz_st) suo_second(); if (locked && !cz_st && (m != lk_min || uptime_s % 15 == 0)) { lk_min = m; inval(0, 90, W, 352); } }

@@ -197,12 +197,12 @@ static const struct glyph *find(const struct font *f, int cp)
 }
 static void glyph(const struct font *f, const struct glyph *g, int x, int base, unsigned c)
 {
-    int gx = x + g->x, gy = base - g->y, i, j;
+    int gx = x + g->x, gy = base - g->y, j;
     int x0 = imax(gx, cx0), x1 = imin(gx + g->w, cx1), y0 = imax(gy, cy0), y1 = imin(gy + g->h, cy1);
     for (j = y0; j < y1; j++) {
         const unsigned char *s = f->px + g->off + (j - gy) * g->w - gx;
         unsigned *p = bb + j * W;
-        for (i = x0; i < x1; i++) if (s[i]) p[i] = s[i] == 255 ? c : mix(p[i], c, s[i] + 1);
+        if (x0 < x1) testo32(p + x0, s + x0, c, x1 - x0);
     }
 }
 static int utf8(const char **s)
@@ -274,12 +274,15 @@ again:
     dr[ndr].x0 = x; dr[ndr].y0 = y; dr[ndr].x1 = x1; dr[ndr].y1 = y1; ndr++;
 }
 static void inval_all(void) { ndr = 0; inval(0, 0, W, H); }
+static void px_secondo(int ora);                 // anima.h: libera la foto tenuta da parte
 #include "tema.h"
 
 // ------------------------------------------------------------ stato
 enum { S_HOME, S_TERM, S_MON, S_SYS, S_FILE, S_DRAW, S_NOTE, S_NET, S_WEB, S_VID, S_CALC, S_WIFI, S_CLOCK, S_PHOTO, S_CAL, S_MUSIC, S_BOOKS, S_READ, S_AGENDA, S_VIDEOS, S_GAMES, S_GAME, S_METEO, S_MAPS, S_NEWS, S_WIKI, S_LIB, S_CHECK, S_POD, S_FIND, S_MAIL, S_COMP, S_MACC, S_CONT, S_TABS, S_FILM, S_STORE, S_LOOK, S_WSET, S_NOTES, S_APP = 100 };
 static int scr = S_HOME;
 static int show_cur, fast_chg;                  // impostazioni (RUNDIR/ui.conf)
+static int mt_md, mt_indietro;                  // il movimento in corso, e se si sta tornando (moto.h)
+static int mt_poco;                             // "Riduci movimento", in Aspetto (moto.h)
 static int pc_off;                              // "Accesso dal PC" spento in Rete: dal cavo non si entra (bin/entra)
 static long t_ms;                               // istante del giro corrente
 static int flip, locked;                        // lo schermo e' capovolto; c'e' la schermata di blocco (lock.h)
@@ -427,7 +430,8 @@ static void sample(void)
 
 // ------------------------------------------------------------ scorrimento con inerzia
 struct scroll { int x, y, w, h, pos, max, v, dir; };            // dir=-1: cresce verso il basso
-static int scroll_to(struct scroll *s, int p) { p = imax(0, imin(p, s->max)); if (p == s->pos) return 0; s->pos = p; inval(s->x, s->y, s->w, s->h); return 1; }
+static void el_segna(void);                     // moto.h: la barretta si vede di nuovo
+static int scroll_to(struct scroll *s, int p) { p = imax(0, imin(p, s->max)); if (p == s->pos) return 0; s->pos = p; el_segna(); inval(s->x, s->y, s->w, s->h); return 1; }
 static struct scroll *scroller(void);
 static struct scroll *scroll_at(int x, int y)
 {
@@ -499,7 +503,7 @@ static void sleep_off(void); static void ck_status(char *o, int n);
 #include "check.h"
 #include "find.h"
 #include "down.h"
-_Static_assert(B_LKPHOTO < B_KEY && B_LKHUE + sizeof as_ready / sizeof as_ready[0] <= B_CCDARK && B_KEY + sizeof k_it / sizeof k_it[0] < B_ROW && FM_N <= B_POSTA - B_FM && B_CM + CM_N <= B_NUNDO && B_WFDEL < B_CKEY && B_CKEY + 20 <= B_COL, "identificativi dei bottoni");
+_Static_assert(B_LKPHOTO < B_KEY && B_LKHUE + AS_ACC <= B_CCDARK && B_KEY + sizeof k_it / sizeof k_it[0] < B_ROW && FM_N <= B_POSTA - B_FM && B_CM + CM_N <= B_NUNDO && B_WFDEL < B_CKEY && B_CKEY + 20 <= B_COL, "identificativi dei bottoni");
 static int kb_on(void) { return scr == S_WEB ? w_kbd || w_edit : scr == S_WIFI ? wf_sel >= 0 : scr == S_READ ? ix_edit : scr == S_FIND ? fd_edit : fm_on >= 0 ? 1 : A->kb() || (N_SCR && n_kbd && !n_ro); }
 static struct scroll *scroller(void)
 { return scr == S_FILE ? &sc_file : N_SCR ? &sc_note : scr == S_READ ? ix_on && (!bk_img || ix_n) ? &sc_ix : 0 : scr == S_FIND ? &sc_fd : A->scroller(); }
@@ -576,13 +580,13 @@ static void lay_dlg(void)
     else add(B_NO, 392, 440, 240, 60, ST_ACC, "Va bene");
     for (i = nbd; i < nb; i++) { B[i].x += OX; B[i].y += OY; }
 }
-static void lay_scr(void);
+static void lay_scr(void); static void ho_layout(void); static void ho_vai(int p); static void ho_prova(void); static void mt_prima(int s);       // casa.h, moto.h
 #ifdef UI_TEST                                  // alle prove: i pulsanti che adesso si possono toccare: numero, aspetto, x, y, larghezza, altezza, scritta
 static void lay_list(void)
 {
     static char o[12000]; int n = 0, i, fd = open(RUNDIR "/pulsanti", O_WRONLY | O_CREAT | O_TRUNC, 0644);
     for (i = dlg_on ? nbd : cc_on ? nbs : 0; i < nb && n < (int)sizeof o - 200; i++) n += snprintf(o + n, 200, "%d|%d|%d|%d|%d|%d|%s\n", B[i].id, B[i].st, B[i].x, B[i].y, B[i].w, B[i].h, B[i].lab ? B[i].lab : "");
-    n += snprintf(o + n, 100, "fine|%d\n", scr); write(fd, o, n); close(fd);
+    n += snprintf(o + n, 100, "fine|%d\n", scr); write(fd, o, n); close(fd); ho_prova();
 }
 #else
 #define lay_list() ((void)0)
@@ -594,9 +598,7 @@ static void lay_scr(void)
     if (scr == S_CAL || locked || rc_on || nt_on) return;
     if (scr != S_HOME) { int p = PORT; add(B_HOME, 8, NAVY + 6, p ? 56 : 130, 44, ST_TXT, p ? SY_home : SY_home " Home"); add(B_BACK, p ? 70 : 146, NAVY + 6, p ? 56 : 140, 44, ST_TXT, p ? SY_arrow_back : SY_arrow_back " Indietro"); }
     if (scr == S_HOME) {
-        home_list();
-        int co = PORT ? 6 : 8, ro = imax(3, (home_n + co - 1) / co), h = H - 128 - (ro > 3 ? 56 : 0), p = imin(200, h / ro), y0 = 112 + (h - ro * p) / 2;      // con piu' di 3 righe si lascia libero dove nelle app c'e' "Home": un tocco in piu' non deve aprire un'app
-        for (i = 0; i < home_n; i++) add(home_t[i].id, 8 + i % co * 126, y0 + i / co * p, 126, p, ST_TILE, home_t[i].l);
+        ho_layout();
         add(B_POWER, W - 72, 48, 48, 48, ST_ICO, SY_power_settings_new);
         add(B_FIND, W - 72 - (PORT ? 220 : 300), 48, PORT ? 208 : 288, 48, ST_FIND, SY_search "  Cerca");
     }
@@ -625,7 +627,8 @@ static void lay_scr(void)
 static void go(int s)
 {
     static int pre_cal; int i; struct scroll *sc;
-    sel_off(); nt_off(); rc_keep(s); rt_go(s);
+    if (s == S_HOME && scr == S_HOME && !rc_on && !locked && !nt_on) ho_vai(0);     // Home, sulla Home: la prima pagina
+    mt_prima(s); el_segna(); sel_off(); nt_off(); rc_keep(s); rt_go(s);
     A->leave(s); i = scr;
     app_enter(s); fm_clear(); n_emb = 0; n_hint = 0;
     cc_on = sl_who = rc_on = 0; if ((sc = scroller())) sc->v = 0;
@@ -663,7 +666,7 @@ static int put_file(const char *p, const void *d, int n);
 static void save_ints(const char *p, const int *v, int n)
 { char b[400]; int i, k = 0; for (i = 0; i < n && k < (int)sizeof b - 16; i++) k += snprintf(b + k, 16, "%d ", v[i]); put_file(p, b, k); }
 static void save_conf(void) // gli ultimi: 0 = mai scelto, vale il valore di fabbrica
-{ int v[28] = {0, show_cur, tsz, kbd_on, bl_now, auto_i + 1, vol + 1, !abl_on, !rot_on, !lock_on, abl_ofs + 10, al_code(), fast_chg ? 2 : 1, m_shuf + 1, bk_size + 1, bk_theme + 1, orient + 1, sw_mute + 1, r_last + 1, sw_inv + 1, warm_md + 1, as_mode + 1, as_hue + 1, as_mono + 1, as_from + 1, as_to + 1, bk_inv + 1, pc_off + 1}; save_ints(RUNDIR "/ui.conf", v, 28); }
+{ int v[29] = {0, show_cur, tsz, kbd_on, bl_now, auto_i + 1, vol + 1, !abl_on, !rot_on, !lock_on, abl_ofs + 10, al_code(), fast_chg ? 2 : 1, m_shuf + 1, bk_size + 1, bk_theme + 1, orient + 1, sw_mute + 1, r_last + 1, sw_inv + 1, warm_md + 1, as_mode + 1, 1, 1, as_from + 1, as_to + 1, bk_inv + 1, pc_off + 1, mt_poco + 1}; save_ints(RUNDIR "/ui.conf", v, 29); }       // il 22 e il 23 erano la tinta e le icone in tinta: l'accento adesso sta in .gleam
 
 // ------------------------------------------------------------ calibrazione: 4 bersagli
 static int cal_n, cal_v[4][2]; static long cal_t;
@@ -714,7 +717,10 @@ static void bat_warn(void)
 #include "torna.h"
 #include "guasti.h"
 #include "store.h"
+#include "moto.h"
+#include "casa.h"
 static void charge_txt(char *v, int n); static void uptxt(char *b, int n);
+#include "gleam.h"
 #include "sistema.h"
 #include "webset.h"
 #include "notes.h"
@@ -724,13 +730,14 @@ static void go_back(void)                       // "Indietro": si chiude una cos
     if (scr == S_READ && ix_edit) { ix_edit = 0; inval_all(); }
     else if (scr == S_READ && ix_on) ix_close();
     else if (scr == S_WIFI && wf_sel >= 0) { wf_sel = -1; inval_all(); }
-    else if (!(scr == S_WEB && w_goback()) && !app_back() && !A->back()) go_ret();
+    else if (!(scr == S_WEB && w_goback()) && !app_back() && !A->back()) { mt_indietro = 1; go_ret(); mt_indietro = 0; }
 }
 static void action(int id)
 {
     int i;
     if (dlg_on && dlg.more) { dlg_on = 0; inval_all(); if (id == B_NO) return; }
     if (cc_action(id)) return;
+    if (scr == S_HOME && (id == B_CASA || id == B_CASA + 1)) { ho_vai(ho_pg + (id == B_CASA ? -1 : 1)); return; }
     if (id >= B_FM && id < B_FM + FM_N) { fm_focus(id - B_FM, d_x); return; }
     if (scr == S_READ && ix_on && id >= B_ROW) { ix_tap(id - B_ROW); return; }
     if (scr == S_FIND && id >= B_ROW) { fd_tap(id - B_ROW); return; }
@@ -783,6 +790,8 @@ static int zm_who;                              // di chi e' il pizzico in corso
 static void two_end(void) { if (zm_who == 1) w_pinch_end(); else if (zm_who == 3) A->pinch(T_UP, 0, 0, 0, 0); else zm_done(); }
 static void ev_down(int x, int y)
 {
+    int i;
+    mt_fine(); el_fermo(); ho_ferma();
     d_x = x; d_y = m_y = y; d_t = m_t = t_ms; drag = rep = tc_on = tc_no = 0; press = 0; d_sc = 0; gst = 0; zm_fing = zm_pan = 0;
     if (nt_on) { nt_off(); return; }
     if (avv_down(x, y)) return;
@@ -793,10 +802,10 @@ static void ev_down(int x, int y)
         if (y < TOPH) { gst = 1; return; }
         if (y >= (scr == S_HOME ? H - 24 : NAVY)) { gst = 2; gh_x = x; gh_y = y; gh_t = t_ms; }
     }
-    if (!dlg_on && ((scr == S_SYS && ss_down(x, y)) || (scr == S_LOOK && ax_down(x, y)))) return;
+    if (!dlg_on && scr == S_SYS && ss_down(x, y)) return;
     layout();
     if (!dlg_on && cm_down(x, y)) return;
-    if ((d_sc = scroll_at(x, y))) { d_pos = d_sc->pos; if (d_sc->v) { d_sc->v = 0; drag = 1; return; } }    // ferma l'inerzia
+    if ((d_sc = scroll_at(x, y))) { d_pos = d_sc->pos; i = iabs(d_sc->v); d_sc->v = 0; if (i > 120) { drag = 1; return; } }    // ferma l'inerzia; se era quasi fermo il tocco vale
     layout();
     touch_btn(dlg_on ? nbd : 0, x, y);
     if (!press && scr == S_WEB && !dlg_on) w_down(x, y);
@@ -818,14 +827,15 @@ static void ev_move(int x, int y)
     if (tc_on) { A->touch(T_MOVE, x, y); return; }
     if (press && press_in && !dlg_on && !(tc_no & 1) && (iabs(x - d_x) > 12 || iabs(y - d_y) > 12)) { if (A->touch(T_GRAB, d_x, d_y)) { press = 0; tc_on = 1; A->touch(T_MOVE, x, y); return; } tc_no |= 1; }
     if (gst == 1) return;
+    if (ho_muovi(x, y)) return;
     if (gst == 2 && (iabs(x - gh_x) > 10 || iabs(y - gh_y) > 10)) { gh_x = x; gh_y = y; gh_t = t_ms; }
     if (gst == 2 && d_y - y > 30) { if (press && press_in) { press_in = 0; inval_btn(press); } ra_segui(); return; }
     if (w_touch) { w_move(x, y); return; }
     if (d_sc) {
         if (!drag && iabs(y - d_y) > 12) { drag = 1; inval_btn(press); press = 0; }
         if (drag) {
-            int dt = t_ms - m_t;
-            scroll_to(d_sc, d_pos + d_sc->dir * (y - d_y));
+            int dt = t_ms - m_t, p = d_pos + d_sc->dir * (y - d_y), q = imax(0, imin(p, d_sc->max));
+            scroll_to(d_sc, p); if (d_sc->max && (p != q || el_y)) el_dito(d_sc, d_sc->dir * (p - q));       // oltre il bordo
             if (dt > 0 && y != m_y) { d_sc->v = (d_sc->v + d_sc->dir * (y - m_y) * 1000 / dt) / 2; m_t = t_ms; m_y = y; }
         }
     } else if (press >= B_KEY && press < B_ROW && !rep) {     // tastiera: scivolando si passa al tasto vicino
@@ -845,6 +855,7 @@ static void ev_up(int cancel)
     if (avv_up(cancel)) return;
     if (locked && !dlg_on) { press = 0; lk_up(cancel); return; }
     if (rc_on && !dlg_on) { gst = 0; if (!ra_su(cancel)) rc_up(cancel); return; }
+    if (ho_lascia(cancel)) return;
     if (gst == 1) { gst = 0; if (!cancel && (ty - d_y > 40 || (iabs(ty - d_y) < 16 && iabs(tx - d_x) < 30))) cc_open(); return; }
     if (gst == 2 && !cancel && d_y - ty > 80) { gst = 0; if (press) inval_btn(press); press = 0; if (scr == S_HOME) rc_open(); else action(B_HOME); return; }
     gst = 0;
@@ -870,7 +881,7 @@ static void ev_up(int cancel)
     if (!drag && !dlg_on && !cancel && d_y >= TOPH && d_y < NAVY && (iabs(tx - d_x) > 24 || iabs(ty - d_y) > 24) && A->touch(T_SWIPE, tx - d_x, ty - d_y)) { press = 0; return; }
     if (w_touch) { w_up(cancel); return; }
     if (scr == S_CAL) { if (!cancel && t_ms - cal_t > 250) cal_tap(); press = 0; return; }
-    if (d_sc && drag && (t_ms - m_t > 90 || cancel)) d_sc->v = 0;
+    if (d_sc && drag && (t_ms - m_t > 90 || cancel || el_y)) d_sc->v = 0;
     if (d_sc == &sc_note && !drag && !press && !cancel) { if (!N_BODY) n_body(); n_tap(d_x, d_y); }
     d_sc = 0; press = 0;
     if (!id) return;
@@ -974,7 +985,7 @@ static void draw_home(void)                     // la data, e sotto: impegno di 
     if (wall() > 1700000000) { date_it(b, sizeof b); b[0] -= 'a' - 'A'; } else strcpy(b, "iPad 1 con Linux");
     n = ap_lines(L_HOME, t, sizeof t); ck_status(b + 200, 100); if (b[200]) snprintf(t + n, sizeof t - n, "%s%s", n ? "   •   " : "", b + 200);
     text(&f_big, 28, t[0] ? 44 : 55, clip(&f_big, b, w), OV(ON_SURFACE));
-    text(&f_txt, 28, 80, clip(&f_txt, t, w), OV(ON_SURFACE_VAR));
+    text(&f_txt, 28, 80, clip(&f_txt, t, w), OV(ON_SURFACE_VAR)); ho_pallini();
 }
 static void draw(void)
 {
@@ -1043,10 +1054,11 @@ static int as_deep(void) { return !locked && !rc_on && !nt_on && scr != S_HOME &
 static void render(void)
 {
     int k;
-    as_pick(); layout();
+    as_pick(); layout(); if (mt_passo() || mt_parte()) return;
+    if (el_y) el_inval();                       // spostato: si ridisegna sempre tutto
     for (k = 0; k < ndr; k++) {
         cx0 = dr[k].x0; cy0 = dr[k].y0; cx1 = dr[k].x1; cy1 = dr[k].y1;
-        draw(); blit(bb, cx0, cy0, cx1, cy1, orient);
+        draw(); el_sposta(); blit(bb, cx0, cy0, cx1, cy1, orient);
     }
     ndr = 0;
 }
@@ -1061,8 +1073,8 @@ static int splash(void)
     if ((unsigned long)p >= (unsigned long)-4095) return 1;
     fb = (unsigned *)p; cx0 = cy0 = 0; cx1 = W; cy1 = H;
     fill(0, 0, W, H, C(SURFACE));
-    rrect(W / 2 - 72, 232, 144, 144, 44, C(PRIMARY), 256); textc(&f_big, W / 2 - 72, 232, 144, 144, "iPad", C(ON_PRIMARY));
-    textc(&f_big, 0, 404, W, 44, "Linux", C(ON_SURFACE)); textc(&f_txt, 0, 456, W, 30, "Avvio in corso...", C(ON_SURFACE_VAR));
+    if (!gl_logo(W / 2, 290)) { rrect(W / 2 - 72, 218, 144, 144, 44, C(PRIMARY), 256); textc(&f_big, W / 2 - 72, 218, 144, 144, "iPad", C(ON_PRIMARY)); }
+    textc(&f_big, 0, 410, W, 44, "PadEightOS", C(ON_SURFACE)); textc(&f_txt, 0, 456, W, 30, "Avvio in corso...", C(ON_SURFACE_VAR));
     blit(bb, 0, 0, W, H, 0);
     return 0;
 }
@@ -1070,7 +1082,7 @@ static int splash(void)
 int main(int argc, char **argv)
 {
     int np_; char st; long last_s, t_in = 0, last_v = 0; int fd, i, oc[4]; long p;
-    int conf[28] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 10};
+    int conf[29] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 10};
     if (argc > 1 && !strcmp(argv[1], "logo")) return splash();
     ap_fill(&no_app);
 #ifdef UI_TEST
@@ -1085,9 +1097,9 @@ int main(int argc, char **argv)
     if ((unsigned long)p >= (unsigned long)-4095) { printf("mmap fb fallita\n"); return 1; }
     fb = (unsigned *)p;
     my_syscall3(__NR_ioctl, fd, FBIOBLANK, 0);
-    load_ints(RUNDIR "/ui.conf", conf, 28);
-    if (conf[21] >= 1 && conf[21] <= 3) as_mode = conf[21] - 1; if (conf[22] >= 1 && conf[22] <= AS_HUES + 1) as_hue = conf[22] - 1; as_mono = conf[23] == 2; if (conf[24] >= 1 && conf[24] <= 24) as_from = conf[24] - 1; if (conf[25] >= 1 && conf[25] <= 24) as_to = conf[25] - 1;
-    pc_off = conf[27] == 2; as_pick(); if (conf[20] >= 1 && conf[20] <= 3) warm_md = conf[20] - 1; warm_tick(); sw_inv = conf[19] == 2; if (conf[18] >= 1) r_last = conf[18] - 1; sw_mute = conf[17] == 2; m_shuf = conf[13] == 2; if (conf[14] >= 1 && conf[14] <= 3) bk_size = conf[14] - 1; if (conf[15] >= 1 && conf[15] <= 3) bk_theme = conf[15] - 1; bk_inv = conf[26] ? conf[26] == 2 : bk_theme == 2; abl_on = !conf[7]; rot_on = !conf[8]; lock_on = !conf[9]; if (conf[10] >= 4 && conf[10] <= 16) abl_ofs = conf[10] - 10; al_set(conf[11]); fast_chg = conf[12] == 2; if (conf[5] > 0 && conf[5] <= AUTO_N) auto_i = conf[5] - 1;
+    load_ints(RUNDIR "/ui.conf", conf, 29);
+    if (conf[21] >= 1 && conf[21] <= 3) as_mode = conf[21] - 1; if (conf[24] >= 1 && conf[24] <= 24) as_from = conf[24] - 1; if (conf[25] >= 1 && conf[25] <= 24) as_to = conf[25] - 1;
+    pc_off = conf[27] == 2; mt_poco = conf[28] == 2; as_pick(); if (conf[20] >= 1 && conf[20] <= 3) warm_md = conf[20] - 1; warm_tick(); sw_inv = conf[19] == 2; if (conf[18] >= 1) r_last = conf[18] - 1; sw_mute = conf[17] == 2; m_shuf = conf[13] == 2; if (conf[14] >= 1 && conf[14] <= 3) bk_size = conf[14] - 1; if (conf[15] >= 1 && conf[15] <= 3) bk_theme = conf[15] - 1; bk_inv = conf[26] ? conf[26] == 2 : bk_theme == 2; abl_on = !conf[7]; rot_on = !conf[8]; lock_on = !conf[9]; if (conf[10] >= 4 && conf[10] <= 16) abl_ofs = conf[10] - 10; al_set(conf[11]); fast_chg = conf[12] == 2; if (conf[5] > 0 && conf[5] <= AUTO_N) auto_i = conf[5] - 1;
     if (conf[6] > 0 && conf[6] <= VMAX + 1) vol = conf[6] - 1;
     vol_out();
     show_cur = conf[1] & 1; tsz = conf[2] >= 0 && conf[2] < 3 ? conf[2] : 1; kbd_on = conf[3] & 1;
@@ -1095,7 +1107,7 @@ int main(int argc, char **argv)
     memcpy(oc, tcal, sizeof oc); load_ints(RUNDIR "/touch.cal", oc, 4); if (cal_ok(oc)) memcpy(tcal, oc, sizeof oc);
     t_ms = now_ms(); last_s = t_in = t_ms; sample(); pb_init(); sens_power(1);
     if ((i = touch_pid(&st)) && st == 'T') KILL(i, SIGCONT);   // chiusa mentre era sospesa
-    mkdir(DOCDIR, 0755); sf_init(); gu_init(&st); ap_add(&st_app); ap_add(&ws_app); ap_add(&nn_ap); ws_load(); mo_safe = argc > 1 && !strcmp(argv[1], "sicura"); mo_sync(1); gu_tell();
+    mkdir(DOCDIR, 0755); gl_avvio(); gu_init(&st); ap_add(&st_app); ap_add(&ws_app); ap_add(&nn_ap); ws_load(); mo_safe = argc > 1 && !strcmp(argv[1], "sicura"); mo_sync(1); gu_tell();
     if (!rot_on && conf[16] > 1 && conf[16] <= 4) set_orient(conf[16] - 1);       // rotazione bloccata: stesso verso di prima
     cz_load(); if (cz_has) lock_set();          // anche dopo un riavvio, o se l'interfaccia e' ripartita
     inval_all();
@@ -1105,7 +1117,9 @@ int main(int argc, char **argv)
         my_syscall3(__NR_setitimer, 0, &al, 0);         // 20 s senza giri: SIGALRM la termina
         if (asleep) { poll(0, 0, 30); t_ms = now_ms(); if (pb_poll()) { t_in = t_ms; last_s = t_ms - 1000; } else { sleep_tick(); if (asleep) continue; t_in = t_ms; last_s = t_ms - 1000; } }     // sleep_tick: puo' svegliarla la sveglia
         for (np_ = 1, i = 0; i < ap_n; i++) { int k; bz |= AP[i]->busy(); for (k = 0; k < 2; k++) if (*AP[i]->ev[k] >= 0) { pf[np_].fd = *AP[i]->ev[k]; pf[np_++].events = POLLIN; } }
-        poll(pf, np_, tdown || w_v || w_wy || bz & 2 || ((sc = scroller()) && sc->v) || t_ms - t_in < 60000 ? 8 : 40);
+        // Quando qualcosa si muove, un fotogramma ogni 16 ms: si aspetta solo quel che avanza dal giro di prima (t_ms: quando e' cominciato). Col dito giu' si
+        // guarda piu' spesso: il tocco arriva ogni 16,7 ms, e con lo stesso passo ogni tanto se ne perderebbe uno
+        poll(pf, np_, tdown ? imax(1, imin(4, 12 - (int)(now_ms() - t_ms))) : mt_md || ho_md || ra_md || el_k || w_v || ((sc = scroller()) && sc->v) ? imax(0, 16 - (int)(now_ms() - t_ms)) : w_wy || bz & 2 || t_ms - t_in < 60000 ? 8 : 40);
         t_ms = now_ms();
         read_touch();
         if (pb_poll()) t_in = t_ms;
@@ -1123,21 +1137,26 @@ int main(int argc, char **argv)
         // tasto tenuto premuto: si ripete
         if (tdown && press >= B_KEY && press < B_ROW && !modifier(press - B_KEY) && t_ms - d_t > (rep ? 70 : 450)) { rep = 1; d_t = t_ms; send_key(press - B_KEY); if (!kb_on()) press = 0; }
         // inerzia
-        if (!tdown && t_ms - last_v >= 16) {
+        if (!tdown && t_ms - last_v >= 8) {
             struct scroll *s = scroller(); int dt = imin(t_ms - last_v, 50);
-            if (s && s->v) { if (iabs(s->v) < 60 || !scroll_to(s, s->pos + s->v * dt / 1000)) s->v = 0; else s->v -= s->v * dt / 400; }
+            if (s && s->v) {                         // come su iOS: rallenta piano, e in fondo rimbalza
+                static int resto; int p = (resto + s->v * dt) / 1000; resto += s->v * dt - p * 1000;
+                if (iabs(s->v) < 20) s->v = resto = 0;
+                else if (p && !scroll_to(s, s->pos + p)) { el_urto(s, s->dir * s->v); s->v = resto = 0; }
+                else s->v -= (s->v < 0 ? -1 : 1) * imax(1, iabs(s->v) * dt / 500);
+            }
             last_v = t_ms;
         }
-        {   int c; while ((c = waitpid(-1, &i, WNOHANG)) > 0) { nw_reaped(c); net_reaped(c); w_reaped(c); wf_reaped(c); sf_reaped(c); lg_reaped(c); for (i = 0; i < ap_n; i++) AP[i]->reaped(c); } }
+        {   int c; while ((c = waitpid(-1, &i, WNOHANG)) > 0) { nw_reaped(c); net_reaped(c); w_reaped(c); wf_reaped(c); sf_reaped(c); gl_finito(c); lg_reaped(c); for (i = 0; i < ap_n; i++) AP[i]->reaped(c); } }
         w_tick(); wf_tick(); sens_tick(); ck_tick(); ck_anim(); nt_tick(); cl_tick(); fd_tick(); for (i = 0; i < ap_n; i++) AP[i]->tick();
         if (mo_due) { mo_due = 0; mo_sync(1); }
         net_tick();
         if (n_dirty && t_ms - n_t > 1500) n_save();
-        off_tick(); ra_tick();
+        off_tick(); ra_tick(); ho_tick(); if (!tdown && el_y && !el_k) el_lascia(); el_tick();
         // una volta al secondo
-        if (t_ms - last_s >= 1000) {
+        if (t_ms - last_s >= (mt_md || ho_md || ra_md || el_k || ((sc = scroller()) && sc->v) ? 2500 : 1000)) {       // mentre qualcosa si muove puo' aspettare: sono venti file da leggere
             last_s = t_ms - last_s > 3000 ? t_ms : last_s + 1000;
-            sample(); app_second(); lk_second(); bat_warn(); doc_warn(); warm_tick(); as_pick(); cc_inval(); sf_second(); wf_wake(); for (i = 0; i < ap_n; i++) AP[i]->second();
+            sample(); app_second(); lk_second(); bat_warn(); doc_warn(); warm_tick(); as_pick(); cc_inval(); gl_secondo(); px_secondo(0); wf_wake(); for (i = 0; i < ap_n; i++) AP[i]->second();
             mo_sync(0);
             inval(W - 340, 0, 340, TOPH); { static long mi; if (mi != wall() / 60) { mi = wall() / 60; inval(0, 0, 220, TOPH); } }     // batteria e Wi-Fi; e l'ora, quando cambia il minuto
             if (scr == S_HOME) inval(0, 40, W, 70);
@@ -1147,12 +1166,16 @@ int main(int argc, char **argv)
         if (flash && t_ms - flash_t > 90) { i = flash; flash = 0; layout(); inval_btn(i); }
         if (toast[0] && t_ms - toast_t > 2500) { toast[0] = 0; toast_inval(); }
         sg_tick();
-#ifdef PROVA_TEMPI                              // solo per le prove: in /tmp/tempi i giri oltre 25 ms (schermata, durata, di cui disegno)
-        {   static int tf = -1; long a = now_ms(), b; char s[64]; i = ndr; if (ndr) render();
+#ifdef PROVA_TEMPI                              // solo per le prove: in /tmp/tempi, per ogni movimento: tipo (1-10 moto.h, 100 pagine della Home, 200+schermata un elenco), fotogrammi, distanza media e massima fra l'uno e l'altro, disegno medio e massimo, il primo (in microsecondi)
+        {   static int tf = -1, tk, tn, tm, tdm; static long tu, tsd, tst, t1; long a, b; char s[96]; struct scroll *z = scroller(); int si = ndr || mt_md, k; long tt[2];
+            my_syscall2(__NR_clock_gettime, 1, tt); a = tt[0] % 1000 * 1000000 + tt[1] / 1000; if (si) render(); my_syscall2(__NR_clock_gettime, 1, tt); b = tt[0] % 1000 * 1000000 + tt[1] / 1000;
+            k = mt_md ? mt_md : ho_md ? 100 : ra_md ? 50 + ra_md : si && z && (z->v || (tdown && drag) || el_k) ? 200 + scr : !si && tk > 100 && z && z->v ? tk : 0;
             if (tf < 0) tf = open("/tmp/tempi", O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
-            if ((b = now_ms()) - t_ms > 25) { snprintf(s, sizeof s, "%d %ld %ld %d\n", scr, b - t_ms, b - a, i); write(tf, s, strlen(s)); } }
+            if (k != tk) { if (tk && tn > 1) { snprintf(s, sizeof s, "%d %d %ld %d %ld %d %ld\n", tk, tn, tst / (tn - 1), tm, tsd / tn, tdm, t1); write(tf, s, strlen(s)); } tk = k; tn = tm = tdm = 0; tsd = tst = 0; t1 = b - a; }
+            if (k && si) { if (tn) { tst += a - tu; tm = imax(tm, a - tu); } tu = a; tn++; tsd += b - a; tdm = imax(tdm, b - a); } }
+#else
+        if (ndr || mt_md) render();
 #endif
-        if (ndr) render();
     }
 }
 #include "mod_sym.h"

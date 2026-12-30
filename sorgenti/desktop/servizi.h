@@ -9,6 +9,11 @@ SERV(int, m_playing, (void))                             // Musica: 1 = sta suon
 SERV(int, m_now, (char *t, int n, const char **sub))     // Musica: quello che c'e' da sentire, col titolo e la riga sotto; 0 = niente
 SERV(void, m_toggle, (void))                             // Musica: pausa, o riprende
 SERV(void, m_skip, (int d))                              // Musica: il prossimo (1) o quello prima (-1)
+SERV(int, sp_playing, (void))                            // SpotifEight: le stesse quattro cose
+SERV(int, sp_now, (char *t, int n, const char **sub))
+SERV(void, sp_toggle, (void))
+SERV(void, sp_skip, (int d))
+SERV(void, sp_show, (void))                              // SpotifEight: si apre su quello che si ascolta
 SERV(int, ag_show, (long day))                           // Agenda: si apre su quel giorno (quanti dal 1/1/1970)
 SERV(int, co_bday, (int day, int nth, char *o, int n))   // Contatti: il compleanno numero nth di quel giorno (o puo' mancare): la scheda piu' uno, 0 = non ce n'e'
 SERV(int, co_look, (int i))                              // Contatti: apre la scheda i
@@ -22,5 +27,5 @@ SERV(int, po_ready, (void))                              // Posta: 1 = c'e' un a
 SERV(int, cp_new, (int kind, const char *to))            // Posta: comincia un messaggio: 0 all'indirizzo to, 4 col file to allegato
 SERV(int, cp_uses, (const char *path))                   // Posta: 1 = quel file e' allegato alla bozza, non va cancellato
 SERV(int, nv_open, (const char *url, int solo))          // Navigatore: apre l'indirizzo in Chrome, sul PC. Se il PC non c'e': con solo = 0 torna 0, e si usa Internet; con 1 ci va lo stesso, e la pagina si apre appena il PC risponde
-SERV(int, te_via, (void))                               // Tema Gleam: si toglie, perche' in Aspetto si e' scelto un colore; 1 = c'era
+SERV(int, te_via, (void))                               // la chiamava Aspetto quando Gleam era un'app: non la offre piu' nessuno, resta per il patto
 SERV(int, nv_stato, (void))                              // Navigatore: 1 (c'e' l'app), piu' 2 se il PC e' collegato, piu' 4 se in Chrome si e' entrati con Google

@@ -49,9 +49,11 @@ metti(DOC+"/iscrizioni.csv", "ID canale,URL canale,Titolo canale\n".encode()+b""
 def compila(o, *a): return subprocess.run(["gcc", "-O1", "-w", "-o", RUN+"/ns/"+o, *a], capture_output=True).returncode == 0
 compila("cornice", RAD+"/cornice/cornice.c", "-ljpeg", "-lpng", "-lm"); compila("musica", RAD+"/musica/musica.c", "-lm"); _m = os.environ.get("MUPDF") or ""
 if _m: compila("pdf", "-I", _m+"/include", RAD+"/pdf/pdf.c", _m+"/build/pc/libmupdf.a", _m+"/build/pc/libmupdf-third.a", "-ljpeg", "-lpng", "-lz", "-lm")
-if os.path.isdir(APP+"/gleam"): compila("../../app/gleam/sfondo", RAD+"/gleam/sfondo.c", "-ljpeg", "-lm"); [shutil.copy(RAD+"/gleam/"+x, APP+"/gleam/") for x in os.listdir(RAD+"/gleam") if x.endswith((".jpg", ".raw"))]; metti(DOC+"/.gleam", una([b"1 2 0 1 1\n", b"0 0 0 1 1\n", spazza(200), b"1 5 3 1 0\n"+DOC.encode()+b"/foto-1.jpg"]))
+os.makedirs(D+"/gleam", exist_ok=True); SG = os.path.dirname(os.path.abspath(__file__))+"/../gleam"; compila("../../gleam/sfondo", SG+"/sfondo.c", "-ljpeg", "-lm"); [shutil.copy(SG+"/"+x, D+"/gleam/") for x in os.listdir(SG) if x.endswith((".jpg", ".raw"))]; metti(DOC+"/.gleam", una([b"1 2 0 1 1\n", b"0 0 0 1 1\n", spazza(200), b"1 5 3 1 0\n"+DOC.encode()+b"/foto-1.jpg"]))
 _y = open(RUN+"/ns/yt", encoding="utf-8").read(); _k = "    d = (s+\"\\n\").encode()\n"; assert _y.count(_k) == 1           # ogni tanto una riga di yt arriva rovinata
 open(RUN+"/ns/yt", "w", encoding="utf-8").write(_y.replace(_k, _k+"    if random.random() < .02: d = random.choice([d[:random.randrange(len(d))]+b'\\n', os.urandom(60).replace(b'\\n', b' ')+b'\\n', d[:2]+b'9'*300+b'\\n', d.replace(b'\\t', b'\\t\\t\\t'), d.replace(b'\\t', b' '), d[:1]+b' -5 99999999999 -7 x\\n'])\n"))
+_y = open(RUN+"/ns/yt", encoding="utf-8").read(); _k = "# ---- yt servizio"; assert _y.count(_k) == 1          # i mestieri di SpotifEight: brani e ascolta
+shutil.copy(QUI+"/spe_finto.py", RUN+"/ns/spe_finto.py"); open(RUN+"/ns/yt", "w", encoding="utf-8").write(_y.replace(_k, f"if sys.argv[1:2] in (['brani'], ['ascolta']): exec(compile(open({RUN+'/ns/spe_finto.py'!r}, encoding='utf-8').read(), 'spe_finto.py', 'exec'))\n"+_k))
 _f = open(RUN+"/ns/nsfb", encoding="utf-8").read(); _k = 'if sys.argv[1:3] == ["--app", "meteo"]:'; CAT = open(RAD+"/catalogo", "rb").read(); ICO = next((RAD+"/"+x for x in os.listdir(RAD) if x.startswith("icone-")), "")
 metti(RUN+"/cat.finto", CAT); metti(RUN+"/cat.icone", spazza(72*72*4*3))
 open(RUN+"/ns/nsfb", "w", encoding="utf-8").write(_f.replace(_k, f'''import random; _r = random.random()
@@ -151,7 +153,7 @@ def tasto():
 def ruota(): VERSO[0] = una([1, 2, 2, 3]); wr(RUN+"/sensori", "%d %d %d" % (una([5, 300, 60000]), *[(-16000, 0), (16000, 0), (0, 16000), (0, -16000)][VERSO[0]])); time.sleep(1)
 def file_rovinato():                            # quello che un'app o il sistema legge: suo, dell'utente, o arrivato da Google e dallo store
     v = [d+"/"+x for d, _, f in os.walk(RUN) for x in f if "/ns" not in d and "/tls" not in d and not x.endswith("~") and x not in ("pulsanti", "touch.dat", "wifi.ok", "bb", "tasti", "sensori", "cat.finto", "web.img") and not x.startswith(("asan", "ubsan"))]
-    f = una([x for x in v if una(("google", "YouTube", "negozio", "posta", "doc/", ".conf", "agenda", "contatti")) in x] or v)
+    f = una([x for x in v if una(("google", "YouTube", "SpotifEight", "negozio", "posta", "doc/", ".conf", "agenda", "contatti")) in x] or v)
     try: metti(f, storto(open(f, "rb").read()) if R() < .9 else b"") if R() < .93 else os.remove(f)
     except OSError: pass
 def app_via():                                  # come aggiornando o togliendo un'app mentre la si usa

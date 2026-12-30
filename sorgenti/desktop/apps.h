@@ -52,8 +52,9 @@ static int put_file(const char *p, const void *d, int n)
     return my_syscall2(__NR_rename, t, p) < 0 ? -1 : 0;
 }
 
+static int bar_a(void);                         // moto.h: quanto si vede, 0..256
 static void bar(const struct scroll *s)         // dove si e' arrivati in un elenco: una barretta sul bordo destro
-{ if (s->max) { int hh = imax(30, s->h * s->h / (s->max + s->h)); rrect(s->x + s->w - 8, s->y + (s->h - hh) * s->pos / s->max, 4, hh, 2, C(OUTLINE), 256); } }
+{ int a = bar_a(); if (s->max && a > 0) { int hh = imax(30, s->h * s->h / (s->max + s->h)); rrect(s->x + s->w - 8, s->y + (s->h - hh) * s->pos / s->max, 4, hh, 2, C(OUTLINE), a); } }
 
 // ============================================================ Note (e lettore di testi)
 #define N_MAX 60000

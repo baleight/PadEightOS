@@ -12,7 +12,9 @@ Dal bordo in basso, dito verso l'alto: si torna alla Home.
 Dal bordo in basso, dito verso l'alto e poi fermo: app recenti. La pagina segue il dito e diventa una scheda. Un tocco le riapre, la crocetta le chiude.
 Barra in alto, un tocco o dito verso il basso: centro di controllo, con luce, volume, Wi-Fi e musica. «Luce calda» riposa gli occhi la sera.
 Due dita: ingrandiscono foto, pagine PDF, siti e mappe. Anche un doppio tocco ingrandisce le foto.
-Nella Home, dito verso il basso: Cerca.
+Nella Home, dito verso il basso: Cerca. Se le app non stanno in una pagina, dito verso sinistra: quella dopo; i pallini in basso dicono dove sei.
+Un elenco lanciato col dito continua a scorrere, e in fondo rimbalza. Un tocco lo ferma.
+Sulla schermata di blocco, mentre suona qualcosa, ci sono i comandi: brano prima, pausa, brano dopo.
 
 ## Cerca
 È la casella in alto nella Home. Mentre scrivi trova app, note, impegni, libri, musica e video che hai sull'iPad, e fa i conti.
@@ -25,8 +27,9 @@ In Internet, il dito fermo su un collegamento lo apre in un'altra scheda o ne co
 Nelle Note, Annulla torna indietro di un passo.
 
 ## Aspetto
-In Sistema, Aspetto: tema chiaro, scuro o automatico (scuro la sera, agli orari che vuoi tu), il colore principale e le icone. Il cambiamento vale subito per tutto l'iPad. Con l'app Tema Gleam, da AppStorEight, tutto l'iPad prende i colori, gli sfondi e i pannelli di vetro di GleamOS; spegnendola torna com'era. Il tema si cambia anche dal centro di controllo.
-Per avere una foto dietro la Home, aprila con Foto e tocca Sfondo.
+In Sistema, Aspetto: tema chiaro, scuro o automatico (scuro la sera, agli orari che vuoi tu), il colore di accento e lo sfondo. Vale subito per tutto l'iPad. Il tema si cambia anche dal centro di controllo.
+Per avere una tua foto dietro la Home, aprila con Foto e tocca Sfondo.
+Le app si aprono dalla loro icona e ci tornano dentro, le pagine scorrono di lato. «Riduci movimento» toglie le animazioni.
 
 ## Codice
 In Sistema, Codice: scegli da 4 a 8 cifre, e l'iPad le chiede a ogni risveglio. Dopo cinque errori bisogna aspettare un po'. Per cambiarlo o toglierlo si torna lì.
@@ -80,6 +83,12 @@ Solo audio continua anche fuori dall'app e a schermo spento, coi tasti del volum
 La qualità si sceglie da sola; toccandola passa a 480, 360 o 240. Cronologia, salvati e iscrizioni restano sull'iPad, nei Documenti.
 Le iscrizioni che hai già si portano qui con un file: da takeout.google.com si scarica iscrizioni.csv, lo si mette nei Documenti e si riapre l'app.
 Se YouTube cambia qualcosa e i filmati non partono più, cerca un aggiornamento in AppStorEight.
+## SpotifEight
+La musica di YouTube Music, senza PC e senza account. In Ascolta ci sono i consigli, le classifiche e le nuove uscite; in Cerca i generi e la ricerca di brani, album, artisti e playlist; in Libreria i preferiti, le tue playlist, gli artisti che segui e quello che hai ascoltato. Resta tutto nei Documenti.
+Un tocco su un brano lo fa partire, e dietro mette la sua radio: brani che gli somigliano. In un album o in una playlist, invece, continua con quello dopo. I tre puntini accanto a un brano aprono le altre scelte.
+La striscia in basso è il lettore: toccala per la copertina grande, la coda e il testo. Nella coda, trascina le due lineette per cambiare l'ordine. Nel testo, tocca una riga per andare lì.
+Continua a schermo spento, coi comandi sulla schermata di blocco e nel centro di controllo. Con Timer si ferma da sola.
+In Opzioni si spengono i testi, il salto delle parti senza musica e la radio a fine coda. Se i brani non partono più, cerca un aggiornamento in AppStorEight.
 ## Cornice
 Le tue foto a tutto schermo, una dopo l'altra. Scegli gli album, ogni quanto cambiano e come passano; un tocco sulla foto mostra i comandi, col dito si va avanti e indietro.
 Col cavo attaccato lo schermo resta sempre acceso; a batteria si spegne come al solito. Con «Parte da sola in carica» comincia dopo due minuti che nessuno tocca l'iPad, e un tocco riporta dov'eri.
@@ -127,7 +136,7 @@ I programmi che aprono pagine, messaggi, video e file presi da fuori girano chiu
 ## Che cosa dipende da te
 Senza un codice, chi prende in mano l'iPad vede tutto. Col codice, chi ha anche un PC e il cavo entra lo stesso: per impedirlo spegni Accesso dal PC, in Rete.
 Quello che è nella memoria dell'iPad non è cifrato, password del Wi-Fi compresa: se perdi l'iPad, cambiala. La posta sta sul PC, ma chi ha l'iPad col cavo attaccato la legge. Se avevi collegato l'account Google, togli il permesso da myaccount.google.com, alla voce delle app collegate.
-Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta (dal PC), Google se colleghi l'account, YouTube, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno al motore che scegli: DuckDuckGo, se non lo cambi.
+Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta (dal PC), Google se colleghi l'account, YouTube, LRCLIB e SponsorBlock per i testi e i salti di SpotifEight, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno al motore che scegli: DuckDuckGo, se non lo cambi.
 
 # Se qualcosa non va
 

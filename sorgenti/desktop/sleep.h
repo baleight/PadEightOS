@@ -20,7 +20,7 @@ static void sleep_on(void)
     sens_power(0);
     if (bl_max) { bl_write(0); panel_down(); }
     else set32(fb, 0, PIXN);                    // kernel vecchio: schermo nero
-    asleep = 1; sl_t = t_ms;
+    asleep = 1; sl_t = t_ms; px_secondo(1);
 }
 static void sleep_off(void)
 {
@@ -120,7 +120,7 @@ static int pb_poll(void)
     if ((up & PB_POWER) && !(woke & PB_POWER) && !held) { sleep_on(); return 0; }
     if ((up & PB_HOME) && !(woke & PB_HOME) && !chord) { if (dlg_on) { dlg_on = 0; inval_all(); } else if (cc_on) cc_close(); else if (!locked) {
         static long ht;                         // due volte di fila: la prima porta alla Home, la seconda apre le app recenti
-        if (scr != S_HOME) go(S_HOME); else if (rc_on) rc_close(); else if (t_ms - ht < 700) rc_open();
+        if (scr != S_HOME) go(S_HOME); else if (rc_on) rc_close(); else if (t_ms - ht < 700) rc_open(); else ho_vai(0);
         ht = t_ms; } }
     {   static long vt; static int vr;             // volume: un passo a pressione, poi si ripete se resta premuto
         int k = st & (PB_UP | PB_DOWN);

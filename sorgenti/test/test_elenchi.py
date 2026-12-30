@@ -44,7 +44,7 @@ try:
     a = {f: open(DOC+"/"+f, "rb").read() for f in os.listdir(DOC) if f.endswith(".txt")}; tap(*riga(1)); dove("NOTE"); time.sleep(.2); tap(*bi("B_NDEL")); time.sleep(.3); tap(*bi("B_YES")); check("Elimina riporta all'elenco", dove("NOTES")); time.sleep(.3)
     b = os.listdir(DOC); check("e ne toglie una", len([f for f in a if f not in b]) == 1 and righe() == 8, [f for f in a if f not in b]); shot("e03-tolta")
     for i in range(40): doc(f"nota-{100+i}.txt", f"Numero {100+i}\nriga", ORA-86400*(40+i))
-    tap(*HOME); tap(*NOTE); dove("NOTES"); time.sleep(.3); a = fb(); drag((500, 600), (500, 200)); time.sleep(.3); check("l'elenco scorre", region(fb(), 20, 60, 600, 500) != region(a, 20, 60, 600, 500)); shot("e04-scorre"); time.sleep(.8); a = region(fb(), 20, 60, 600, 500)
+    tap(*HOME); tap(*NOTE); dove("NOTES"); time.sleep(.3); a = fb(); drag((500, 600), (500, 200)); time.sleep(.3); check("l'elenco scorre", region(fb(), 20, 60, 600, 500) != region(a, 20, 60, 600, 500)); shot("e04-scorre"); quieto(); a = region(fb(), 20, 60, 600, 500)
     tap(*riga(4)); check("si apre anche scorrendo", dove("NOTE")); tap(*BACK); dove("NOTES"); time.sleep(.3); check("e si torna allo stesso punto", region(fb(), 20, 60, 600, 500) == a)
     # ---- App recenti: la nota che era aperta, non l'elenco
     tap(*riga(4)); dove("NOTE"); time.sleep(.2); a = region(fb(), 0, 40, 1024, 600); tap(*HOME); dove("HOME"); tasti(1, 0, 1, 0); time.sleep(.5); shot("e05-recenti"); tap(190, 290); check("dalle recenti si torna alla nota aperta", dove("NOTE")); time.sleep(.2); check("la stessa", region(fb(), 0, 40, 1024, 600) == a)

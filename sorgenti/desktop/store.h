@@ -69,7 +69,7 @@ static void mo_sync(int force)                  // una volta al secondo basta gu
         mo_away(MO + i); mo_drop(MO + i);
     }
     mb_n = 0;
-    if ((d = opendir(APPDIR))) { while (!readdir_r(d, &de, &r) && r) if (de.d_name[0] != '.' && !mo_id(de.d_name)) mo_try(de.d_name); closedir(d); }
+    if ((d = opendir(APPDIR))) { while (!readdir_r(d, &de, &r) && r) if (de.d_name[0] != '.' && strcmp(de.d_name, "gleam") && !mo_id(de.d_name)) mo_try(de.d_name); closedir(d); }
     ae_scan(); inval_all();
 }
 static void gu_tell(void)                       // appena ripartiti: quali app non vanno piu' bene, e di chi era la colpa
@@ -138,7 +138,7 @@ static void ae_add(void)
 {
     struct ae_app *o = ae_e.id[0] ? ae_id(ae_e.id) : 0;
     if (o && o->api != APP_API && ae_e.api == APP_API) *o = ae_e;            // della stessa app si tiene quella per questo sistema
-    else if (!o && ae_e.id[0] && ae_e.name && ae_e.ver && ae_n < AE_MAX) AE[ae_n++] = ae_e;
+    else if (!o && ae_e.id[0] && strcmp(ae_e.id, "gleam") && ae_e.name && ae_e.ver && ae_n < AE_MAX) AE[ae_n++] = ae_e;
     memset(&ae_e, 0, sizeof ae_e); ae_e.icon = -1;
 }
 static void ae_key(const char *k, char *v)
@@ -210,7 +210,7 @@ static void ae_scan(void)                       // rilegge l'elenco e quello che
     }
     if ((d = opendir(APPDIR))) {
         while (!readdir_r(d, &de, &r) && r && k < AP_MAX) {
-            if (de.d_name[0] == '.' || strlen(de.d_name) >= sizeof ae_e.id) continue;
+            if (de.d_name[0] == '.' || !strcmp(de.d_name, "gleam") || strlen(de.d_name) >= sizeof ae_e.id) continue;
             snprintf(p, sizeof p, APPDIR "/%s/app.txt", de.d_name); memset(&ae_e, 0, sizeof ae_e); ae_e.icon = -1;
             if (!rdfile(p, own[k], sizeof own[0])) continue;
             ae_lines(own[k++], ae_key); if (!ae_e.ver || !ae_e.name) continue;

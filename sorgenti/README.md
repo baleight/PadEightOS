@@ -21,6 +21,7 @@ Da qui nasce `../sistema/`: kernel, descrizione dell'iPad (device tree) e initra
 | `init.sh` | il primo programma che parte: rete sul cavo, touch, audio, documenti, interfaccia |
 | `rootfs-overlay/` | i file del sistema. In git ci sono solo script e testi: i programmi compilati li riprende da `../sistema/` `build-sistema.sh` |
 | `desktop/` | l'interfaccia e le app del sistema: [README](desktop/README.md) |
+| `gleam/` | gli sfondi e le icone di GleamOS, e il programma che prepara gli sfondi |
 | `browser/` | NetSurf adattato all'iPad, e la parte che va su Internet per le app: [README](browser/README.md) |
 | `touch/` | il touch, dal programma e non dal kernel: [README](touch/README.md) |
 | `audio/` | codec, amplificatore, cuffie: [README](audio/README.md) |
@@ -39,7 +40,7 @@ perl, python3, xz, `e2fsprogs`.
 ```sh
 ../terzi/scarica.sh          # i sorgenti degli altri, dai loro siti, con le impronte controllate (380 MB)
 ../terzi/compila.sh          # kernel, busybox, Wi-Fi, browser: mezz'ora la prima volta
-sh nand/build-memoria.sh && sh nand/build-archivio.sh && sh audio/build.sh
+sh nand/build-memoria.sh && sh nand/build-archivio.sh && sh audio/build.sh && sh gleam/build.sh
 APP=/percorso/AppStorEight/app ./build-userland.sh      # interfaccia e touch, con le prove
 ./build-sistema.sh           # scrive ../sistema
 cd .. && ./installa          # lo mette sull'iPad

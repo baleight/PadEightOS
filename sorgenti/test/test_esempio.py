@@ -8,7 +8,7 @@ APP = D+"/app"; shutil.rmtree(APP); os.makedirs(APP); shutil.copytree(D+"/app.pr
 CIAO = cella(6, 8); ANCORA = (372, 740); parte = lambda: region(fb(), 0, 300, 1024, 200)       # dopo quelle del sistema; AppStorEight e' sempre l'ultima
 p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 try:
-    time.sleep(.8); shot("y01-home"); check("ha la sua icona nella Home", struct.unpack("<I", region(fb(), CIAO[0]-34, CIAO[1], 1, 1))[0] & 0xffffff == tinta(9)); home = parte()
+    time.sleep(.8); shot("y01-home"); check("ha la sua icona nella Home", struct.unpack("<I", region(fb(), CIAO[0]-34, CIAO[1], 1, 1))[0] & 0xffffff != ruolo("SURFACE") and ce("Ciao"), [b[6] for b in pulsanti()]); home = parte()
     tap(*CIAO); time.sleep(.3); a = parte(); shot("y02-aperta"); check("si apre", a != home); tap(*ANCORA); time.sleep(.2); b = parte(); check("il bottone conta", b != a); tap(*ANCORA); time.sleep(.2); check("e conta ancora", parte() not in (a, b))
     tap(216, 740); time.sleep(.3); check("Indietro torna alla Home", parte() == home); tap(*CIAO); time.sleep(.3); tap(*HOME); time.sleep(.3); check("e Home anche", parte() == home); check("ancora viva", p.poll() is None)
 finally:

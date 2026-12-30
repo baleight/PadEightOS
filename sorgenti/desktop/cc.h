@@ -8,7 +8,7 @@ static void warm_tick(void)
 }
 
 // ------------------------------------------------------------ luminosita' e volume: le due righe col cursore, qui e in Sistema
-static int sl_x, sl_w; static void sl_inval(void); static int sl_hue(int f);       // sl_who (chi si sta trascinando): 1 luminosita', 2 volume, 3 la tinta (sistema.h); dove comincia e quanto e' largo
+static int sl_x, sl_w; static void sl_inval(void);       // sl_who (chi si sta trascinando): 1 luminosita', 2 volume; dove comincia e quanto e' largo
 static void sl_draw(int who, int x, int y, int w)               // alta 56: simbolo, cursore, valore
 {
     char v[16]; const char *no = 0; int f = 0, a = abl_active(), e;
@@ -31,7 +31,6 @@ static void sl_move(int x)                      // il dito e' in x
         if (abl_active()) abl_ofs = (f * 12 + 500) / 1000 - 6;
         else { bl_now = imax(1, bl_max * imax(1, (f * 20 + 500) / 1000) / 20); bl_write(bl_now); }
     } else if (sl_who == 2) { v = (f * VMAX + 500) / 1000; if (v == vol || snd_state() < 0) return; vol = v; vol_out(); }
-    else if (!sl_hue(f)) return;
     sl_inval();
 }
 static int sl_down(int who, int x0, int w, int x) { sl_who = who; sl_x = x0; sl_w = w; sl_move(x); return 1; }
@@ -40,7 +39,7 @@ static void sl_up(void) { sl_who = 0; save_conf(); sl_inval(); }
 
 // ------------------------------------------------------------ il riquadro
 #define CCW 520
-#define CCM (ap_id("musica") ? 88 : 0)          // senza l'app Musica la sua riga non c'e'
+#define CCM (ap_id("musica") || suo_spf() ? 88 : 0)            // senza un'app che suona la sua riga non c'e'
 #define CCH (420 + CCM)
 #define CCX (W - CCW - 12)
 #define CCY (TOPH + 8)
@@ -54,8 +53,8 @@ static void cc_layout(void)
 {
     int i, y = CCY + 356; char t[8]; const char *s;
     for (i = 0; i < 6; i++) add(cc_six[i], CCX + 16 + i % 2 * 248, CCY + 16 + i / 2 * 72, 240, 64, ST_ROW, 0);
-    if (m_now(t, sizeof t, &s)) {
-        for (i = 0; i < 3; i++) add(B_CCPREV + i, CCX + CCW - 16 - 168 + i * 54, y + 16, 48, 48, i == 1 ? ST_ACC : ST_TXT, i == 0 ? SY_skip_previous_f : i == 2 ? SY_skip_next_f : m_playing() ? SY_pause_f : SY_play_arrow_f);
+    if (suo_now(t, sizeof t, &s)) {
+        for (i = 0; i < 3; i++) add(B_CCPREV + i, CCX + CCW - 16 - 168 + i * 54, y + 16, 48, 48, i == 1 ? ST_ACC : ST_TXT, i == 0 ? SY_skip_previous_f : i == 2 ? SY_skip_next_f : suo_playing() ? SY_pause_f : SY_play_arrow_f);
         add(B_CCMUSIC, CCX + 16, y, CCW - 32 - 176, 80, ST_ROW, 0);
     } else if (CCM) add(B_CCMUSIC, CCX + 16, y + 12, CCW - 32, 56, ST_NORM, SY_music_note "  Musica");
     y += CCM; add(B_CCSYS, CCX + 16, y, 157, 48, ST_NORM, SY_settings "  Sistema"); add(B_CCLOCK, CCX + 181, y, 157, 48, ST_NORM, SY_lock "  Blocca"); add(B_CCPOWER, CCX + 346, y, 158, 48, ST_NORM, SY_power_settings_new "  Spegni...");
@@ -78,7 +77,7 @@ static void cc_draw(void)
     cc_tile(B_CCABL, SY_brightness_auto, "Luce automatica", abl_on ? "Attiva" : "Spenta", abl_on);
     cc_tile(B_CCSLEEP, SY_bedtime, "Sospendi", 0, 0);
     sl_draw(1, CCX, CCS(0), CCW); sl_draw(2, CCX, CCS(1), CCW);
-    if (m_now(t, sizeof t, &s)) {
+    if (suo_now(t, sizeof t, &s)) {
         rrect(CCX + 16, y, CCW - 32, 80, 16, C(CARD), 256); if (down_on(B_CCMUSIC)) rrect(CCX + 16, y, CCW - 32, 80, 16, C(ON_SURFACE), 24);
         text(&f_lab, CCX + 32, y + 18, clip(&f_lab, t, CCW - 32 - 200), C(ON_SURFACE)); text(&f_small, CCX + 32, y + 43, clip(&f_small, s, CCW - 32 - 200), C(ON_SURFACE_VAR));
     }
@@ -116,9 +115,10 @@ static int cc_action(int id)
     case B_CCLOCK: cc_close(); lock_set(); inval_all(); break;
     case B_CCSYS: go(S_SYS); break;
     case B_CCPOWER: cc_close(); power_menu(); break;
-    case B_CCPREV: m_skip(-1); break;
-    case B_CCPLAY: m_toggle(); break;
-    case B_CCNEXT: m_skip(1); break;
+    case B_CCMUSIC: if (!suo_spf()) return 0; cc_close(); sp_show(); break;           // senno' risponde Musica
+    case B_CCPREV: suo_skip(-1); break;
+    case B_CCPLAY: suo_toggle(); break;
+    case B_CCNEXT: suo_skip(1); break;
     default: return 0;
     }
     return 1;

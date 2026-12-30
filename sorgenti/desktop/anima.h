@@ -6,13 +6,23 @@ enum { RA_NO, RA_DITO, RA_SU, RA_GIU, RA_VA };          // fermo; segue il dito;
 struct rqd { int x, y, w, h; };
 static int ra_md, ra_i, ra_e, ra_w, ra_dy, ra_nude, ra_cf; static long ra_t; static unsigned *ra_px;      // ra_e: a che punto e', 0..256; ra_dy: di quanto le schede sono piu' giu'; ra_nude: si torna alla pagina senza che le schede si siano viste; ra_cf: ra_px e' tutto lo schermo
 static struct rqd ra_a, ra_z, ra_r;             // da dove, fin dove, adesso
-static void ra_libera(void) { if (ra_px) my_syscall2(__NR_munmap, ra_px, PIXN * 4); ra_px = 0; }
+static void mt_dal_dito(void);                  // moto.h: la pagina va dal dito alla sua icona
+// Le foto dello schermo: chiederle ogni volta al kernel costa parecchi millisecondi, proprio al primo fotogramma. Una resta da parte per 20 secondi.
+static unsigned *px_p; static long px_t;
+static unsigned *px_prendi(void)
+{
+    long q; unsigned *p = px_p; px_p = 0; if (p) return p;
+    q = my_syscall6(__NR_mmap2, 0, PIXN * 4, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | 0x8000, -1, 0); return q < 0 && q > -4096 ? 0 : (unsigned *)q;       // MAP_POPULATE
+}
+static void px_lascia(unsigned *p) { if (!p) return; if (px_p) my_syscall2(__NR_munmap, p, PIXN * 4); else { px_p = p; px_t = now_ms(); } }
+static void px_secondo(int ora) { if (px_p && (ora || now_ms() - px_t > 20000)) { my_syscall2(__NR_munmap, px_p, PIXN * 4); px_p = 0; } }
+static void ra_libera(void) { px_lascia(ra_px); ra_px = 0; }
 static void ra_ferma(void) { ra_md = RA_NO; ra_dy = ra_nude = 0; ra_i = -1; }
 static void ra_foto(void)                       // lo schermo com'e' adesso, in un'altra zona di memoria: 3 MB, finche' le app recenti sono aperte
 {
-    long q; int y; const unsigned *r;
-    ra_libera(); q = my_syscall6(__NR_mmap2, 0, PIXN * 4, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); if (q < 0 && q > -4096) return;
-    ra_px = (unsigned *)q; ra_w = W;
+    int y; const unsigned *r;
+    ra_libera(); if (!(ra_px = px_prendi())) return;
+    ra_w = W;
     for (y = 0; y < H; y++) { r = y >= TOPH && y < NAVY ? A->row(y) : 0; cpy32(ra_px + y * W, r ? r : bb + y * W, W); }
 }
 static struct rqd ra_scheda(int i)              // l'immagine dentro la scheda i, quando e' ferma
@@ -68,7 +78,7 @@ static int ra_su(int cancel)                    // il dito si alza mentre la pag
     if (ra_md != RA_DITO) return 0;
     rc_press = -1;
     if (cancel || d_y - ty <= 80) { ra_torna(); return 1; }
-    ra_ferma(); ra_libera(); rc_on = 0; ra_md = RA_VA; go(S_HOME); ra_ferma(); return 1;         // RA_VA: in go() rc_keep non rifa' la foto, che e' gia' giusta
+    mt_dal_dito(); ra_ferma(); ra_libera(); rc_on = 0; ra_md = RA_VA; go(S_HOME); ra_ferma(); return 1;         // RA_VA: in go() rc_keep non rifa' la foto, che e' gia' giusta
 }
 static void ra_tick(void)
 {
@@ -81,7 +91,7 @@ static void ra_tick(void)
 }
 static void ra_pagina(void)                     // la pagina in viaggio, sopra alle schede
 {
-    static short mx[1024]; const unsigned *s; int x, y, sw, sh, y0 = 0, t, k, r, a, b; unsigned *d; struct rqd q = ra_r;
+    static short mx[1024 + 64]; const unsigned *s; int x, y, sw, sh, y0 = 0, t, k, r, a, b; unsigned *d; struct rqd q = ra_r;
     if (ra_md == RA_NO || ra_i < 0 || q.w < 1 || q.h < 1) return;
     if (ra_cf) {                                // tutto lo schermo; arrivando alla scheda le due barre spariscono
         t = ra_md == RA_DITO ? 0 : ra_md == RA_SU ? ra_e : ra_nude ? 0 : 256 - ra_e;
@@ -93,6 +103,6 @@ static void ra_pagina(void)                     // la pagina in viaggio, sopra a
     for (y = imax(cy0 - q.y, 0); y < q.h && q.y + y < cy1; y++) {
         k = imin(y, q.h - 1 - y); a = 0; if (k < r) { int v = r - k, u = r * r - v * v; while ((r - a) * (r - a) > u && a < r) a++; }     // angoli tondi
         b = imin(q.w - a, cx1 - q.x); a = imax(a, cx0 - q.x); d = bb + (q.y + y) * W + q.x;
-        {   const unsigned *l = s + (y0 + y * sh / q.h) * sw; if (q.w == sw) { if (b > a) cpy32(d + a, l + a, b - a); } else for (x = a; x < b; x++) d[x] = l[mx[x]]; }
+        {   const unsigned *l = s + (y0 + y * sh / q.h) * sw; if (q.w == sw) { if (b > a) cpy32(d + a, l + a, b - a); } else if (b > a) scala32(d + a, l, mx + a, b - a); }
     }
 }

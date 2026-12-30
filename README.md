@@ -1,5 +1,7 @@
 # Linux per iPad 1
 
+<img src="immagini/logo.jpg" width="160" alt="Il logo di PadEightOS: un 8 di vetro con le piste di un circuito">
+
 Trasforma un iPad di prima generazione (2010) in un tablet Linux: un browser che apre i siti di oggi, note, file, orologio, Wi-Fi e uno
 store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 21 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
 compare un conto alla rovescia di 5 secondi e parte Linux, in tutto circa un minuto.
@@ -9,8 +11,8 @@ compare un conto alla rovescia di 5 secondi e parte Linux, in tutto circa un min
 | All'inizio | Lo store | Se fermi l'avvio |
 |---|---|---|
 | <img src="immagini/home.png" width="330" alt="La Home con le app del sistema: Internet, Note, Orologio, File, Rete, Sistema e AppStorEight"> | <img src="immagini/negozio.png" width="330" alt="AppStorEight: l'elenco delle app, ognuna col bottone Installa"> | <img src="immagini/avvio.png" width="186" alt="Avvio fermato: i bottoni Avvia Linux, Riavvia e Spegni"> |
-| **Il centro di controllo** | **Tema, colore e icone a scelta** | **Il tema scuro**, con tutte le app |
-| <img src="immagini/centro.png" width="330" alt="Il centro di controllo: Wi-Fi, tema, rotazione, luce e volume"> | <img src="immagini/aspetto.png" width="330" alt="La pagina Aspetto: tema chiaro, scuro o automatico, colore principale e icone"> | <img src="immagini/scuro.png" width="330" alt="La Home col tema scuro e tutte le app installate"> |
+| **Il centro di controllo** | **Chiaro o scuro, accento e sfondo** | **Il tema scuro**, con tutte le app |
+| <img src="immagini/centro.png" width="330" alt="Il centro di controllo: Wi-Fi, tema, rotazione, luce e volume"> | <img src="immagini/aspetto.png" width="330" alt="La pagina Aspetto: tema chiaro, scuro o automatico, accento e sfondo"> | <img src="immagini/scuro.png" width="330" alt="La Home col tema scuro e tutte le app installate"> |
 
 > [!WARNING]
 > L'installazione divide in due la memoria dell'iPad. I tuoi file in iOS restano, ma un errore o la corrente che manca nel momento
@@ -53,6 +55,8 @@ La password di root dopo il jailbreak è `alpine`: l'installatore la chiede una 
 ## Usarlo
 
 - **Le app**: tocca AppStorEight, poi Installa. Serve il Wi-Fi: si attiva da Rete.
+- **La Home** ha più pagine: dito verso sinistra per la seconda, verso il basso per cercare. Le app si aprono e si chiudono con un'animazione; si toglie in
+  Sistema, Aspetto, con Riduci movimento.
 - **La guida** è sull'iPad, in Sistema. Lì c'è anche il **Collaudo guidato**, che controlla con te touch, tasti, audio e sensori.
 - **Spegnere**: il pulsante di accensione in alto a destra nella Home. Note, app e impostazioni si salvano da sole, pochi secondi dopo ogni modifica.
 - **Restare in iOS**: premi Home durante il conto alla rovescia. Compaiono tre bottoni: Avvia Linux, Riavvia e Spegni.
@@ -109,6 +113,7 @@ Su un iPad 1 Wi-Fi da 64 GB, con PC Linux:
 | Installare, togliere e aggiornare le app | provato |
 | Linux che si aggiorna da Internet, l'avviso, e il ritorno da solo alla versione di prima | provati con tocchi simulati e un catalogo di prova, via cavo |
 | Codice per sbloccare, gabbie, YouTube 2, Navigatore e Cornice | provati con tocchi simulati; l'audio non l'ha ancora ascoltato nessuno |
+| Animazioni, Home a pagine e SpotifEight (sistema 1.7) | provati sull'iPad; fluidità misurata: circa 60 fotogrammi al secondo |
 | Posta con Geary, dal PC | provata sul PC con un server finto; **mai** con una casella vera |
 | Account Google in Agenda e Contatti | provato sull'iPad con un Google finto; **mai** con un account vero |
 | Prima installazione da zero con questa versione | **mai**: su quell'iPad le partizioni c'erano già |
@@ -148,7 +153,7 @@ da iOS, sul tuo PC e sul tuo iPad.
 ## In English
 
 This turns a first-generation iPad (2010, `iPad1,1`) into a Linux tablet: a browser that opens today's websites, notes, files, clock, Wi-Fi, and an
-app store, [AppStorEight](https://github.com/baleight/AppStorEight), with 20 more apps. iOS stays on the iPad and works as the boot loader. The
+app store, [AppStorEight](https://github.com/baleight/AppStorEight), with 21 more apps. iOS stays on the iPad and works as the boot loader. The
 interface, the installer and the documentation are in Italian.
 
 - **You need** an iPad 1 on iOS 5.1.1, jailbroken, with OpenSSH, and a Linux PC with Python 3, `ssh`, `openssl`, `mke2fs` and `usbmuxd`.

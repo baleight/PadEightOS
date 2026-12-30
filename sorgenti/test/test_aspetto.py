@@ -23,7 +23,7 @@ for f in glob.glob(DESK+"/*.[ch]")+glob.glob(APPD+"/*/*.[ch]"):
 check("nessun colore scritto a mano nei sorgenti", not male, male)
 # ------------------------------------------------------------ con lo schermo
 GIORNO = 20814*86400; ORA = GIORNO+21*3600+1800          # le 21:30
-PRONTI = [int(x) for x in re.findall(r'\{"[^"]+", (\d+)\}', _tema[_tema.index("as_ready[]"):])]
+PRONTI = list(range(7)); accento = lambda: int((rd(DOC+"/.gleam") or "1 -1").split()[1])
 V = 0
 def fis(x, y): return (y, 767-x) if V == 2 else (x, y)
 def L(): return (768, 1024) if V == 2 else (1024, 768)
@@ -47,10 +47,8 @@ def prova_aspetto(v):
     t(bi(NB["B_LKMODE"])); check(q+"Chiaro", fondo() == ruolo("SURFACE") and conf(21) == 1, conf(21))
     ok = []
     for i, h in enumerate(PRONTI):
-        t(bi(NB["B_LKHUE"]+i)); x, y = bi(NB["B_LKMODE"]); ok.append((conf(22) == h+1, col(x-70, y) == ruolo("PRIMARY", 0, h), fondo() == ruolo("SURFACE", 0, h)))
-    check(q+"gli otto colori pronti: pulsanti e fondo cambiano, e la scelta e' salvata", all(map(all, ok)), ok); scatto("as2-grafite")
-    w = (736 if v else 624)-32; tira = lambda a, b: drag(fis(32+int(a*w), 436), fis(32+int(b*w), 436))
-    tira(.5, .5); check(q+"la barra delle tinte: un tocco a meta'", conf(22) == 12+1, conf(22)); tira(.5, .99); check(q+"e trascinando si arriva all'ultima", conf(22) == 23+1, conf(22)); tira(.9, .01); check(q+"e alla prima", conf(22) == 1, conf(22))
+        t(bi(NB["B_LKHUE"]+i)); x, y = bi(NB["B_LKMODE"]); ok.append((accento() == h, col(x-70, y) == ruolo("PRIMARY", 0, h), fondo() == ruolo("SURFACE", 0, h)))
+    check(q+"i sette accenti: pulsanti e fondo cambiano, e la scelta e' salvata", all(map(all, ok)), ok); scatto("as2-grafite")
     # automatico: sono le 21:30, scuro dalle 20 alle 7
     m, piu = lambda i: bi(NB["B_LKHOUR"]+2*i), lambda i: bi(NB["B_LKHOUR"]+2*i+1)
     a = [b[1] for b in pulsanti() if NB["B_LKHOUR"] <= b[0] < NB["B_LKHOUR"]+4]; t(bi(NB["B_LKMODE"]+2)); b_ = [b[1] for b in pulsanti() if NB["B_LKHOUR"] <= b[0] < NB["B_LKHOUR"]+4]
@@ -58,16 +56,15 @@ def prova_aspetto(v):
     t(piu(0)); t(piu(0)); check(q+"dalle 22: ancora chiaro", fondo() == ruolo("SURFACE") and conf(24) == 23, (hex(fondo()), conf(24))); t(m(0)); check(q+"dalle 21: scuro", fondo() == ruolo("SURFACE", 1) and conf(24) == 22, conf(24))
     for _ in range(10): t(m(1), .04, .08)
     check(q+"fino alle 21, che e' anche l'inizio: mai scuro", wait(lambda: conf(25) == 22) and fondo() == ruolo("SURFACE"), (conf(24), conf(25)))
-    # icone in tinta col tema: tutte uguali, nella Home
-    x, y = cella(CASE.index("note"), len(CASE)+1, v == 2); u, z = cella(CASE.index("file"), len(CASE)+1, v == 2); casa(); a, b = col(x-38, y), col(u-38, z); check(q+"icone, ognuna col suo colore", a != b and a in _icone and b in _icone, (hex(a), hex(b)))
-    sistema(); t(bi(NB["B_LKICON"]+1)); casa(); check(q+"icone in tinta col tema", col(x-38, y) == col(u-38, z) == ruolo("PRIMARY_BOX") and conf(23) == 2, (hex(col(x-38, y)), hex(col(u-38, z)))); scatto("as4-in-tinta")
+    # icone: ognuna col suo colore, col simbolo bianco (senza i file di Gleam ci pensa il sistema: con quelli, test_gleam)
+    x, y = cella(CASE.index("note"), len(CASE)+1, v == 2); u, z = cella(CASE.index("file"), len(CASE)+1, v == 2); casa(); alla_pagina(*fis(x, y)); a, b = col(x-38, y), col(u-38, z); check(q+"icone, ognuna col suo colore", a != b and ruolo("SURFACE") not in (a, b), (hex(a), hex(b)))
     # dopo il riavvio
-    sistema(); t(bi(NB["B_LKHUE"]+3)); t(bi(NB["B_LKMODE"]+1)); casa(); a = col(x-38, y); prima = rd(RUN+"/ui.conf").split()[21:26]; ferma(); check(q+"riavvio: stessi colori", parti() and fondo() == ruolo("SURFACE", 1, PRONTI[3]) and col(x-38, y) == a and rd(RUN+"/ui.conf").split()[21:26] == prima, (hex(fondo()), prima))
+    sistema(); t(bi(NB["B_LKHUE"]+3)); t(bi(NB["B_LKMODE"]+1)); casa(); alla_pagina(*fis(x, y)); a = col(x-38, y); prima = rd(RUN+"/ui.conf").split()[21:29]; ferma(); check(q+"riavvio: stessi colori", parti() and fondo() == ruolo("SURFACE", 1, PRONTI[3]) and col(x-38, y) == a and accento() == PRONTI[3] and rd(RUN+"/ui.conf").split()[21:29] == prima, (hex(fondo()), prima))
     # il Terminale e' scuro anche nel tema chiaro, e uscendo tutto torna chiaro
     sistema(); t(bi(NB["B_LKMODE"])); casa(); apri("term"); check(q+"Terminale: scuro anche nel tema chiaro", col(4, 6) == ruolo("SURFACE", 1, PRONTI[3]), hex(col(4, 6))); casa(); check(q+"e la Home di nuovo chiara", fondo() == ruolo("SURFACE", 0, PRONTI[3]), hex(fondo()))
     # dal centro di controllo il tema gira: scuro, automatico, chiaro
     ok = []; t((L()[0]//2, 15)); [(t(bi("B_CCDARK")), ok.append(conf(21))) for _ in range(3)]; check(q+"centro di controllo: scuro, automatico, chiaro", ok == [2, 3, 1], ok); t((20, L()[1]-200)); casa()
-    sistema(); t(bi("B_LKRESET")); check(q+"Ripristina aspetto iniziale", rd(RUN+"/ui.conf").split()[21:26] == ["1", "1", "1", "21", "8"] and fondo() == ruolo("SURFACE"), rd(RUN+"/ui.conf")); casa()
+    sistema(); t(bi(NB["B_LKICON"]+1)); check(q+"Riduci movimento si salva", conf(28) == 2, conf(28)); t(bi("B_LKRESET")); check(q+"Ripristina aspetto iniziale", rd(RUN+"/ui.conf").split()[21:26] == ["1", "1", "1", "21", "8"] and accento() == 0 and conf(28) == 1 and fondo() == ruolo("SURFACE"), rd(RUN+"/ui.conf")); casa()
 FORME = "norm acc red key mod on tile row sw off out txt ico find chip chon fab dis".split()
 def piccoli(dove):                                      # i pulsanti che si toccano per meno di 48 pixel, da una parte o dall'altra. I tasti della tastiera no: in verticale ce ne stanno dieci in 768 pixel
     o = []

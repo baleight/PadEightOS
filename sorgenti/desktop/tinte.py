@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 """tinte.py - calcola sul PC i colori del sistema e li scrive in tema_dati.h; sull'iPad si leggono soltanto.
 
-  tinte.py > tema_dati.h        le tabelle: TINTE colori principali x chiaro/scuro x ruoli, e le coppie fondo/simbolo delle icone
+  tinte.py > tema_dati.h        le tabelle: i sette accenti di GleamOS x chiaro/scuro x ruoli, e le coppie fondo/simbolo delle icone
   tinte.py prova                controlla il contrasto di tutte le combinazioni (4,5:1 i testi, 3:1 i simboli); esce con 1 se una non va
 
 I ruoli sono quelli di Material Design 3 (m3.material.io). Il colore si ragiona in HCT: H tinta e C intensita' di CAM16, T tono = L* di
-CIELAB. A parita' di tono la luminosita' e' la stessa per ogni tinta, quindi anche il contrasto. Formule: CIE 248:2022 (CAM16) e CIE 15."""
+CIELAB. A parita' di tono la luminosita' e' la stessa per ogni tinta, quindi anche il contrasto. Formule: CIE 248:2022 (CAM16) e CIE 15.
+
+I sette accenti e i fondi sono quelli di GleamOS (src/gleam-glass-ui.c, licenza MIT: licenze/GleamOS-MIT.txt). Dove il bianco sopra l'accento
+non si leggerebbe (meno di 4,5:1) l'accento diventa un po' piu' scuro o, se e' molto chiaro, ci si scrive sopra in scuro."""
 import math, sys
 
-PARTENZA = 0x1FA5C3                             # il turchese scelto: tinta 0, e nel tema chiaro resta esattamente questo
-TINTE = 24                                      # le altre, ogni 15 gradi
-PRONTE = [("Turchese", 0), ("Cielo", 2), ("Lavanda", 4), ("Rosa", 8), ("Corallo", 11), ("Miele", 14), ("Salvia", 18)]
-GRIGIA = [("Grafite", 24)]                      # una in piu', quasi senza colore: ultima riga della tabella
+PARTENZA = 0x1FA5C3                             # il turchese di partenza: tinta 0 delle icone
+TINTE = 24                                      # le tinte delle icone, ogni 15 gradi
+ACCENTI = [("Zaffiro", 0x2B8ADA), ("Smeraldo", 0x10B981), ("Viola", 0x8B5CF6), ("Corallo", 0xF43F5E), ("Ambra", 0xF59E0B), ("Ghiaccio", 0x06B6D4), ("Grafite", 0x64748B)]
+CHIARO = dict(SURFACE=0xF2F5FA, SURFACE_DIM=0xD8DEE8, BOX_LOWEST=0xFFFFFF, BOX_LOW=0xF6F8FB, BOX=0xE9EEF5, BOX_HIGH=0xE4E8F0, BOX_HIGHEST=0xDCE2EC, ON_SURFACE=0x161A24, ON_SURFACE_VAR=0x48526A, OUTLINE=0x6B7689,
+              OUTLINE_VAR=0xC9D1DE, INV_SURFACE=0x1B1E26, ON_INV_SURFACE=0xF4F7FC, CARD=0xFFFFFF, THUMB=0xFFFFFF)
+SCURO = dict(SURFACE=0x1B1E26, SURFACE_DIM=0x14161C, BOX_LOWEST=0x14161C, BOX_LOW=0x20242E, BOX=0x242936, BOX_HIGH=0x2A303E, BOX_HIGHEST=0x343C4E, ON_SURFACE=0xF4F7FC, ON_SURFACE_VAR=0xBCC4D3, OUTLINE=0x98A2B5,
+             OUTLINE_VAR=0x394154, INV_SURFACE=0xF4F7FC, ON_INV_SURFACE=0x161A24, CARD=0x242936)
 
 # ------------------------------------------------------------------ CAM16, condizioni di visione di sRGB (sfondo L* 50, contorno medio)
 M16 = ((0.401288, 0.650173, -0.051461), (-0.250268, 1.204414, 0.045854), (-0.002079, 0.048952, 0.953127))
@@ -70,8 +76,8 @@ def contrasto(a, b): a, b = lum(a), lum(b); return (max(a, b)+5)/(min(a, b)+5)
 
 # ------------------------------------------------------------------ i ruoli
 H0, C0 = cam(PARTENZA); T0 = tono(PARTENZA)
-def ruoli(i, scuro):                            # i: la tinta, 0..TINTE-1; TINTE = grafite
-    gr = i == TINTE; h = (H0+i*360/TINTE) % 360; q = .16 if gr else 1; H = lambda c, t, d=0: hct((h+d) % 360, c*q, t)
+def base(i, scuro):                             # Material Design 3 per la tinta i, 0..TINTE-1: quello che GleamOS non dice viene da qui
+    h = (H0+i*360/TINTE) % 360; H = lambda c, t, d=0: hct((h+d) % 360, c, t)
     if not scuro: r = [
         ("PRIMARY", PARTENZA if not i else H(min(C0, 40), T0)), ("ON_PRIMARY", H(16, 10)),
         ("ACCENT", H(40, 38)),                  # lo stesso colore piu' scuro: scritte, collegamenti e simboli sui fondi
@@ -101,9 +107,28 @@ def ruoli(i, scuro):                            # i: la tinta, 0..TINTE-1; TINTE
         ("CARD", H(6, 17)), ("TRACK", H(14, 33)), ("THUMB", H(18, 10)), ("ON_THUMB", H(28, 80)),
         ("GOOD_BAR", hct(145, 34, 68)), ("WARN_BAR", hct(72, 44, 72)), ("ERROR_BAR", hct(25, 44, 68))]
     return r
-def icona(i, scuro):                            # fondo e simbolo: stesso tono per tutte
+def finche(h, c, t, passo, fondi, minimo):      # il tono piu' vicino a t che si legge su tutti i fondi
+    while 0 < t < 100:
+        x = hct(h, c, t)
+        if all(contrasto(x, f) >= minimo for f in fondi): return x
+        t += passo
+    raise SystemExit("nessun tono va bene")
+def ruoli(a, scuro):                            # a: l'accento
+    col = ACCENTI[a][1]; h, c = cam(col); t = tono(col); i = TINTE if c < 18 else round((h-H0) % 360/(360/TINTE)) % TINTE; r = dict(base(i, scuro)); r.update(SCURO if scuro else CHIARO)
+    if t > 61: r["PRIMARY"], r["ON_PRIMARY"] = col, 0x0D1420
+    else: r["PRIMARY"], r["ON_PRIMARY"] = finche(h, c, t, -.5, [0xFFFFFF], 4.5), 0xFFFFFF
+    fondi = [r[k] for k in FONDI]
+    r["ACCENT"] = finche(h, c, 80 if scuro else min(t, 45), 1 if scuro else -1, fondi+[r["PRIMARY_BOX"], r["SECONDARY_BOX"]], 4.5)
+    r["ON_THUMB"] = r["ACCENT"] if not scuro else r["PRIMARY"]
+    if scuro: r["THUMB"] = 0xFFFFFF; r["ON_THUMB"] = finche(h, c, 45, -1, [0xFFFFFF], 4.5)
+    r["INV_PRIMARY"] = finche(h, c, 45 if scuro else 75, -1 if scuro else 1, [r["INV_SURFACE"]], 4.5)
+    for k, x, y in (("ERROR", 25, 72), ("GOOD", 145, 48), ("WARN", 70, 60)): r[k] = finche(x, y if not scuro else y*.62, 80 if scuro else 40, 1 if scuro else -1, fondi+([r["SECONDARY_BOX"]] if k == "ERROR" else []), 4.5)
+    r["ON_ERROR"] = 0x2B0605 if scuro else 0xFFFFFF
+    return list(r.items())
+def icona(i, scuro):                            # fondo e simbolo tenui, lo stesso tono per tutte: figurine, copertine, pedine
     h = (H0+i*360/TINTE) % 360
     return (hct(h, 21, 30), hct(h, 30, 84)) if scuro else (hct(h, 23, 89), hct(h, 42, 36))
+def viva(i, scuro): return hct((H0+i*360/TINTE) % 360, 58, 43 if scuro else 49), 0xFFFFFF        # le icone delle app: il fondo, e il simbolo che e' sempre bianco
 
 # (scritta, fondo): 4,5:1. I fondi su cui si scrive
 FONDI = "SURFACE CARD BOX_LOWEST BOX_LOW BOX BOX_HIGH BOX_HIGHEST".split()
@@ -117,27 +142,30 @@ def prova():
     for t, a, b, minimo in FISSI:
         k = contrasto(a, b); n += 1; peggio[t] = k
         if k < minimo: bad += 1; print(f"NO  {t}: {k:.2f} < {minimo}")
-    for i in range(TINTE+1):
+    for i in range(max(TINTE, len(ACCENTI))):
         for s in (0, 1):
-            r = dict(ruoli(i, s))
-            for lista, minimo in ((TESTI, 4.5), (SIMBOLI, 3.0)):
+            r = dict(ruoli(i, s)) if i < len(ACCENTI) else {}
+            for lista, minimo in ((TESTI, 4.5), (SIMBOLI, 3.0)) if r else ():
                 for a, b in lista:
                     k = contrasto(r[a], r[b]); n += 1; peggio[a, b] = min(peggio.get((a, b), 99), k)
-                    if k < minimo: bad += 1; print(f"NO  tinta {i} {'scuro' if s else 'chiaro'}: {a} su {b} {k:.2f} < {minimo}")
+                    if k < minimo: bad += 1; print(f"NO  {ACCENTI[i][0]} {'scuro' if s else 'chiaro'}: {a} su {b} {k:.2f} < {minimo}")
             if i < TINTE:
                 a, b = icona(i, s); k = contrasto(a, b); n += 1; peggio["icona"] = min(peggio.get("icona", 99), k)
                 if k < 4.5: bad += 1; print(f"NO  icona {i} {'scuro' if s else 'chiaro'}: {k:.2f}")
+                k = contrasto(*viva(i, s)); n += 1; peggio["icona viva"] = min(peggio.get("icona viva", 99), k)
+                if k < 4.5: bad += 1; print(f"NO  icona viva {i} {'scuro' if s else 'chiaro'}: {k:.2f}")
     print(f"{n} combinazioni, {bad} sotto il minimo; le piu' vicine al limite:", ", ".join(f"{x if isinstance(x, str) else ' su '.join(x)} {k:.2f}" for x, k in sorted(peggio.items(), key=lambda v: v[1])[:5]))
     return not bad
 def scrivi():
     nomi = [n for n, _ in ruoli(0, 0)]; e = lambda v: "{" + ",".join(f"0x{c:06x}" for c in v) + "}"
     print("// generato da tinte.py: non modificare a mano\n// i ruoli (Material Design 3): BOX = container, ON_x = quello che si scrive sopra x, ACCENT = il colore principale per scritte e simboli")
     print("enum { " + ", ".join("C_"+n for n in nomi) + ", C_N };")
-    print(f"#define AS_HUES {TINTE}                 // tinte, ogni {360//TINTE} gradi; la {TINTE} e' la grafite\nstatic const unsigned as_roles[AS_HUES + 1][2][C_N] = {{       // [tinta][scuro]")
-    for i in range(TINTE+1): print(" {" + e(c for _, c in ruoli(i, 0)) + ",\n  " + e(c for _, c in ruoli(i, 1)) + "},")
+    print("// i colori sono di GleamOS (licenza MIT, licenze/GleamOS-MIT.txt)\n#define AS_ACC %d\nstatic const char *const as_accenti[AS_ACC] = {%s};" % (len(ACCENTI), ", ".join(f'"{n}"' for n, _ in ACCENTI)))
+    print(f"#define AS_HUES {TINTE}                 // le tinte delle icone, ogni {360//TINTE} gradi\nstatic const unsigned as_roles[AS_HUES + 1][2][C_N] = {{       // [accento][scuro]. Le righe da AS_ACC in poi ripetono le prime: le app gia' pubblicate la vogliono di questa misura")
+    for i in (j % len(ACCENTI) for j in range(TINTE+1)): print(" {" + e(c for _, c in ruoli(i, 0)) + ",\n  " + e(c for _, c in ruoli(i, 1)) + "},")
     print("};\nstatic const unsigned as_icon[AS_HUES][2][2] = {               // [tinta][scuro]: fondo, simbolo")
     for i in range(TINTE): print(" {" + e(icona(i, 0)) + "," + e(icona(i, 1)) + "},")
-    print("};\nstatic const struct { const char *n; int h; } as_ready[] = {" + ", ".join(f'{{"{n}", {i}}}' for n, i in PRONTE+GRIGIA) + "};")
+    print("};\nstatic const unsigned as_vive[AS_HUES][2] = {" + ",".join(e((viva(i, 0)[0], viva(i, 1)[0])) for i in range(TINTE)) + "};      // [tinta][scuro]: il fondo delle icone delle app, col simbolo bianco")
 if __name__ == "__main__":
     if sys.argv[1:] == ["prova"]: sys.exit(not prova())
     scrivi()

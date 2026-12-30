@@ -23,6 +23,13 @@
 /sorgenti/rootfs-overlay/etc/app.api
 /sorgenti/rootfs-overlay/etc/nucleo
 /sorgenti/rootfs-overlay/etc/versione
+/sorgenti/rootfs-overlay/gleam/aurora.jpg
+/sorgenti/rootfs-overlay/gleam/chiaro.jpg
+/sorgenti/rootfs-overlay/gleam/icone.raw
+/sorgenti/rootfs-overlay/gleam/logo.raw
+/sorgenti/rootfs-overlay/gleam/patagonia.jpg
+/sorgenti/rootfs-overlay/gleam/scuro.jpg
+/sorgenti/rootfs-overlay/gleam/sfondo
 /sorgenti/rootfs-overlay/lib/firmware/regulatory.db
 /sorgenti/rootfs-overlay/lib/firmware/regulatory.db.p7s
 /sorgenti/rootfs-overlay/lib/wifi/brcmfmac-wcc.ko

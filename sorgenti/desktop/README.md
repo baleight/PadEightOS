@@ -22,7 +22,9 @@ Tutto è incluso da `ipadui.c`: si compila un file solo.
 | `ipadui.c` | disegno, tocco, tastiera, Home |
 | `apps.h`, `web.h`, `tabs.h`, `down.h`, `wifi.h`, `clock.h`, `store.h`, `google.h` | File, Note, Rete; Internet, schede e file scaricati; Wi-Fi; Orologio; AppStorEight; l'account Google nelle app |
 | `leggi.h`, `bookix.h` | il lettore di testi a pagine, con indice e ricerca: "Leggi" di Internet, la Guida, le app |
+| `casa.h`, `moto.h`, `anima.h` | la Home a pagine; le animazioni (una seconda schermata sale dal basso con `APP_SALE`); quelle delle app recenti |
 | `find.h`, `recent.h`, `torna.h` | Cerca; app recenti; che cosa fa "Indietro" fra un'app e l'altra |
+| `suona.h` | i comandi di quello che si ascolta, sul blocco e nel centro di controllo: Musica o SpotifEight (`servizi.h`) |
 | `cc.h`, `lock.h`, `codice.h`, `sleep.h`, `power.h`, `panel.h`, `sens.h` | centro di controllo; blocco; il codice per sbloccare; sospensione; tasti; pannello; luce e rotazione |
 | `form.h`, `sugg.h`, `clip.h`, `copy.h`, `zoom.h` | campi di testo; parole suggerite; copia e incolla; ingrandire con due dita |
 | `sistema.h` | Sistema e Aspetto |
@@ -34,20 +36,20 @@ Tutto è incluso da `ipadui.c`: si compila un file solo.
 
 ## L'aspetto
 
-Segue Material Design 3: chiaro e scuro, un colore principale fra 25, caratteri Roboto, simboli Material Symbols.
+Segue Material Design 3: chiaro e scuro, un colore principale fra sette, caratteri Roboto, simboli Material Symbols.
 
 - **I colori hanno un ruolo**, mai un numero nel codice: `C(SURFACE)` il fondo, `C(CARD)` i riquadri, `C(ON_SURFACE)` quello che ci si scrive sopra, `C(PRIMARY)` e
   `C(ON_PRIMARY)` il pulsante principale, `C(ACCENT)` scritte e simboli colorati, `C(ERROR)` quello che è andato storto. L'elenco è in cima a `tema_dati.h`.
-- `tinte.py` calcola tutte le tavolozze dal colore di partenza e le scrive in `tema_dati.h`. `tinte.py prova` controlla il contrasto di ogni coppia: almeno 4,5:1 per le
+- `tinte.py` calcola le tavolozze dei sette accenti e le scrive in `tema_dati.h`. `tinte.py prova` controlla il contrasto di ogni coppia: almeno 4,5:1 per le
   scritte e 3:1 per simboli e contorni.
 - **I simboli** sono caratteri come gli altri: `SY_delete " Elimina"` è una scritta col cestino davanti. L'elenco è in `simboli.txt`. Se ne aggiungono solo in fondo: il
   numero di ognuno è il suo posto nell'elenco, ed è scritto dentro le app già installate.
 - **I pezzi pronti** (`pezzi.h`): `card`, `line`, `veil` per gli elenchi, `badge` per il simbolo nel cerchio, `slider`, `lever`, `gauge`, `empty` per le schermate vuote.
 - **I pulsanti** si aggiungono con `add` o, nella barra in basso, con `nav`. Il loro aspetto dice che cosa fanno: `ST_ACC` l'azione principale, una sola per
   schermata; `ST_TXT` le altre; `ST_NORM` quello che è già scelto; `ST_RED` quello che cancella; `ST_DIS` quello che adesso non si può.
-- **Un'app può vestire tutto il sistema**, come Tema Gleam: riempie `as_tema` (i ruoli, chiaro e scuro), `as_tile` (i colori delle icone), `as_figura` (icone tutte sue, per nome), `as_vetro` e `as_nome`, poi chiama
-  `as_pick()`. Quando si spegne o viene tolta li svuota. Offre `te_via()`, che Aspetto chiama quando si sceglie un altro colore. Uno sfondo nella sua cartella lo prepara
-  il suo programma `sfondo` (`sfondo.h`), e può restare chiaro: le scritte sopra diventano scure.
+- **L'aspetto è quello di GleamOS** (`gleam.h`), e ce n'è uno solo: sette accenti, le icone (`as_figura`, per nome; chi non c'è sta sulla piastra bianca col suo simbolo),
+  gli sfondi e i pannelli di vetro. I file sono in `../gleam`, sull'iPad in `/gleam`. Le scelte stanno nei Documenti, in `.gleam`. `as_icon` sono le tinte tenui per
+  figurine e copertine, `as_vive` quelle delle icone. `as_tema`, `as_tile`, `as_nome` e `as_mono` non servono più: restano per le app già pubblicate.
 - Dopo aver cambiato `simboli.txt`, `tinte.py` o il simbolo di un'app: `genera.sh`.
 
 ## Le app
@@ -77,7 +79,18 @@ e disegni sono in `/documenti`. `/bin/memo` salva nella memoria interna quelli c
 - **Luce e rotazione**: TSL2581 e LIS331DLH, sul bus I2C 2; assi e indirizzi dal device tree di iOS.
 - **Tasti**: Home, Accensione, volume e levetta sono i pin 0-4 del GPIO (`0xbfa00000`), letti senza driver.
 
+## Fluidita'
+
+Misure sull'iPad il 30 dicembre 2026, prima e dopo (microsecondi scritti da `-DPROVA_TEMPI`): apertura di un'app da 21-33 ms a 16-18 a fotogramma, elenchi da 30 a 16, pagine della
+Home da 20 a 16; il fotogramma peggiore di un elenco da 38 a 20. Resta lenta (42 ms, erano 50) la prima volta che si disegna AppStorEight, con le icone da rimpicciolire. Che cosa contava, in ordine:
+
+- l'attesa fissa di 8 ms a ogni giro: ora si aspetta solo quel che avanza da 16 ms (`main`), e col dito giu' si guarda il tocco ogni 1-4 ms;
+- `memcpy` e `memmove` di nolibc copiano **un byte alla volta**: per i pixel si usa `cpy32`;
+- i movimenti si compongono a strisce di 16 righe che restano nella cache, e va sullo schermo solo la parte che cambia (`moto.h`);
+- le icone rimpicciolite restano pronte (`ig_piccola`), testo e icone si sfumano con NEON (`testo32`, `sopra32`), una foto dello schermo resta da parte 20 s (`px_prendi`);
+- i lavori di ogni secondo aspettano la fine del movimento (al massimo 2,5 s).
+
 ## Prove e misure
 
-`../test/prove.sh` compila tutto per il PC e lancia le prove. Per misurare sull'iPad: `-DPROVA_TEMPI` scrive in `/tmp/tempi` i giri oltre 25 ms, `-DPROVA_TASTI` legge
+`../test/prove.sh` compila tutto per il PC e lancia le prove. Per misurare sull'iPad: `-DPROVA_TEMPI` scrive in `/tmp/tempi` una riga per ogni movimento (fotogrammi, distanza media e massima, disegno), `-DPROVA_TASTI` legge
 i tasti da `/tmp/tasti`, `-DPROVA_VERSO` il verso da `/tmp/verso`. `snap.py` fotografa lo schermo, `ora.py` regola l'ora dal PC.

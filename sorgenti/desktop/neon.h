@@ -62,6 +62,69 @@ static void mix32(unsigned *d, unsigned c, int a, int n)       // vela n pixel c
 #endif
     for (; n > 0; n--, d++) *d = mix(*d, c, a);
 }
+static void velo32(unsigned *d, const unsigned *s, const unsigned *t, int a, int n)       // da s a t: a = 0 e' s, 256 e' t
+{
+    if (a <= 0 || a >= 256) { cpy32(d, a <= 0 ? s : t, n); return; }
+#ifdef __arm__
+    if (n >= 8) {
+        n -= 8;
+        asm volatile(".fpu neon\n vdup.8 d30, %4\n vdup.8 d31, %5\n1: pld [%1, #256]\n pld [%2, #256]\n vld1.32 {d0-d3}, [%1]!\n vld1.32 {d4-d7}, [%2]!\n subs %3, %3, #8\n"
+                     " vmull.u8 q8, d0, d31\n vmull.u8 q9, d1, d31\n vmull.u8 q10, d2, d31\n vmull.u8 q11, d3, d31\n"
+                     " vmlal.u8 q8, d4, d30\n vmlal.u8 q9, d5, d30\n vmlal.u8 q10, d6, d30\n vmlal.u8 q11, d7, d30\n"
+                     " vshrn.i16 d0, q8, #8\n vshrn.i16 d1, q9, #8\n vshrn.i16 d2, q10, #8\n vshrn.i16 d3, q11, #8\n"
+                     " vst1.32 {d0-d3}, [%0]!\n bge 1b\n" : "+r"(d), "+r"(s), "+r"(t), "+r"(n) : "r"(a), "r"(256 - a) : "cc", "memory");
+        n += 8;
+    }
+#endif
+    for (; n > 0; n--) *d++ = mix(*s++, *t++, a);
+}
+static void testo32(unsigned *d, const unsigned char *s, unsigned c, int n)        // una riga di un carattere: s la copertura, 0..255; dove c'e', mix(d, c, s + 1)
+{
+#ifdef __arm__
+    if (n >= 8) {
+        n -= 8;
+        asm volatile(".fpu neon\n vdup.8 d4, %3\n vdup.8 d5, %4\n vdup.8 d6, %5\n vmov.i8 d19, #0\n1: vld1.8 {d20}, [%1]!\n vld4.8 {d0-d3}, [%0]\n subs %2, %2, #8\n vmvn d21, d20\n vtst.8 d22, d20, d20\n"
+                     " vmull.u8 q12, d0, d21\n vmull.u8 q13, d1, d21\n vmull.u8 q14, d2, d21\n vmlal.u8 q12, d4, d20\n vmlal.u8 q13, d5, d20\n vmlal.u8 q14, d6, d20\n"
+                     " vbit d0, d4, d22\n vbit d1, d5, d22\n vbit d2, d6, d22\n vaddw.u8 q12, q12, d0\n vaddw.u8 q13, q13, d1\n vaddw.u8 q14, q14, d2\n"
+                     " vshrn.i16 d16, q12, #8\n vshrn.i16 d17, q13, #8\n vshrn.i16 d18, q14, #8\n vst4.8 {d16-d19}, [%0]!\n bge 1b\n"
+                     : "+r"(d), "+r"(s), "+r"(n) : "r"(c), "r"(c >> 8), "r"(c >> 16) : "cc", "memory");
+        n += 8;
+    }
+#endif
+    for (; n > 0; n--, d++, s++) if (*s) *d = *s == 255 ? c : mix(*d, c, *s + 1);
+}
+static void scala32(unsigned *d, const unsigned *l, const short *m, int n)       // d[i] = l[m[i]]: una riga rimpicciolita. m ha 64 posti in piu' in fondo, letti per chiamare in anticipo la memoria
+{
+#ifdef __arm__
+    if (n >= 8) {
+        n -= 8;
+        asm volatile("1: ldrsh r8, [%2, #96]\n ldrsh r4, [%2], #2\n ldrsh r5, [%2], #2\n ldrsh r6, [%2], #2\n ldrsh r7, [%2], #2\n pld [%1, r8, lsl #2]\n"
+                     " ldr r4, [%1, r4, lsl #2]\n ldr r5, [%1, r5, lsl #2]\n ldr r6, [%1, r6, lsl #2]\n ldr r7, [%1, r7, lsl #2]\n stmia %0!, {r4-r7}\n"
+                     " ldrsh r4, [%2], #2\n ldrsh r5, [%2], #2\n ldrsh r6, [%2], #2\n ldrsh r7, [%2], #2\n subs %3, %3, #8\n"
+                     " ldr r4, [%1, r4, lsl #2]\n ldr r5, [%1, r5, lsl #2]\n ldr r6, [%1, r6, lsl #2]\n ldr r7, [%1, r7, lsl #2]\n stmia %0!, {r4-r7}\n bge 1b\n"
+                     : "+r"(d), "+r"(l), "+r"(m), "+r"(n) : : "r4", "r5", "r6", "r7", "r8", "cc", "memory");
+        n += 8;
+    }
+#endif
+    while (n-- > 0) *d++ = l[*m++];
+}
+static void sopra32(unsigned *d, const unsigned *s, int n)     // s, ARGB con l'alfa gia' moltiplicata, sopra a d
+{
+#ifdef __arm__
+    if (n >= 8) {
+        n -= 8;
+        asm volatile(".fpu neon\n vmov.i8 d7, #0\n1: pld [%1, #256]\n pld [%0, #256]\n vld4.8 {d16-d19}, [%1]!\n vld4.8 {d0-d3}, [%0]\n vmvn d20, d19\n vshr.u8 d21, d20, #7\n subs %2, %2, #8\n"
+                     " vmull.u8 q12, d0, d20\n vmull.u8 q13, d1, d20\n vmull.u8 q14, d2, d20\n vmlal.u8 q12, d0, d21\n vmlal.u8 q13, d1, d21\n vmlal.u8 q14, d2, d21\n"
+                     " vshrn.i16 d4, q12, #8\n vshrn.i16 d5, q13, #8\n vshrn.i16 d6, q14, #8\n vadd.i8 d4, d4, d16\n vadd.i8 d5, d5, d17\n vadd.i8 d6, d6, d18\n"
+                     " vst4.8 {d4-d7}, [%0]!\n bge 1b\n" : "+r"(d), "+r"(s), "+r"(n) : : "cc", "memory");
+        n += 8;
+    }
+#endif
+    for (; n > 0; n--, d++, s++) {
+        unsigned a = 255 - (*s >> 24), c = *d; if (a == 255) continue;
+        a += a >> 7; *d = ((*s & 0xffffff) + (((c & 0x00ff00ff) * a >> 8 & 0x00ff00ff) | ((c & 0xff00) * a >> 8 & 0xff00))) & 0xffffff;
+    }
+}
 // Luce calda: d = s con meno blu (55%) e un po' meno verde (80%). Si fa solo scrivendo sullo schermo vero: tutto il resto non lo sa.
 static int warm, warm_md; static unsigned warm_b[16 * 1024];     // warm_md, la scelta: 0 no, 1 dalle 20 alle 7, 2 sempre
 static void warm32(unsigned *d, const unsigned *s, int n)
@@ -109,8 +172,10 @@ static void rot_blit(unsigned *f, int fw, int fh, const unsigned *s, int sw, int
 }
 // Il rettangolo x0..x1, y0..y1 di s (grande quanto lo schermo come lo si guarda) va sullo schermo vero, nel verso giusto. Si scrive
 // tutto, anche i pixel uguali a prima: confrontarli costa piu' che riscriverli.
+static int mt_ferma;                            // un'animazione e' in corso (moto.h): sullo schermo scrive solo lei
 static void blit(const unsigned *s, int x0, int y0, int x1, int y1, int orient)
 {
+    if (mt_ferma) return;
     if (orient >= 2) { rot_blit(fb, PW, PH, s, PH, x0, y0, x1, y1, orient); return; }
     for (s += y0 * PW + x0; y0 < y1; y0++, s += PW) {
         const unsigned *q = s; if (warm) { warm32(warm_b, s, x1 - x0); q = warm_b; }

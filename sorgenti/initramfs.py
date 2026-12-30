@@ -10,6 +10,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); SOPRA = os.environ.get("SOPRA"
 COMPILATI = ["bin/" + n for n in "archivio busybox fbdesk fbshot ipadui memoria mtprobe suono touchd wpa_cli wpa_supplicant".split()] + \
     ["lib/wifi/%s.ko" % n for n in ("brcmfmac", "brcmfmac-wcc", "brcmutil")] + ["browser/nsfb"] + \
     ["browser/res/" + n + ".ttf" for n in "monospace monospace_bold sans_serif sans_serif_bold sans_serif_italic sans_serif_italic_bold serif serif_bold".split()] + \
+    ["gleam/" + n for n in "sfondo icone.raw logo.raw aurora.jpg chiaro.jpg patagonia.jpg scuro.jpg".split()] + \
     ["browser/res/ca-bundle", "lib/firmware/regulatory.db", "lib/firmware/regulatory.db.p7s"]
 APPLE = ("zephyr2.bin", "brcmfmac4329", "duo.bin", "duo.txt", "mtprops", "iBSS", "iBEC", "iBoot", "LLB")    # quelli li mette l'installatore
 CARTELLE = "bin dev etc mnt proc root sbin sys tmp".split()

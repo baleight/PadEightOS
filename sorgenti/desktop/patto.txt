@@ -5,6 +5,7 @@ ADDR_H	macro  60
 AP	nome extern struct app*AP[48],no_app,*A;
 APPDIR	macro  "/app"
 APP_DARK	numero 1
+APP_SALE	numero 8
 APP_TAP2	numero 4
 APP_USKB	numero 2
 ARCDIR	macro  "/archivio"
@@ -189,7 +190,10 @@ K_UP	numero 3
 LB_DIR	macro  DOCDIR "/Libri"
 LB_TOT	macro  (8<<20)
 L_HOME	numero 0
+L_LOCK	numero 1
 MB	nome extern struct{char id[24],why[96];}MB[48];
+MH	macro  84
+MW	macro  136
 NAVH	macro  56
 NAVY	macro  (H-NAVH)
 NSDIR	macro  "/browser"
@@ -264,6 +268,7 @@ SY_folder_f	macro  "\356\200\265"
 SY_forward	macro  "\356\202\251"
 SY_fullscreen	macro  "\356\202\204"
 SY_fullscreen_exit	macro  "\356\202\205"
+SY_graphic_eq	macro  "\356\202\215"
 SY_hard_drive	macro  "\356\200\273"
 SY_headphones	macro  "\356\201\272"
 SY_history	macro  "\356\201\253"
@@ -297,6 +302,7 @@ SY_photo_library	macro  "\356\202\213"
 SY_picture_as_pdf	macro  "\356\200\272"
 SY_play_arrow_f	macro  "\356\201\200"
 SY_podcasts	macro  "\356\202\220"
+SY_radio	macro  "\356\202\217"
 SY_refresh	macro  "\356\200\222"
 SY_remove	macro  "\356\200\220"
 SY_replay	macro  "\356\202\206"
@@ -310,6 +316,8 @@ SY_search_off	macro  "\356\201\255"
 SY_send	macro  "\356\202\212"
 SY_settings	macro  "\356\200\230"
 SY_shuffle	macro  "\356\202\216"
+SY_skip_next_f	macro  "\356\201\202"
+SY_skip_previous_f	macro  "\356\201\203"
 SY_slideshow	macro  "\356\202\210"
 SY_star	macro  "\356\201\246"
 SY_sticky_note_2	macro  "\356\202\241"
@@ -690,6 +698,11 @@ skip	nome extern const char*skip(const char*s,int n);
 sl_who	nome extern int cc_on,sl_who,nbs,nbd,gst;
 slider	nome extern void slider(int x,int y,int w,int f);
 sp_gabbia	nome extern const struct gb*sp_gabbia;
+sp_now	servizio SERV(int,sp_now,(char*t,int n,const char**sub))
+sp_playing	servizio SERV(int,sp_playing,(void))
+sp_show	servizio SERV(void,sp_show,(void))
+sp_skip	servizio SERV(void,sp_skip,(int d))
+sp_toggle	servizio SERV(void,sp_toggle,(void))
 spawn	nome extern int spawn(char**av,char**ev,const char*log,int*in,int*out);
 special	nome extern int special(const struct keydef*k);
 stem	nome extern void stem(char*o,int n,const char*p);
@@ -703,6 +716,7 @@ struct gb	tipo struct gb{const char*nome;int uid;char chiuso,rete,audio;}
 struct glyph	tipo struct glyph{unsigned off;unsigned short cp;unsigned char w,h;signed char x,y;unsigned char adv;}
 struct icon	tipo struct icon{unsigned char px[52*52];}
 struct keydef	tipo struct keydef{short w;unsigned short a,b;const char*lab;}
+struct nota	tipo struct nota{char f[200];char t[180],s[200];long m;int n;}
 struct proc	tipo struct proc{int pid,ppid,cpu;unsigned long rss,tick,start;char st,name[20];}
 struct scroll	tipo struct scroll{int x,y,w,h,pos,max,v,dir;}
 struct wnet	tipo struct wnet{char ssid[33];int len,sig,sec,sav;}

@@ -39,7 +39,7 @@ try:
     time.sleep(.8); shot("f00-home"); casa = fb(); tap(*CERCA); time.sleep(.3); shot("f01-vuota"); T = titolo(); check("il pulsante apre Cerca", region(casa, 0, 100, 1024, 300) != region(fb(), 0, 100, 1024, 300))
     scrivi("latt"); time.sleep(.2); check("una nota, dalla riga giusta e senza casella", tr() == [["N", "latte fresco", "Lista della spesa"]], tr()); shot("f02-latte")
     r = cerca("citta", 0); check("senza accento trova \"città\"", ["N", "Vacanze in città", ""] in r and ["A", "Mappe", ""] in r, r)
-    r = cerca("can", 0); check("solo all'inizio delle parole (non \"americani\")", [x[:2] for x in r] == [["A", "YouTube"], ["A", "Musica"], ["M", "Canzone di giugno"]], r)
+    r = cerca("can", 0); check("solo all'inizio delle parole (non \"americani\")", [x[:2] for x in r] == [["A", "YouTube"], ["A", "Musica"], ["A", "SpotifEight"], ["M", "Canzone di giugno"]], r)
     r = cerca("bologna riu", 0); check("piu' parole insieme, prima gli impegni futuri", [x[1] for x in r] == ["Riunione nuova a Bologna", "Riunione vecchia a Bologna"] and r[0][2].endswith(", ore 15:30") and str(dom.day) in r[0][2], r)
     r = cerca("domani", 0); check("impegni di domani", sorted(x[1] for x in r) == ["Compleanno di Anna", "Riunione nuova a Bologna"], r)
     r = cerca("anniversario", 0); check("anche prima del 1970, e una data senza senso non fa danni", ["D", "Anniversario antico", "Giovedì 29 febbraio 1940"] in r and len(r) == 2, r)

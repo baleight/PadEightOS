@@ -1,19 +1,16 @@
-// sfondo.h - una foto come sfondo della Home e del blocco. La prepara FOTOBIN ("sfondo W H USCITA FOTO"), ritagliata a
-// misura dello schermo e un po' scurita, in SF_RAW. Il percorso scelto resta nei Documenti, in .sfondo.
-// Un'immagine che sta nella cartella di un'app la prepara il programma "sfondo" di quell'app, con gli stessi argomenti: in fondo puo' aggiungere un
-// numero, 1 = l'immagine e' chiara e ci si scrive sopra in scuro.
+// sfondo.h - l'immagine dietro alla Home e al blocco. La prepara un programma a parte ("sfondo W H USCITA FOTO"), ritagliata a misura dello schermo,
+// in SF_RAW: per una foto dell'utente FOTOBIN, che la scurisce un po'; per quelle del sistema GLDIR/sfondo, che in fondo aggiunge un numero,
+// 1 = l'immagine e' chiara e ci si scrive sopra in scuro. Quale si vede lo decide gleam.h; la foto scelta dall'utente resta nei Documenti, in .sfondo.
 #undef FOTOBIN
 #define FOTOBIN PROG("foto", "foto")             // il programma dell'app Foto: e' da li' che si sceglie lo sfondo
 #define SF_SET DOCDIR "/.sfondo"
 #define SF_RAW RUNDIR "/sfondo.raw"
-static const unsigned *sf_px; static int sf_w, sf_h, sf_pid, sf_rw, sf_rh, sf_try, sf_chiaro, sf_cambia; static char sf_path[300];
+#ifndef GLDIR
+#define GLDIR "/gleam"
+#endif
+static const unsigned *sf_px; static int sf_w, sf_h, sf_pid, sf_rw, sf_rh, sf_try, sf_chiaro, sf_cambia; static char sf_path[300]; static char sf_mia[300];     // sf_path: quella di adesso; sf_mia: la foto dell'utente
 static void sf_drop(void) { if (sf_px) my_syscall2(__NR_munmap, sf_px, sf_w * sf_h * 4); sf_px = 0; sf_w = sf_h = 0; }
-static const char *sf_bin(void)                 // chi la prepara
-{
-    static char b[340]; char *e;
-    if (strncmp(sf_path, APPDIR "/", sizeof APPDIR)) return FOTOBIN;
-    strlcpy(b, sf_path, sizeof b); if ((e = strrchr(b, '/'))) strcpy(e, "/sfondo"); return b;
-}
+static const char *sf_bin(void) { return strncmp(sf_path, GLDIR "/", sizeof GLDIR) ? FOTOBIN : GLDIR "/sfondo"; }       // chi la prepara
 static void sf_start(void)                      // prepara l'immagine per lo schermo di adesso
 {
     static char cmd[8] = "sfondo", w[8], h[8]; static char *av[] = {0, cmd, w, h, (char *)SF_RAW, sf_path, 0};
@@ -40,12 +37,5 @@ static void sf_reaped(int pid)
     inval_all();
 }
 static void sf_second(void) { if (sf_path[0] && !sf_px && !sf_pid && sf_try < 120) { sf_try++; sf_start(); } }
-static void sf_usa(const char *p)               // senza dire niente
-{ strlcpy(sf_path, p, sizeof sf_path); put_file(SF_SET, sf_path, strlen(sf_path)); sf_try = 0; sf_drop(); sf_cambia = !!sf_pid; sf_start(); inval_all(); }
-static void sf_set(const char *p) { sf_usa(p); say("Sfondo impostato"); }
-static void sf_clear(void) { unlink(SF_SET); sf_path[0] = 0; sf_drop(); inval_all(); }
-static void sf_init(void)
-{
-    char *e; rdfile(SF_SET, sf_path, sizeof sf_path); if ((e = strchr(sf_path, '\n'))) *e = 0;
-    sf_start();
-}
+static void sf_mostra(const char *p) { if (p != sf_path) strlcpy(sf_path, p, sizeof sf_path); sf_try = 0; sf_drop(); sf_cambia = !!sf_pid; sf_start(); inval_all(); }
+static void sf_usa(const char *p);

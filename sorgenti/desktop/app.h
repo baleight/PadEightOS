@@ -3,7 +3,8 @@
 #define APP_API 2               // cambia solo quando le app gia' compilate non vanno piu' bene; in fondo a struct app si puo' aggiungere
 enum { APP_DARK = 1,            // sempre scura, qualunque sia il tema (vedi anche dark)
        APP_USKB = 2,            // tastiera americana con Esc, Tab e Ctrl
-       APP_TAP2 = 4 };          // due tocchi di fila ingrandiscono, o tornano indietro (vedi zoom)
+       APP_TAP2 = 4,            // due tocchi di fila ingrandiscono, o tornano indietro (vedi zoom)
+       APP_SALE = 8 };          // la sua seconda schermata sale dal basso sopra la prima, e chiudendola scende (moto.h)
 enum { T_DOWN,                  // il dito si appoggia dove non ci sono bottoni: 1 = i prossimi movimenti sono miei, fino a T_UP o T_CANCEL
        T_MOVE, T_UP, T_CANCEL,
        T_GRAB,                  // il dito, appoggiato su un bottone, si sta spostando: 1 = d'ora in poi e' un T_MOVE mio
