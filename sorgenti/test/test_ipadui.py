@@ -220,8 +220,8 @@ def bi(n, attesa=3):                            # il centro del pulsante col num
     if not L or not L[-1]: check(f"c'e' il pulsante numero {n}", False, [b[0] for b in pulsanti()]); return (1, 1)
     b = L[-1][0]; return (b[2]+b[4]//2, b[3]+b[5]//2)
 def riga_n(i): return bi(B_ROW+i)               # la riga i di un elenco
-CASE = "web posta tube video foto cornice sendeight musica spotifeight libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
-def cella(i, n=27, v=0):                         # il centro della casella i della Home, che sa la sua pagina; v: in verticale (come in casa.h)
+CASE = "web posta tube video foto wallpaper cornice sendeight musica spotifeight libri giochi agenda contatti note meteo mappe notizie wiki orol calc draw file net sys mon term pannello".split()
+def cella(i, n=28, v=0):                         # il centro della casella i della Home, che sa la sua pagina; v: in verticale (come in casa.h)
     co, ro, w, h = (4, 5, 192, (968-112)//5) if v else (5, 4, 204, (712-112)//4); k = i % 20
     return Cel((2 if not v else 0)+k % co*w+w//2, i//20), Cel(112+k//co*h+h//2-14, i//20)
 CA = {n: cella(i) for i, n in enumerate(CASE)}  # le caselle della Home, con tutte le app
@@ -274,7 +274,8 @@ try:
     alla_pagina(*TERM); seconda = fb()
     cnt += 1; put(*TERM, 1, *TERM); time.sleep(.15); pr = fb()
     check("bottone: cambia aspetto da premuto", region(pr, TERM[0]-40, TERM[1]-40, 80, 80) != region(seconda, TERM[0]-40, TERM[1]-40, 80, 80)); shot("2-premuto")
-    put(420, 700, 1, *TERM); time.sleep(.15); put(420, 700, 0, *TERM); time.sleep(.3)
+    fuori = (TERM[0]+(250 if TERM[0] < 512 else -250), 700)         # almeno 120 di lato: un dito dritto in giu' apre Cerca
+    put(*fuori, 1, *TERM); time.sleep(.15); put(*fuori, 0, *TERM); time.sleep(.3)
     check("uscire dal bottone annulla", region(fb(), 38, 110, 948, 470) == region(seconda, 38, 110, 948, 470))
     cnt += 1; put(*TERM, 1, *TERM); time.sleep(.1); put(*TERM, 0, *TERM, True); time.sleep(.3)
     check("rilascio perso: nessuna azione", region(fb(), 38, 110, 948, 470) == region(seconda, 38, 110, 948, 470))

@@ -42,6 +42,7 @@ p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 def alive(): return p.poll() is None
 try:
     time.sleep(.8); check("avvio", alive()); home = parte()
+    alla_pagina(Cel(0, 1), 0); time.sleep(.6); case = (home, parte()); alla_pagina(Cel(0, 0), 0); time.sleep(.6)       # le due pagine della Home: dove sta la Calcolatrice dipende da quante app ci sono
     # ---- nessuna app: si dice, e un tocco chiude
     alza(da=762); check("dalla Home, col dito su dal bordo: schermata vuota", parte() != home and schede() == 0); shot("r01-vuota"); tap(512, 400); check("un tocco e si torna alla Home", wait(lambda: parte() == home))
     # ---- tre app
@@ -59,11 +60,11 @@ try:
     alza(); tap(*scheda(2)); time.sleep(.3); check("la Calcolatrice ritrova il suo numero", region(fb(), 0, 40, 1024, 640) == region(calc, 0, 40, 1024, 640))
     # ---- crocette
     alza(); shot("r03-calc"); tap(*croce(1)); check("la crocetta toglie una scheda", wait(lambda: schede() == 2), schede())
-    tap(*croce(0)); check("togliendo quella aperta se ne vede una", wait(lambda: schede() == 1), schede()); tap(1005, 400); check("e sotto c'e' la Home", wait(lambda: parte() == home))
+    tap(*croce(0)); check("togliendo quella aperta se ne vede una", wait(lambda: schede() == 1), schede()); tap(1005, 400); check("e sotto c'e' la Home", wait(lambda: parte() in case))
     # ---- due volte il tasto Home
-    tap(*C["calc"]); time.sleep(.2); tasti(1, 0); time.sleep(.2); check("Home una volta: la Home", parte() == home); time.sleep(.8)
+    tap(*C["calc"]); time.sleep(.2); tasti(1, 0); time.sleep(.2); check("Home una volta: la Home", parte() in case); time.sleep(.8)
     tap(*C["calc"]); time.sleep(.2); tasti(1, 0, 1, 0); check("due volte: app recenti", wait(lambda: schede() == 2), schede()); time.sleep(.9)
-    tasti(1, 0); check("ancora Home: si chiudono", wait(lambda: parte() == home)); time.sleep(.9); tasti(1, 0); time.sleep(.2); check("dalla Home una volta sola non fa niente", parte() == home)
+    tasti(1, 0); check("ancora Home: si chiudono", wait(lambda: parte() in case)); time.sleep(.9); tasti(1, 0); time.sleep(.2); check("dalla Home una volta sola non fa niente", parte() in case)
     # ---- piu' di sei
     for n in ("calc", "agenda", "orol", "note", "file", "mon", "sys"): tap(*C[n], .05, .3); tap(70, 740, .05, .3)
     alza(da=762); check("al massimo sei", schede() == 6, schede()); shot("r04-sei"); prima = fb(); tap(*scheda(5)); time.sleep(.3)

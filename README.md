@@ -3,7 +3,7 @@
 <img src="immagini/logo.jpg" width="160" alt="Il logo di PadEightOS: un 8 di vetro con le piste di un circuito">
 
 Trasforma un iPad di prima generazione (2010) in un tablet Linux: un browser che apre i siti di oggi, note, file, orologio, Wi-Fi e uno
-store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 21 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
+store, [AppStorEight](https://github.com/baleight/AppStorEight), con altre 23 app. iOS resta sull'iPad e serve ad avviarlo: si accende,
 compare un conto alla rovescia di 5 secondi e parte Linux, in tutto circa un minuto.
 
 *[English summary below](#in-english)*

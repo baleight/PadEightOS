@@ -202,10 +202,12 @@ OY	macro  ((H-768)/2)
 PC_IP	macro  "192.168.7.1"
 PG_AREA	macro  (768*932)
 PG_H	macro  (NAVY-TOPH)
+PH	macro  768
 PORT	macro  (orient>=2)
 PROCDIR	macro  "/proc"
 PROG	macro (id,n) APPDIR "/" id "/" n
 PROXY_IP	macro  PC_IP
+PW	macro  1024
 RGB	macro (r,g,b) (((unsigned)(r)<<16)|((unsigned)(g)<<8)|(unsigned)(b))
 RUNDIR	macro  "/tmp"
 SERV	macro (r,n,a) {#n,(void**)&n},
@@ -619,6 +621,14 @@ mix	funzione static unsigned mix(unsigned d,unsigned c,unsigned a){unsigned rb=d
 mix32	nome extern void mix32(unsigned*d,unsigned c,int a,int n);
 mmss	nome extern void mmss(char*o,int n,int ms);
 mp_look	servizio SERV(int,mp_look,(const char*q))
+mt_apre	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
+mt_dietro	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
+mt_e	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
+mt_giri	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
+mt_intero	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
+mt_si	nome extern int mt_si(void);
+mt_va	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
+mt_w	nome extern int mt_e,mt_w,mt_dietro,mt_apre,mt_va,mt_giri,mt_intero;
 n_body	nome extern void n_body(void);
 n_dirty	nome extern int n_ro,n_dirty,n_kbd;
 n_draw	nome extern void n_draw(void);
@@ -667,6 +677,8 @@ po_ready	servizio SERV(int,po_ready,(void))
 press	nome extern int press,press_in,flash;
 press_in	nome extern int press,press_in,flash;
 put_file	nome extern int put_file(const char*p,const void*d,int n);
+px_lascia	nome extern void px_lascia(unsigned*p);
+px_prendi	nome extern unsigned*px_prendi(void);
 r_last	nome extern int m_shuf,r_last;
 ram_pct	nome extern int cpu_pct,ram_pct;
 rate	nome extern void rate(char*o,int n,unsigned long b);
