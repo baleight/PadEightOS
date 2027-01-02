@@ -57,7 +57,7 @@ L'interfaccia gira anche sul PC, a 32 bit, con uno schermo finto: `test/prove.sh
 
 ```sh
 APP=/percorso/AppStorEight/app J=8 test/prove.sh store tablet note      # J: quante insieme
-APP=/percorso/AppStorEight/app test/prove-app.sh                        # musica, video, PDF, EPUB, Geary
+APP=/percorso/AppStorEight/app test/prove-app.sh                        # musica, video, PDF, EPUB, Posta
 APP=/percorso/AppStorEight/app test/a-caso.sh 300 1 2 3 4               # tocchi a caso per 300 secondi, con quattro semi: cerca dove si chiude
 ```
 

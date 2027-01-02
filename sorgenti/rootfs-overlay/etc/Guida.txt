@@ -42,31 +42,29 @@ Levetta sul fianco: blocca la rotazione, oppure toglie l'audio. Si sceglie in Si
 
 # Le app
 
-Con il Wi-Fi collegato funzionano da sole, senza PC. Solo Pannello e Chrome in Internet hanno bisogno del PC.
+Con il Wi-Fi collegato funzionano da sole, senza PC. Solo Pannello ha bisogno del PC, perché serve a comandarlo.
+Dove le pagine si girano col dito, una fila di pallini dice quante sono e a quale sei.
 
 ## AppStorEight
 Un tocco su un'app mostra che cosa fa, quanto pesa e i bottoni per installarla, aggiornarla o toglierla. Le app restano anche dopo lo spegnimento. Togliendone una, i suoi documenti restano sull'iPad.
 Se un'app si blocca più volte, l'iPad la ferma da solo: da qui si può riprovare o reinstallarla.
 ## Internet
-Col cavo attaccato e il PC pronto, Internet apre Chrome, che gira sul PC: i siti si vedono interi, con i video e l'audio. Senza PC usa il browser dell'iPad, più semplice: i siti molto pesanti possono restare vuoti.
-La scelta la fa da solo. Se preferisci sempre il browser dell'iPad, tocca l'ingranaggio e spegni «Usa Chrome del PC».
-In tutti e due: la stella mette la pagina fra i preferiti, che stanno nella barra in alto; i tre puntini li mostrano tutti, per riordinarli, rinominarli o toglierli. L'ingranaggio apre le impostazioni: motore di ricerca, pagina che si apre per prima, grandezza dei caratteri.
-Col browser dell'iPad tocca «Cerca o indirizzo» in basso per scrivere un sito o una ricerca. Il numero nel quadratino apre le schede, fino a otto. Il libro mostra solo il testo della pagina, lo schermo la apre in Chrome, la casa riporta alla ricerca e alle ultime pagine viste. Google vuole il PC: senza, cerca DuckDuckGo.
+Il browser gira tutto sull'iPad. I siti più pesanti possono restare vuoti: allora tocca «Mostra solo il testo».
+La stella mette la pagina fra i preferiti, che stanno nella barra in alto; i tre puntini li mostrano tutti, per riordinarli, rinominarli o toglierli. L'ingranaggio apre le impostazioni: motore di ricerca (DuckDuckGo, Bing o Wikipedia), pagina che si apre per prima, grandezza dei caratteri.
+Tocca «Cerca o indirizzo» in basso per scrivere un sito o una ricerca. Il numero nel quadratino apre le schede, fino a otto. Il libro mostra solo il testo della pagina, la casa riporta alla ricerca e alle ultime pagine viste.
 I file si scaricano toccandoli: con l'app Libri i PDF e i libri EPUB si aprono da soli, e Indietro riporta alla pagina. Per tenerli tocca Salva nella striscia in basso; con Chiudi spariscono.
-Con Chrome la tastiera compare da sola dove si scrive. Due dita ingrandiscono, il dito fermo apre il menu. A- e A+ cambiano la grandezza, Pagina intera toglie le barre. I file scaricati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si scelgono anche quelli da mandare a un sito.
-Per avere Chrome servono la parte «Navigatore» di AppStorEight e, sul PC, navigatore.py, che si trova con le istruzioni insieme alle app.
 I siti toccati nelle altre app si aprono qui. I video di YouTube si aprono sempre nell'app YouTube, se c'è.
 ## Account Google
-Non è obbligatorio. In AppStorEight tocca Account, poi Entra: la pagina di Google si apre in Internet, col PC collegato, e da lì Gmail, YouTube, Drive, Calendar e gli altri siti di Google ti riconoscono. Esci toglie l'accesso.
-Per usare l'account anche in Agenda e Contatti: nella stessa pagina tocca «Nelle app dell'iPad», scegli le app e poi Collega. La prima volta serve un passo sul PC, spiegato nel file GOOGLE.md accanto a navigatore.py. Dopo il PC non serve più.
+Da questa versione non se ne collegano più di nuovi: il consenso di Google passava da un programma sul PC. Chi lo aveva già collegato continua a usarlo in Posta, Agenda e Contatti, che si aggiornano da soli.
+In AppStorEight, Account mostra a che cosa serve e permette di spegnerlo per un'app. Dopo Scollega non si può più ricollegare.
 Impegni e contatti di Google sull'iPad si leggono soltanto: si cambiano dal telefono. Scollega li toglie dall'iPad, e su Google restano.
 ## Posta
-È Geary, un programma di posta che gira sul PC e si usa da qui: servono il cavo e, sul PC, Geary e posta.py, che si trova con le istruzioni insieme alle app. Senza PC compare «Collega il PC».
-La prima volta scrivi nome, indirizzo e password. Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Outlook e Hotmail di solito non si possono usare.
-Un tocco apre il messaggio, due dita ingrandiscono. Gli allegati vanno sul PC, nella cartella iPad dentro Scaricati; da lì si scelgono anche quelli da spedire. Le foto e i file dell'iPad si spediscono con Invia.
-Account, password e messaggi restano sul PC: chi usa il tuo PC può leggerli.
+Legge e scrive le email direttamente dall'iPad, col Wi-Fi.
+La prima volta scrivi nome, indirizzo e password: i server si riempiono da soli. Gmail, Yahoo e iCloud vogliono una «password per le app», che si crea dal loro sito. Le caselle Outlook, Hotmail e Live non si possono usare.
+Un tocco apre il messaggio. Gli allegati si aprono sull'iPad o si salvano nei Documenti; con Allega, o con Invia dalle altre app, si spediscono foto e file. Ogni quarto d'ora guarda se c'è posta nuova, senza suoni.
+La password resta nella memoria dell'iPad, non cifrata. I messaggi restano sul server.
 ## Contatti
-Per averli tutti, esporta la rubrica del telefono in un file .vcf e mandalo dal PC con invia.py: aprendolo da File i contatti restano sull'iPad. Oppure collega l'account Google, e si aggiornano da soli. I compleanni compaiono in Agenda.
+Per averli tutti, esporta la rubrica del telefono in un file .vcf e mandalo all'iPad con SendEight, o a te stesso per posta: aprendolo da File o da Posta i contatti restano sull'iPad. I compleanni compaiono in Agenda.
 ## Libri
 Il pulsante Biblioteca cerca fra i libri gratuiti di Project Gutenberg, con i classici italiani: si scaricano con un tocco e restano sull'iPad. Il pulsante Elimina toglie quelli già letti.
 Mentre leggi, Indice mostra i capitoli, una barra per andare avanti o indietro e la ricerca di una parola nel testo.
@@ -135,8 +133,8 @@ Dal Wi-Fi non si entra nell'iPad: le porte per il PC rispondono solo dal cavo. Q
 I programmi che aprono pagine, messaggi, video e file presi da fuori girano chiusi in una gabbia, perché un file fatto apposta per ingannarli non possa prendere i tuoi documenti e spedirli altrove.
 ## Che cosa dipende da te
 Senza un codice, chi prende in mano l'iPad vede tutto. Col codice, chi ha anche un PC e il cavo entra lo stesso: per impedirlo spegni Accesso dal PC, in Rete.
-Quello che è nella memoria dell'iPad non è cifrato, password del Wi-Fi compresa: se perdi l'iPad, cambiala. La posta sta sul PC, ma chi ha l'iPad col cavo attaccato la legge. Se avevi collegato l'account Google, togli il permesso da myaccount.google.com, alla voce delle app collegate.
-Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta (dal PC), Google se colleghi l'account, YouTube, LRCLIB e SponsorBlock per i testi e i salti di SpotifEight, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno al motore che scegli: DuckDuckGo, se non lo cambi.
+Quello che è nella memoria dell'iPad non è cifrato, password del Wi-Fi e della posta comprese: se perdi l'iPad, cambiale. Se avevi collegato l'account Google, togli il permesso da myaccount.google.com, alla voce delle app collegate.
+Non ci sono pubblicità, statistiche o copie dei tuoi dati verso di noi. Ogni app parla solo con i servizi che le servono: la tua posta, Google se l'account è collegato, YouTube, LRCLIB e SponsorBlock per i testi e i salti di SpotifEight, i giornali e le radio che scegli, OpenStreetMap per le mappe, Open-Meteo per il tempo, Wikipedia e, per le traduzioni, MyMemory. Le ricerche in Internet vanno al motore che scegli: DuckDuckGo, se non lo cambi.
 
 # Se qualcosa non va
 
