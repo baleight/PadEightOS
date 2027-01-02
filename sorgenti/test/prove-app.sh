@@ -18,6 +18,5 @@ L="libavformat libavcodec libavutil libcurl libjpeg libcrypto"
 if pkg-config --exists $L 2>/dev/null; then  # YouTube, contro un server finto
     gcc -O2 -w -o "$W/yt" "$R/youtube/yt.c" $(pkg-config --cflags --libs $L) -lm -lpthread; python3 -I test/test_yt.py "$W/yt" "$W/ytp"; python3 -I test/test_yt_novita.py "$W/yt" "$W/ytn"; python3 -I test/test_yt_brani.py "$W/yt" "$W/ytb"
 else echo "Senza FFmpeg per il PC (libavformat-dev e gli altri) non provo il programma di YouTube"; fi
-gcc -g -O1 -w -fsanitize=address,undefined -o "$W/nv" "$R/navigatore/nv.c" -ljpeg; python3 -I test/test_navigatore_pc.py "$W/nv" "$W/navi"       # Chrome vero, se c'e'
-python3 -I test/test_posta_pc.py "$W/nv" "$W/posta"      # Geary vero, se c'e'
+python3 -I test/test_posta_rete.py           # il motore di Posta (app/posta/motore.c) contro un server finto
 echo "programmi e motori: tutto a posto"

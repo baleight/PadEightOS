@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""posta_finta.py - un server di posta finto (IMAP e SMTP, col TLS) per provare la Posta (Geary) sul PC. Non esce da localhost.
-Usato da test_posta_pc.py; le caselle sono in memoria. Risponde come Dovecot; con "stile" si imitano altri server. "gettoni": quelli che accetta al posto
+"""posta_finta.py - un server di posta finto (IMAP e SMTP, col TLS) per provare app/posta/motore.c sul PC. Non esce da localhost.
+Usato da test_posta_rete.py; le caselle sono in memoria. Risponde come Dovecot; con "stile" si imitano altri server. "gettoni": quelli che accetta al posto
 della password (XOAUTH2, come Gmail: https://developers.google.com/workspace/gmail/imap/xoauth2-protocol)."""
 import base64, email, email.policy, email.utils, os, re, socket, ssl, subprocess, threading, time
 
@@ -159,7 +159,7 @@ class Server:
                 o += [(i + 1, m) for i, m in enumerate(sel.msgs) if a <= (m["uid"] if uid else i + 1) <= z and (i + 1, m) not in o]
             return o
         def fetch(n, m, what, uid):
-            P = Parte(m["raw"]); r = []; w = what.decode().upper()
+            P = Parte(m["raw"]); r = []; w = what.decode()
             if w.startswith("("): w = w[1:-1]
             items = re.findall(r"[A-Z0-9.]+(?:\[[^\]]*\])?(?:<\d+\.\d+>)?", w)
             if uid and "UID" not in items: items.insert(0, "UID")
@@ -169,11 +169,6 @@ class Server:
                 elif it == "INTERNALDATE": r.append(b'INTERNALDATE "' + m["when"].encode() + b'"')
                 elif it == "RFC822.SIZE": r.append(b"RFC822.SIZE %d" % len(m["raw"]))
                 elif it == "BODYSTRUCTURE": r.append(b"BODYSTRUCTURE " + P.struct())
-                elif it == "ENVELOPE":
-                    ind = lambda h: b"(" + b"".join(b"(%s NIL %s %s)" % (q(n) if n else b"NIL", q(x.partition("@")[0]), q(x.partition("@")[2])) for n, x in email.utils.getaddresses(P.m.get_all(h))) + b")" if P.m.get(h) else b"NIL"
-                    r.append(b"ENVELOPE (" + b" ".join([q(P.m.get("date")), q(P.m.get("subject"))] + [ind(h) for h in ("from", "from", "from", "to", "cc", "bcc")] + [q(P.m.get("in-reply-to")), q(P.m.get("message-id"))]) + b")")
-                elif it in ("RFC822", "RFC822.HEADER", "RFC822.TEXT"):
-                    d = {"RFC822": m["raw"], "RFC822.HEADER": P.head, "RFC822.TEXT": P.body}[it]; r.append(it.encode() + b" {%d}\r\n%s" % (len(d), d))
                 else:
                     x = re.match(r"BODY(?:\.PEEK)?\[([^\]]*)\](?:<(\d+)\.(\d+)>)?$", it); se = x.group(1)
                     if se.startswith("HEADER.FIELDS"):
@@ -181,7 +176,7 @@ class Server:
                         for h in re.findall(rb"[^\r\n]+\r\n(?:[ \t][^\r\n]*\r\n)*", P.head):
                             if h.split(b":")[0].decode("latin-1").lower() in ns: d += h
                         d += b"\r\n"
-                    elif se in ("", "HEADER", "TEXT"): d = {"": m["raw"], "HEADER": P.head, "TEXT": P.body}[se]
+                    elif se == "": d = m["raw"]
                     else: d = P.sec(se)
                     lab = f"BODY[{se}]"
                     if x.group(2) is not None: a = int(x.group(2)); d = d[a:a+int(x.group(3))]; lab += f"<{a}>"
@@ -219,32 +214,11 @@ class Server:
                 auth = [x.decode() for x in a] == [s.user, s.pw]; ok() if auth else no("[AUTHENTICATIONFAILED] LOGIN failed")
             elif not auth: no("prima l'accesso")
             elif cmd == "LIST":
-                mo = a[1].decode() if len(a) > 1 else "*"; va = lambda n: re.fullmatch(re.escape(mo).replace(r"\*", ".*").replace("%", "[^/]*"), n, re.I if mo.upper() == "INBOX" else 0)
-                if mo == "": S(b'* LIST (\\Noselect) "/" ""\r\n')
-                if va("[Vari]"): S(b'* LIST (\\Noselect \\HasChildren) "/" "[Vari]"\r\n')
+                S(b'* LIST (\\Noselect \\HasChildren) "/" "[Vari]"\r\n')
                 for b in s.box:
-                    if not va(b.name): continue
                     n = b.name.encode(); sp = b.flags if s.stile != "vecchio" else ""
                     S(f"* LIST (\\HasNoChildren{' ' + sp if sp else ''}) \"/\" ".encode() + (n if b.name == "INBOX" else b"{%d}\r\n%s" % (len(n), n) if b.name == "Lavoro" else b'"' + n + b'"') + b"\r\n")
                 ok()
-            elif cmd == "CREATE": s.box.append(Casella(a[0].decode())); ok()
-            elif cmd in ("SUBSCRIBE", "ID", "ENABLE", "CHECK", "CLOSE", "UNSELECT"):
-                if cmd in ("CLOSE", "UNSELECT"): sel = None
-                ok()
-            elif cmd == "NAMESPACE": S(b'* NAMESPACE (("" "/")) NIL NIL\r\n'); ok()
-            elif cmd == "STATUS":
-                b = s.b(a[0].decode())
-                if not b: no("[NONEXISTENT] non c'e'"); continue
-                v = {"MESSAGES": len(b.msgs), "RECENT": 0, "UIDNEXT": b.next, "UIDVALIDITY": 1, "UNSEEN": sum("\\Seen" not in m["flags"] for m in b.msgs)}
-                S(b"* STATUS " + q(b.name) + b" (" + " ".join(f"{k} {v[k]}" for k in a[1].decode().strip("()").upper().split() if k in v).encode() + b")\r\n"); ok()
-            elif cmd == "IDLE":
-                S(b"+ aspetto\r\n"); n0 = len(sel.msgs) if sel else 0; c.settimeout(.2); fine = b""
-                while not fine.upper().startswith(b"DONE"):
-                    try: x = c.recv(64); fine += x
-                    except (TimeoutError, ssl.SSLWantReadError): x = None
-                    if x == b"": return
-                    if sel and len(sel.msgs) != n0: n0 = len(sel.msgs); S(b"* %d EXISTS\r\n" % n0)
-                c.settimeout(None); ok()
             elif cmd in ("SELECT", "EXAMINE"):
                 sel = s.b(a[0].decode())
                 if not sel: no("[NONEXISTENT] non c'e'"); continue
@@ -276,7 +250,6 @@ class Server:
                     if s.stile == "vecchio": no("[BADCHARSET] boh"); continue
                     a = a[2:]
                 if a[0].upper() == b"UNSEEN": r = [m for m in sel.msgs if "\\Seen" not in m["flags"] and "\\Deleted" not in m["flags"]]
-                elif a[0].upper() in (b"SINCE", b"ALL"): r = sel.msgs[:]      # la data non si guarda
                 elif a[0].upper() == b"DELETED": r = [m for m in sel.msgs if "\\Deleted" in m["flags"]]
                 else: r = [m for m in sel.msgs if a[1].decode().lower() in chiaro(m["raw"])]
                 S(b"* SEARCH" + b"".join(b" %d" % m["uid"] for m in r) + b"\r\n"); ok()

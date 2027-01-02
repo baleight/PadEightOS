@@ -33,7 +33,7 @@ prova test/test_pacchetti.py; prova test/test_sistema.py; prova test/test_initra
 for x in "${p[@]}"; do if wait "${x%%:*}"; then echo "OK   ${x#*:}"; else cat "$W/${x#*:}.log"; echo "ERRORE: ${x#*:}" >&2; exit 1; fi; done
 [ ! -x "$NSFB" ] || {                                   # NetSurf per il PC, con gli stessi file di browser/
     python3 -I test/test_scarica.py; python3 -I test/test_schede_browser.py; python3 -I test/test_immagini.py; }
-export APP="${APP:-$PWD/app}"; U="${PROVE:-raggi aspetto ipadui esempio verticale tablet app zoom extra maps radio news recenti libri carte sugg podcast check note find copia contatti posta elenchi pdf down ics schede store aggiorna pannello gleam navigatore cornice youtube codice home moto spotifeight ascolto ascolto2}"
+export APP="${APP:-$PWD/app}"; U="${PROVE:-raggi aspetto ipadui esempio verticale tablet app zoom extra maps radio news recenti libri carte sugg podcast check note find copia contatti posta posta2 posta_google elenchi pdf down ics schede store aggiorna pannello gleam google google_app pallini cornice youtube codice home moto spotifeight ascolto ascolto2}"
 [ -x "$NSFB" ] || { U="$(echo " $U " | sed 's/ down / /; s/ schede / /; s/^ *//; s/ *$//')"; echo "Senza NetSurf per il PC (../terzi/compila.sh browser-pc) non provo Internet: schede e file da scaricare"; }
 if [ "$U" = - ]; then :
 elif [ -d "$APP" ]; then FUORI="$W/prove" CODA=40 test/prove.sh $U
