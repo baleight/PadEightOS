@@ -25,6 +25,6 @@ def riq(): return region(fb(), 200, 60, 600, 480)
 def sfondo_(): return open(RUN+"/sfondo.raw", "rb").read() if os.path.exists(RUN+"/sfondo.raw") else b""
 def messo(prima): return wait(lambda: os.path.exists(OUT) and len(sfondo_()) == W*H*4 and sfondo_() != prima, 10)
 def fai(q, colore, w, h): subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"{colore}:s={w}x{h}", "-frames:v", "1", "-q:v", "2", q], check=True)
-def piene(n=12, v=None): v = ruolo("BOX_HIGH"); return all(pix(16+i % 4*250+60, 50+i//4*220+60) != v for i in range(n))
+def piene(n=12, v=None): v = ruolo("BOX_HIGH"); return all(pix(16+i % 4*250+60, 42+i//4*220+60) != v for i in range(n))
 def scaricate(e): return sorted(f for f in (os.listdir(SF) if os.path.isdir(SF) else []) if f.endswith(e))
 def film(k): tap(*bi(CEL+k)); return wait(lambda: len(scaricate(".png")) > 1)
