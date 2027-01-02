@@ -563,7 +563,7 @@ static void home_list(void)                     // le caselle della Home, in ord
 {
     int i, k, n = sizeof home_f / sizeof home_f[0], u = 0;
     for (i = 0; i < n; i++) if (!ap_tile(home_f[i].id)) { home_t[u].id = home_f[i].id; home_t[u].ord = home_f[i].o; home_t[u++].l = home_f[i].l; }
-    for (i = 0; i < ap_n; i++) if (AP[i]->home && AP[i]->id && strcmp(AP[i]->id, "navigatore")) {      // quella sta dentro Internet (webconf.h)
+    for (i = 0; i < ap_n; i++) if (AP[i]->home && AP[i]->id) {
         for (k = u++; k > 0 && home_t[k-1].ord > AP[i]->ord; k--) home_t[k] = home_t[k-1];
         home_t[k].id = AP[i]->home; home_t[k].ord = AP[i]->ord; home_t[k].l = AP[i]->tile ? AP[i]->tile : AP[i]->name;
     }

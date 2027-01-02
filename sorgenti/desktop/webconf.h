@@ -1,52 +1,42 @@
 // webconf.h - le scelte di Internet (motore di ricerca, pagina di apertura, barra dei preferiti...) e la barra. La schermata per cambiarle: webset.h.
-// Internet e' una sola app con due motori: Chrome sul PC (il modulo "navigatore", schermata sua ma stessa casella, barra e impostazioni) quando il PC
-// risponde, NetSurf sull'iPad quando non c'e' (w_chrome).
 // Stanno in RUNDIR/internet.conf, che bin/memo salva: una riga di numeri, ognuno piu' uno (0 = mai scelto), e una con l'indirizzo di apertura.
 #define WS_FILE RUNDIR "/internet.conf"
 #define WS_ENG 4
-enum { WE_DDG, WE_BING, WE_GOOGLE, WE_WIKI };
+enum { WE_DDG, WE_BING, WE_GOOGLE, WE_WIKI };     // Google non si sceglie piu': i suoi risultati vogliono un browser completo. Il suo numero resta, perche' e' scritto in WS_FILE: chi l'aveva scelto ha DuckDuckGo
 enum { WS_MOTORE, WS_NOSTRA, WS_MIA };          // che cosa si apre
-// home 0: quella pagina qui non si vede (Bing resta grigia), si usa la nostra. form e hide: per la casella della pagina iniziale. I risultati di Google
-// vogliono un browser completo: si cercano in Chrome, e senza PC con DuckDuckGo (ws_eng)
+// home 0: quella pagina qui non si vede (Bing resta grigia), si usa la nostra. form e hide: per la casella della pagina iniziale
 static const struct { const char *name, *pre, *home, *form, *field, *hide; } ws_e[WS_ENG] = {
     {"DuckDuckGo", "https://html.duckduckgo.com/html/?kl=it-it&q=", "https://html.duckduckgo.com/html/", "https://html.duckduckgo.com/html/", "q", "<input type=hidden name=kl value=it-it>"},
     {"Bing", "https://www.bing.com/search?q=", 0, "https://www.bing.com/search", "q", ""},
-    {"Google", "https://www.google.com/search?q=", "https://www.google.com/", 0, 0, 0},
+    {0, 0, 0, 0, 0, 0},
     {"Wikipedia", "https://it.wikipedia.org/w/index.php?search=", "https://it.wikipedia.org/", "https://it.wikipedia.org/w/index.php", "search", ""}};
-static int ws_eg, ws_st, ws_bar = 1, ws_fs, ws_js = 1, ws_pc = 1; static char ws_url[400];
+static const signed char ws_mot[3] = {WE_DDG, WE_BING, WE_WIKI};         // quelli fra cui si sceglie
+static int ws_eg, ws_st, ws_bar = 1, ws_fs, ws_js = 1, ws_pc; static char ws_url[400];       // ws_pc: era "Usa Chrome del PC", resta per il patto con le app
 static int ws_dirty; static char ws_re[1024];   // il browser va riavviato (caratteri, JavaScript); la pagina da riaprire
 static void ws_load(void)
 {
     char b[600], *e; int v[6] = {0, 0, 0, 0, 0, 0}, i, n = rdfile(WS_FILE, b, sizeof b);
     if (n <= 0 || !(e = strchr(b, '\n'))) return;
     *e++ = 0; { const char *p = b; for (i = 0; i < 6 && *p; i++) { v[i] = atoi(p); p = skip(p, 1); } }
-    if (v[0] >= 1 && v[0] <= WS_ENG) ws_eg = v[0] - 1;
+    if (v[0] >= 1 && v[0] <= WS_ENG && v[0] - 1 != WE_GOOGLE) ws_eg = v[0] - 1;
     if (v[1] >= 1 && v[1] <= 3) ws_st = v[1] - 1;
-    ws_bar = v[2] != 1; if (v[3] >= 1 && v[3] <= 3) ws_fs = v[3] - 1; ws_js = v[4] != 1; ws_pc = v[5] != 1;
+    ws_bar = v[2] != 1; if (v[3] >= 1 && v[3] <= 3) ws_fs = v[3] - 1; ws_js = v[4] != 1;
     for (i = 0; (unsigned char)e[i] > ' ' && i < (int)sizeof ws_url - 1; i++) ws_url[i] = e[i];
     ws_url[i] = 0; if (strncmp(ws_url, "http", 4)) ws_url[0] = 0;
     if (ws_st == WS_MIA && !ws_url[0]) ws_st = WS_MOTORE;
 }
 static void ws_save(void)
 {
-    char b[600]; int n = snprintf(b, sizeof b, "%d %d %d %d %d %d\n%s\n", ws_eg + 1, ws_st + 1, ws_bar + 1, ws_fs + 1, ws_js + 1, ws_pc + 1, ws_url);
+    char b[600]; int n = snprintf(b, sizeof b, "%d %d %d %d %d %d\n%s\n", ws_eg + 1, ws_st + 1, ws_bar + 1, ws_fs + 1, ws_js + 1, 2, ws_url);
     if (put_file(WS_FILE, b, n)) say("Salvataggio non riuscito");
 }
-static int ws_eng(void) { return ws_eg == WE_GOOGLE && !(ws_pc && usb_up && nv_stato()) ? WE_DDG : ws_eg; }     // quello che adesso puo' rispondere: Google vuole Chrome, e quindi il cavo
 static void url_q(char *o, int n, const char *pre, const char *t);
-static void ws_query(char *o, int n, const char *t) { url_q(o, n, ws_e[ws_eng()].pre, t); }            // l'indirizzo che cerca queste parole
+static void ws_query(char *o, int n, const char *t) { url_q(o, n, ws_e[ws_eg].pre, t); }            // l'indirizzo che cerca queste parole
 static const char *ws_first(void)               // la pagina di apertura; senza Wi-Fi la nostra, che non ha bisogno di niente
 {
     if (!wifi_on() || ws_st == WS_NOSTRA) return "file://" RUNDIR "/inizio.html";
     if (ws_st == WS_MIA && ws_url[0]) return ws_url;
     return ws_e[ws_eg].home ? ws_e[ws_eg].home : "file://" RUNDIR "/inizio.html";
-}
-
-static int w_chrome(void)                       // Internet si apre in Chrome, se il PC c'e': 0 = no, si usa NetSurf. Se poi il PC non risponde ci pensa il modulo a tornare qui
-{
-    static const char *const h[WS_ENG] = {"https://duckduckgo.com/", "https://www.bing.com/", "https://www.google.com/", "https://it.wikipedia.org/"}; char u[420];
-    if (!ws_pc || !usb_up || !nv_stato()) return 0;
-    snprintf(u, sizeof u, "apri:%s", ws_st == WS_MIA && ws_url[0] ? ws_url : h[ws_eg]); return nv_open(u, 0);
 }
 
 // ---------------------------------------------------------- i preferiti: una riga l'uno, indirizzo, tabulazione, titolo
@@ -88,8 +78,7 @@ static int fv_save(void)                        // 0 = fatto. Dopo si rileggono:
 #define WB_ROW (B_ROW + 200)                    // i bottoni di Internet che non hanno un nome fra i B_
 #define WB_MORE (B_ROW + 300)
 #define WB_GEAR (B_ROW + 301)
-#define WB_NAVI (B_ROW + 302)
-#define WB_NAV2 (B_ROW + 303)
+#define WB_TESTO (B_ROW + 303)
 static void wb_layout(void)
 {
     int i, x = 8, w;
@@ -113,12 +102,6 @@ static void wb_draw(void)
     }
     if (!fv_n) { sym(16, TOPH + 8, SY_star, C(ON_SURFACE_VAR)); text(&f_small, 50, TOPH + (WB_H - f_small.h) / 2, "Qui stanno i preferiti: per aggiungere la pagina aperta tocca la stella in basso", C(ON_SURFACE_VAR)); }
     else { if (down_on(WB_MORE)) rrect(W - 52, TOPH + 2, 48, 36, 18, C(ON_SURFACE), 24); sym(W - 40, TOPH + 8, SY_more_horiz, C(ON_SURFACE_VAR)); }
-}
-static void w_navi(void)                        // la stessa pagina in Chrome, sul PC
-{
-    if (strncmp(w_url, "http", 4)) say("Apri prima un sito");
-    else if (!nv_stato()) ap_want("Navigatore");
-    else nv_open(w_url, 1);                     // se il PC non c'e', la sua schermata dice che cosa fare
 }
 static int w_blank(void)                        // la pagina e' tutta di un colore: qui non si vede niente
 {

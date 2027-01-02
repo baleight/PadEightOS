@@ -38,7 +38,7 @@ def pagina(n, y=640): return lambda: vic(pix(900, y), COL[n])
 voce = lambda i: (300, 36+60*i+30)
 def tieni(x, y): global cnt; cnt += 1; [(put(x, y, 1, x, y), time.sleep(.1)) for _ in range(9)]; put(x, y, 0, x, y); time.sleep(.3)
 def menu(nome): return next((( int(a), int(b)) for l in (rd(RUN+"/menu") or "").splitlines() for v, a, b in [l.split("|")] if v == nome), None)
-SCHEDE, NUOVA_N, IND = (684, 740), (377, 740), (602, 740)
+SCHEDE, NUOVA_N, IND = (741, 740), (377, 740), (602, 740)
 CW, CH = 272, 213
 def cart(k, n):                                 # il centro del cartellino k con n schede aperte
     r = min(n, 8)//3+1; gx, gy = (W-3*CW)//4, (676-3*CH)//4; y0 = 36+(676-r*CH-(r-1)*gy)//2

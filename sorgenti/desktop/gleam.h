@@ -11,6 +11,7 @@ enum { B_GLSF = B_ROW + 600 };                  // gli sfondi, in Aspetto
 #define MW 136                                  // le miniature
 #define MH 84
 static const char *const gl_sf[GL_SFONDI] = {"Gleam", "Aurora", "Patagonia", "La mia foto"}, *const gl_file[4] = {"chiaro", "scuro", "aurora", "patagonia"};
+#define GL_PULISCI 600000                       // ms: dopo quanto si tolgono le app vecchie
 static long gl_nata; static int gl_quale, gl_rotta;                  // gl_rotta: la foto dell'utente non si apre, intanto si vede Gleam
 static unsigned gl_mini[4][MW * MH]; static char gl_fatta[4]; static int gl_pid, gl_fa, gl_pulito;
 static const char *gl_path(char *b, int n, int i) { snprintf(b, n, GLDIR "/%s.jpg", gl_file[i]); return b; }
@@ -138,11 +139,18 @@ static void gl_avvio(void)                      // prima di ogni disegno
 }
 static void gl_secondo(void)                    // con "automatico" lo sfondo segue l'ora
 {
-    static char *av[] = {(char *)APPBIN, (char *)"togli", (char *)"gleam", 0}; char b[64];
+    static char *av[] = {(char *)APPBIN, (char *)"togli", 0, 0}; static int k; char b[64]; int i;
     if (gl_quale == 3 && sf_try >= 120 && !sf_px && !sf_pid && !gl_rotta) gl_rotta = 1;
     gl_sfondo(); sf_second(); gl_miniature();
-    // La vecchia app se ne va quando questa versione e' confermata: finche' e' in prova si puo' ancora tornare a quella di prima, che la usa
-    if (gl_pulito || t_ms - gl_nata < 600000 || dlg_on) return;
+    // Le app che il sistema non usa piu' (mo_vecchie) se ne vanno quando questa versione e' confermata: finche' e' in prova si puo' ancora tornare a quella di
+    // prima, che le usa. Una ogni minuto: bin/app ne tratta una alla volta
+    if (gl_pulito || dlg_on) return;
+#ifdef UI_TEST
+    if (!exists(RUNDIR "/pulisci"))             // la prova non aspetta
+#endif
+    if (t_ms - gl_nata < GL_PULISCI + k * 60000L) return;
     if (rdfile(RUNDIR "/sistema.stato", b, sizeof b) && (strstr(b, " prova") || strstr(b, " nuovo"))) return;
-    gl_pulito = 1; if (exists(GL_APP "/app.txt")) run_bg(av, 0);
+    for (i = k; mo_vecchie[i]; i++) { char p[64]; snprintf(p, sizeof p, APPDIR "/%s/app.txt", mo_vecchie[i]); if (exists(p)) break; }
+    if (!mo_vecchie[i]) { gl_pulito = 1; return; }
+    av[2] = (char *)mo_vecchie[i]; k = i + 1; run_bg(av, 0);
 }

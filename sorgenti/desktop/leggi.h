@@ -23,7 +23,7 @@ static int bk_live(void) { return scr == S_READ && !bk_free && rd_gen == bk_gen;
 
 // ---------------------------------------------------------- testi scaricati
 // Li prende e li ripulisce il browser: "nsfb --testo" per "Leggi" (../browser/testo.h), "nsfb --app ID" con la parte per Internet di un'app
-// (../app/ID/motore.c, vedi ../browser/app.h). Col Wi-Fi direttamente, altrimenti passando dal PC.
+// (../app/ID/motore.c, vedi ../browser/app.h). A Wi-Fi spento ci si prova dal cavo, se c'e'.
 static char nw_err[96];                         // perche' non e' andata
 #define NW_N 8
 static struct { int pid; char out[96]; } nw_out[NW_N];

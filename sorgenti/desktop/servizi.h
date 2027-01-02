@@ -26,6 +26,6 @@ SERV(int, wk_trad, (const char *s))                      // Wiki: traduce questo
 SERV(int, po_ready, (void))                              // Posta: 1 = c'e' un account, si puo' scrivere
 SERV(int, cp_new, (int kind, const char *to))            // Posta: comincia un messaggio: 0 all'indirizzo to, 4 col file to allegato
 SERV(int, cp_uses, (const char *path))                   // Posta: 1 = quel file e' allegato alla bozza, non va cancellato
-SERV(int, nv_open, (const char *url, int solo))          // Navigatore: apre l'indirizzo in Chrome, sul PC. Se il PC non c'e': con solo = 0 torna 0, e si usa Internet; con 1 ci va lo stesso, e la pagina si apre appena il PC risponde
+SERV(int, nv_open, (const char *url, int solo))          // era del Navigatore (Chrome, che girava sul PC): non la offre piu' nessuno, resta per il patto
 SERV(int, te_via, (void))                               // la chiamava Aspetto quando Gleam era un'app: non la offre piu' nessuno, resta per il patto
-SERV(int, nv_stato, (void))                              // Navigatore: 1 (c'e' l'app), piu' 2 se il PC e' collegato, piu' 4 se in Chrome si e' entrati con Google
+SERV(int, nv_stato, (void))                              // lo stesso

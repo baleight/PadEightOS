@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prova l'account Google dentro le app: Agenda, Contatti e YouTube coi dati dell'account accanto ai propri, e che scollegando sparisca tutto.
 Tutto finto e tutto insieme: Google (google_finto.py) e YouTube (yt_finto.py); veri il motore
-(browser/google.h), il sistema e le app. La Posta non c'entra piu': e' Geary, sul PC (test_posta.py). Stessi strumenti e argomenti di test_ipadui.py."""
+(browser/google.h), il sistema e le app. La Posta con l'account Google la prova test_posta_google.py. Stessi strumenti e argomenti di test_ipadui.py."""
 import os
 _g = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_google.py"), encoding="utf-8").read()
 exec(compile(_g[_g.index("import os, stat"):_g.rindex("gira(-16000, 0); p = subprocess.Popen")], "test_google.py", "exec"))
@@ -20,9 +20,8 @@ open(DOC+"/contatti.vcf", "w", newline="").write("BEGIN:VCARD\r\nVERSION:3.0\r\n
 gira(-16000, 0); p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={})
 def alive(): return p.poll() is None
 try:
-    # ---- la Posta 2 e' Geary, sul PC: nella pagina dell'account non c'e' piu'
-    time.sleep(1.5); check("la pagina si apre", pagina()); v = [b[0] for b in pulsanti() if COSA <= b[0] < COSA+4]; check("con la Posta vecchia le voci sono quattro", len(v) == 4, v); y = bi(COSA)[1]; wr(RUN+"/ns/posta.nv", ""); pagina(); v = [b[0] for b in pulsanti() if COSA <= b[0] < COSA+4]; check("con quella nuova tre", v == [COSA+1, COSA+2, COSA+3] and bi(COSA+1)[1] == y, v); time.sleep(.3); shot("a00-senza-posta")
-    check("collegato", collega() and wait(lambda: all(os.path.exists(DIR+"/"+x) for x in ("agenda.txt", "contatti.vcf", "iscrizioni.txt")), 9), os.path.exists(DIR) and os.listdir(DIR))
+    # ---- con la Posta 2, che era Geary sul PC, la sua voce non c'e'; con quella dell'iPad si'
+    time.sleep(1.5); check("collegato", collega() and wait(lambda: all(os.path.exists(DIR+"/"+x) for x in ("agenda.txt", "contatti.vcf", "iscrizioni.txt")), 9), os.path.exists(DIR) and os.listdir(DIR)); check("la pagina si apre", pagina()); v = [b[0] for b in pulsanti() if COSA <= b[0] < COSA+4]; check("le voci sono quattro", len(v) == 4, v); y = bi(COSA)[1]; wr(RUN+"/ns/posta.nv", ""); pagina(); v = [b[0] for b in pulsanti() if COSA <= b[0] < COSA+4]; check("con la Posta 2 tre", v == [COSA+1, COSA+2, COSA+3] and bi(COSA+1)[1] == y, v); time.sleep(.3); shot("a00-senza-posta"); os.remove(RUN+"/ns/posta.nv")
     # ---- Contatti: i nostri e i suoi
     app_("Contatti"); r = righe_(); check("quattro: i due nostri, e i suoi senza il doppione", wait(lambda: len(righe_()) == 4, 4), r); time.sleep(.3); tap(*bi(ROW)); time.sleep(.3); shot("a10-contatti"); check("Anna, che c'e' in tutti e due, e' la nostra", not spento("COEDIT") and not spento("CODEL")); g_ = [i for i in range(4) if (tap(*bi(ROW+i)), time.sleep(.25), spento("COEDIT"))[2]]; check("quelli di Google non si cambiano", len(g_) == 2, g_); tap(*bi(ROW+g_[0])); time.sleep(.3); shot("a11-contatto-google")
     v = rd(DOC+"/contatti.vcf"); tap(*bi(B("CODEL"))); time.sleep(.3); check("ne' si tolgono", not dialogo()); tap(*bi(B("CONEW"))); time.sleep(.4); scrivi("ugo"); tap(*bi(B("COSAVE"))); time.sleep(.5); v2 = open(DOC+"/contatti.vcf", encoding="utf-8").read(); check("salvandone uno nostro, quelli di Google non finiscono nei Documenti", v2.count("BEGIN:VCARD") == 3 and "Perö" not in v2 and "Però" not in v2 and "solo.posta" not in v2, v2); check("e adesso sono cinque", wait(lambda: len(righe_()) == 5), len(righe_()))

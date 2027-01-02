@@ -14,7 +14,7 @@ static struct scroll sc_fd = {.dir = -1};
 static int fd_w[6][24], fd_wl[6], fd_wn;        // le parole cercate, senza maiuscole ne' accenti
 static double fd_v;
 static const struct { short id, sub; const char *t, *k; } fd_app[] = {      // sub: la parte dell'app da aprire; k: altri nomi
-    {B_NAVI, 0, "Internet", "browser web siti pagine google navigare navigatore chrome chromium gmail drive"},
+    {B_NAVI, 0, "Internet", "browser web siti pagine navigare cercare"},
     {B_FILE, 0, "File", "documenti archivio cartelle"}, {B_NOTE, 0, "Note", "appunti scrivere elenchi lista spesa testo"},
     {B_CLOCK, 0, "Orologio", "ora comodino"}, {B_CLOCK, 1, "Sveglia", "svegliare orologio"}, {B_CLOCK, 2, "Timer", "conto rovescia orologio cucina"},
     {B_CLOCK, 3, "Cronometro", "orologio tempo"},

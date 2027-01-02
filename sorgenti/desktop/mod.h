@@ -7,6 +7,8 @@
 #define APPDIR "/app"
 #endif
 #define AP_MAX 48
+static const char *const mo_vecchie[] = {"gleam", "navigatore", 0};       // app che il sistema non usa piu': non si caricano ne' si mostrano, e dopo un po' si tolgono (gleam.h)
+static int mo_vecchia(const char *id) { int i; for (i = 0; mo_vecchie[i]; i++) if (!strcmp(mo_vecchie[i], id)) return 1; return 0; }
 static int nil(void) { return 0; }              // al posto di quello che manca
 static struct app *AP[AP_MAX], no_app, *A = &no_app; static int ap_n;       // le app presenti, in ordine; A: quella a schermo
 static struct mod { char id[24]; struct elfmod e; struct app a; int on; unsigned long ino, when; } MO[AP_MAX];  // id vuoto: posto libero. ino, when: di quale file e' (se cambia, l'app e' stata aggiornata)

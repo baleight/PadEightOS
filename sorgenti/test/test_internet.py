@@ -13,7 +13,7 @@ def cnf(): return (rd(CONF) or "").split("\n")
 def px(x, y): return fb()[(y*W+x)*4]
 def ha(n): return any(b[0] == n for b in pulsanti())
 def b0(k): return bi(B_ROW+k)
-ING, ALTRI, NAVI, NAV2, BARRA = 301, 300, 302, 303, 200
+ING, ALTRI, TESTO, BARRA = 301, 300, 303, 200
 DDG = "https://html.duckduckgo.com/html/"
 def avvia():
     global p; p = subprocess.Popen([EXE], stdout=subprocess.DEVNULL, env={}); time.sleep(.8)
@@ -31,16 +31,16 @@ try:
     tap(*bi("B_WFAV")); check("la stella lo mette fra i preferiti", rd(FAV) == "https://example.org/a\tTitolo di prova\n", rd(FAV)); check("e compare nella barra", wait(lambda: ha(B_ROW+BARRA)), pulsanti()); shot("i02-barra")
     tap(*bi("B_WADDR")); scrivi("example.org/b\n"); wait(lambda: cmds()[-1] == "G https://example.org/b"); time.sleep(.3); tap(*b0(BARRA)); check("un tocco nella barra lo apre", wait(lambda: cmds()[-1] == "G https://example.org/a"), cmds()[-1]); acceso = lambda: struct.unpack_from("<I", fb(), (45*W+16)*4)[0] & 0xffffff == ruolo("PRIMARY_BOX"); check("e resta acceso", wait(acceso)); tap(*bi("B_WADDR")); scrivi("example.org/z\n"); check("cambiando pagina si spegne", wait(lambda: cmds()[-1] == "G https://example.org/z") and wait(lambda: not acceso()))
     # ---- la pagina che resta vuota
-    tap(*bi("B_WADDR")); scrivi("vuota.it\n"); check("pagina vuota: lo si dice", wait(lambda: ha(B_ROW+NAV2), 6), pulsanti()); shot("i03-vuota"); tap(*b0(NAV2)); time.sleep(.4); shot("i04-senza-pc"); check("il pulsante porta a Chrome", not ha(B_ROW+NAV2) and ha(NB["B_APP"]+721), schermo()); tap(*BACK); check("Indietro: di nuovo la pagina", wait(lambda: ha(NB["B_WADDR"])))
-    tap(*bi("B_WADDR")); scrivi("example.org/c\n"); check("un'altra pagina: l'avviso va via", wait(lambda: cmds()[-1] == "G https://example.org/c") and wait(lambda: not ha(B_ROW+NAV2)))
+    tap(*bi("B_WADDR")); scrivi("vuota.it\n"); check("pagina vuota: lo si dice", wait(lambda: ha(B_ROW+TESTO), 6), pulsanti()); check("e si offre il solo testo, non il PC", ce("Mostra solo il testo"), pulsanti()); shot("i03-vuota"); tap(*b0(TESTO)); time.sleep(.6); shot("i04-solo-testo"); check("il pulsante mostra il testo della pagina", schermo() == "READ" or not ha(B_ROW+TESTO), schermo()); tap(*BACK); check("Indietro: di nuovo la pagina", wait(lambda: ha(NB["B_WADDR"])))
+    tap(*bi("B_WADDR")); scrivi("example.org/c\n"); check("un'altra pagina: l'avviso va via", wait(lambda: cmds()[-1] == "G https://example.org/c") and wait(lambda: not ha(B_ROW+TESTO)))
     # ---- impostazioni
     tap(*b0(ING)); time.sleep(.3); shot("i05-impostazioni"); check("si aprono le impostazioni", ha(B_ROW+1) and ha(B_ROW+20), pulsanti())
     tap(*b0(1)); check("Bing: salvato", wait(lambda: cnf()[0] == "2 1 2 1 2 2"), cnf()); check("la pagina iniziale cerca con Bing", "www.bing.com/search" in rd(RUN+"/inizio.html"))
     tap(*BACK); time.sleep(.3); tap(*bi("B_WADDR")); scrivi("gatti neri\n"); check("cerca con Bing", wait(lambda: cmds()[-1] == "G https://www.bing.com/search?q=gatti%20neri"), cmds()[-1])
-    tap(*b0(ING)); time.sleep(.2); tap(*b0(3)); tap(*BACK); time.sleep(.3); tap(*bi("B_WADDR")); scrivi("gatto\n"); check("cerca con Wikipedia", wait(lambda: cmds()[-1] == "G https://it.wikipedia.org/w/index.php?search=gatto"), cmds()[-1])
-    tap(*b0(ING)); time.sleep(.2); tap(*b0(2)); shot("i06-google"); tap(*BACK); time.sleep(.3); tap(*bi("B_WADDR")); scrivi("gatto\n"); check("Google senza PC: DuckDuckGo", wait(lambda: cmds()[-1] == "G "+DDG+"?kl=it-it&q=gatto"), cmds()[-1]); shot("i07-avviso")
+    tap(*b0(ING)); time.sleep(.2); tap(*b0(2)); tap(*BACK); time.sleep(.3); tap(*bi("B_WADDR")); scrivi("gatto\n"); check("cerca con Wikipedia", wait(lambda: cmds()[-1] == "G https://it.wikipedia.org/w/index.php?search=gatto"), cmds()[-1])
+    tap(*b0(ING)); time.sleep(.2); check("Wikipedia: salvata col numero di prima", cnf()[0] == "4 1 2 1 2 2", cnf()); check("Google non c'e' piu', ne' Chrome", not ha(B_ROW+3) and not any(x in str(b[6]) for b in pulsanti() for x in ("Google", "Chrome", "PC")), pulsanti()); tap(*b0(0)); shot("i06-motori"); tap(*BACK); time.sleep(.3); tap(*bi("B_WADDR")); scrivi("gatto\n"); check("di nuovo DuckDuckGo", wait(lambda: cmds()[-1] == "G "+DDG+"?kl=it-it&q=gatto"), cmds()[-1]); shot("i07-avviso")
     # ---- l'indirizzo di apertura
-    tap(*b0(ING)); time.sleep(.2); tap(*b0(6)); time.sleep(.3); shot("i08-indirizzo"); scrivi("ciao\n"); time.sleep(.2); check("un indirizzo a meta' non si accetta", cnf()[1] == "", cnf()); scrivi(".it/x\n"); check("un indirizzo scelto", wait(lambda: cnf()[:2] == ["3 3 2 1 2 2", "https://ciao.it/x"]), cnf()); shot("i09-scelto")
+    tap(*b0(ING)); time.sleep(.2); tap(*b0(6)); time.sleep(.3); shot("i08-indirizzo"); scrivi("ciao\n"); time.sleep(.2); check("un indirizzo a meta' non si accetta", cnf()[1] == "", cnf()); scrivi(".it/x\n"); check("un indirizzo scelto", wait(lambda: cnf()[:2] == ["1 3 2 1 2 2", "https://ciao.it/x"]), cnf()); shot("i09-scelto")
     # ---- caratteri e JavaScript: il browser riparte con la pagina di prima
     n = len(tutti()); tap(*b0(9)); tap(*b0(11)); tap(*BACK); check("caratteri e JavaScript: il browser riparte", wait(lambda: len(tutti()) == n+1, 5), tutti()); check("con le scelte nuove", "--font_size=200" in tutti()[-1] and "--enable_javascript=0" in tutti()[-1], tutti()[-1:])
     check("e la pagina di prima", tutti()[-1].endswith(" "+DDG+"?kl=it-it&q=gatto"), tutti()[-1:]); check("una volta sola", (time.sleep(1), len(tutti()))[1] == n+1); shot("i10-riparte")
@@ -64,6 +64,9 @@ try:
     ferma(); avvia(); tap(*WEB); check("dopo un riavvio le scelte restano", wait(lambda: tutti()[-1].endswith(" https://ciao.it/x") and "--font_size=200" in tutti()[-1]), tutti()[-1:]); check("e il file non cambia", cnf() == prima, cnf())
     for rotto in (b"", b"99 -4 7 88888888888 x\nfile:///etc/passwd\n", b"\xff"*3000, b"1 3 2 1 2\n", b"\n\n\n"):
         ferma(); open(CONF, "wb").write(rotto); n = len(tutti()); avvia(); tap(*WEB); check("file rovinato: valori di fabbrica", wait(lambda: len(tutti()) == n+1) and tutti()[-1].endswith(" "+DDG) and "--font_size=140" in tutti()[-1], (rotto[:20], tutti()[-1:]))
+    # ---- chi aveva scelto Google e Chrome, col cavo attaccato: resta il browser dell'iPad, e cerca con DuckDuckGo
+    ferma(); wr(CONF, "3 1 2 1 2 2\n\n"); wr(SYS_+"/net/usb0/carrier", "1\n"); n = len(tutti()); avvia(); time.sleep(1.2); tap(*WEB); check("col cavo e la vecchia scelta Google: il browser dell'iPad, su DuckDuckGo", wait(lambda: len(tutti()) == n+1) and tutti()[-1].endswith(" "+DDG) and ha(NB["B_WADDR"]), (schermo(), tutti()[-1:]))
+    time.sleep(.4); tap(*bi("B_WADDR")); scrivi("gatto\n"); check("e cerca con DuckDuckGo", wait(lambda: cmds()[-1] == "G "+DDG+"?kl=it-it&q=gatto"), cmds()[-1]); wr(SYS_+"/net/usb0/carrier", "0\n")
     ferma(); os.remove(RUN+"/wifi.ok"); avvia(); tap(*WEB); check("senza Wi-Fi: la nostra pagina", wait(lambda: rd(RUN+"/web.arg").endswith("inizio.html")), rd(RUN+"/web.arg")); check("viva alla fine", alive())
 finally: p.kill()
 print("ERRORI:", bad); sys.exit(bad != 0)

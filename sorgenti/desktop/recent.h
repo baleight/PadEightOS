@@ -16,7 +16,7 @@ static int rc_tile(int s)                       // la casella della Home a cui a
     if (s == S_TABS || s == S_WSET) return B_NAVI;
     if (s == S_WEB) return wt_n && wt_tube(wt_cur) && ap_tile(B_TUBE) ? B_TUBE : B_NAVI;
     for (i = 0; i < sizeof t / sizeof t[0]; i++) if (t[i][0] == s) return t[i][1];
-    return ap_of(s)->id && !strcmp(ap_of(s)->id, "navigatore") ? B_NAVI : ap_of(s)->home;       // Chrome e NetSurf: per chi usa l'iPad sono la stessa app
+    return ap_of(s)->home;
 }
 static void rc_via(void); static void rc_vera(int i); static void rc_keep(int to);
 #include "anima.h"
@@ -63,7 +63,7 @@ static void rc_kill(int i)
     for (rc_n--; i < rc_n; i++) rc_ord[i] = rc_ord[i+1];
     rc_ord[rc_n] = e;
     if (cur) { go(S_HOME); rc_on = 1; rc_press = -1; }
-    if (id == B_NAVI) { struct app *c = ap_id("navigatore"); if (w_pid) wt_drop(0); dl_drop(); hi_n = 0; if (c) c->close(); }
+    if (id == B_NAVI) { if (w_pid) wt_drop(0); dl_drop(); hi_n = 0; }
     if (ap_tile(id)) ap_tile(id)->close();
     if (!rc_n) rc_via();
     inval_all();

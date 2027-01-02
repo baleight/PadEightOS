@@ -46,10 +46,10 @@ try:
     time.sleep(.3); vshot("v06-web-tastiera"); vtap(*VBACK); gira(-16000, 0); check("girando la pagina si ridispone", "W 1024 676" in cmds() and struct.unpack_from("<I", fb(), (400*1024+1000)*4)[0] & 255 == 170, cmds()[-2:]); gira(0, 16000); check("e torna", cmds()[-1] == "W 768 932" and pv(700, 900) & 255 == 170, cmds()[-1])
     vnav(650); time.sleep(.3); vscrivi("example.org"); vshot("v07-indirizzo"); vtap(700, 678-36); check("Vai apre l'indirizzo", wait(lambda: cmds()[-1] == "G https://example.org"), cmds()[-1]); vdrag((400, 800), (400, 400), 12, .03, .05); check("scorre in verticale", wait(lambda: any(c[0] == "V" and int(c.split()[3]) > 0 for c in cmds())))
     # schede
-    vtap(*VHOME); vtap(*VT["web"]); time.sleep(.4); vnav(684); time.sleep(.4); vshot("v07b-schede"); CH_, GY_ = 932//4+44, (932-3*(932//4+44))//4; CX = lambda k: (768-3*208)//4+k%3*(208+(768-3*208)//4)+104
+    vtap(*VHOME); vtap(*VT["web"]); time.sleep(.4); vnav(741); time.sleep(.4); vshot("v07b-schede"); CH_, GY_ = 932//4+44, (932-3*(932//4+44))//4; CX = lambda k: (768-3*208)//4+k%3*(208+(768-3*208)//4)+104
     CY = lambda k, n: 36+(932-(n//3+1)*CH_-n//3*GY_)//2+k//3*(CH_+GY_)+CH_//2
     vtap(CX(1), CY(1, 1)); check("schede in verticale: il cartellino Nuova scheda", wait(lambda: any(c.startswith("n 1 ") for c in cmds())), cmds()[-3:]); time.sleep(.5); vshot("v07c-nuova")
-    vnav(684); time.sleep(.4); vshot("v07d-due"); vtap(CX(0), CY(0, 2)); check("si torna alla prima", wait(lambda: "t 0" in cmds()), cmds()[-3:]); time.sleep(.4); vnav(684); time.sleep(.3); vtap(CX(1)+104-26, CY(1, 2)-CH_//2+22); check("la crocetta chiude", wait(lambda: any(c.startswith("x 1") for c in cmds())), cmds()[-3:]); time.sleep(.3); vshot("v07e-chiusa"); vtap(*VBACK)
+    vnav(741); time.sleep(.4); vshot("v07d-due"); vtap(CX(0), CY(0, 2)); check("si torna alla prima", wait(lambda: "t 0" in cmds()), cmds()[-3:]); time.sleep(.4); vnav(741); time.sleep(.3); vtap(CX(1)+104-26, CY(1, 2)-CH_//2+22); check("la crocetta chiude", wait(lambda: any(c.startswith("x 1") for c in cmds())), cmds()[-3:]); time.sleep(.3); vshot("v07e-chiusa"); vtap(*VBACK)
     # un video
     vtap(*VHOME); vtap(*VT["video"]); time.sleep(1); vshot("v07f-video"); vtap(131, 154)
     check("il video parte in alto a tutta larghezza", wait(lambda: pv(20, 60) & 0xffffff == 200 and pv(740, 440) & 0xffffff == 0x5a5a5a), (hex(pv(20, 60)), hex(pv(740, 440)))); time.sleep(.6); vshot("v08-video"); check("sotto il video non c'e' altro video", pv(740, 471+60) & 0xffffff != 0x5a5a5a)

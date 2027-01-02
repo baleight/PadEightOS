@@ -99,7 +99,7 @@ try:
     # posto finito
     open(RUN+"/app.stato", "w").write("ok 30171000 30171136\n"); tap(*casa("store")); time.sleep(.3); n = len(chiesti); tap(*slot(L.index("musica"))[1]); time.sleep(.6); shot("s19-pieno"); check("senza posto non si scarica", not any("musica" in c for c in chiesti[n:]), chiesti[n:]); open(RUN+"/app.stato", "w").write("ok 1000 30171136\n")
     # tutte
-    wr(RUN+"/versione", "1.7\n"); time.sleep(.2); tap(*RIC); time.sleep(1); tap(*TUTTE); time.sleep(.3); shot("s20-tutte"); tap(*SI); check("Installa tutte", wait(lambda: len(ci()) == len(IDS), 120), ci()); time.sleep(1.5); shot("s21-tutte-fatte"); tap(*HOME); time.sleep(.3); shot("s22-home-piena"); check("ancora viva", p.poll() is None)
+    wr(RUN+"/versione", "1.8\n"); time.sleep(.2); tap(*RIC); time.sleep(1); tap(*TUTTE); time.sleep(.3); shot("s20-tutte"); tap(*SI); check("Installa tutte", wait(lambda: len(ci()) == len(IDS), 120), ci()); time.sleep(1.5); shot("s21-tutte-fatte"); tap(*HOME); time.sleep(.3); shot("s22-home-piena"); check("ancora viva", p.poll() is None)
     # senza rete
     os.remove(RUN+"/negozio/catalogo"); open(RUN+"/negozio.conf", "w").write("http://127.0.0.1:9/neg\n"); tap(*casa("store")); time.sleep(1); shot("s23-senza-rete"); check("senza rete si vedono quelle installate", p.poll() is None)
     tap(200, 66); time.sleep(.2); tap(*HOME)

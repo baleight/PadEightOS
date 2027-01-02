@@ -150,7 +150,7 @@ static void w_start(const char *url)
     static char *ev[] = {(char *)"NSIPAD_SHM=" RUNDIR "/web.fb", (char *)"NETSURFRES=" NSDIR "/res", (char *)"HOME=" RUNDIR, (char *)"PATH=/bin", 0};
     if (w_pid || !exists(av[0])) return;
     snprintf(sw, sizeof sw, "%d", W); snprintf(sh_, sizeof sh_, "%d", W_PH); av[10] = sw; av[12] = sh_; w_pw = W; av[13] = (char *)url;
-    av[5] = (char *)(ws_js ? "--enable_javascript=1" : "--enable_javascript=0"); av[6] = (char *)(ws_fs == 2 ? "--font_size=200" : ws_fs ? "--font_size=170" : "--font_size=140"); w_bl = w_vuota = 0; av[1] = (char *)(wifi_on() ? "--http_proxy=0" : "--http_proxy=1");   // col Wi-Fi il PC non serve
+    av[5] = (char *)(ws_js ? "--enable_javascript=1" : "--enable_javascript=0"); av[6] = (char *)(ws_fs == 2 ? "--font_size=200" : ws_fs ? "--font_size=170" : "--font_size=140"); w_bl = w_vuota = 0; av[1] = (char *)(wifi_on() ? "--http_proxy=0" : "--http_proxy=1");   // a Wi-Fi spento ci si prova dal cavo, se c'e'
     w_homepage(); unlink(WTMP "/web.fb"); gb_file(GB_BROWSER, WTMP "/web.fb", 0); gb_file(GB_BROWSER, WTMP "/web.clip", 0); gb_file(GB_BROWSER, WTMP "/web.img", 0); gb_file(GB_BROWSER, WTMP "/scarico", 1);
     if (w_px) { my_syscall2(__NR_munmap, w_px, PG_AREA * 4); w_px = 0; }
     sp_gabbia = GB_BROWSER; w_pid = spawn(av, ev, RUNDIR "/web.log", &w_in, &w_ev); sp_gabbia = 0; if (!w_pid) return;
@@ -297,7 +297,7 @@ static void w_go(void)
     memmove(w_ad, w_ad + i, (w_an - i) * sizeof w_ad[0]); w_an -= i;
     for (i = 0; i < w_an; i++) { int c = w_ad[i]; dot |= c == '.'; sp |= c == ' '; if (c == ':' && i + 2 < w_an && w_ad[i+1] == '/' && w_ad[i+2] == '/') sch = 1;
         if (!strchr("0123456789.:", c < 128 ? c : 'x') && ip4 == 1) ip4 = c == '/' && i ? 2 : 0; }
-    if (sp || (!dot && !sch)) n = snprintf(u, sizeof u, "%s", ws_e[ws_eng()].pre);
+    if (sp || (!dot && !sch)) n = snprintf(u, sizeof u, "%s", ws_e[ws_eg].pre);
     else if (!sch) n = snprintf(u, sizeof u, ip4 ? "http://" : "https://");
     for (i = 0; i < w_an && n < (int)sizeof u - 12; i++) {
         unsigned char t[3]; int k = 0, j, c = w_ad[i], q = sp || (!dot && !sch);
@@ -305,7 +305,6 @@ static void w_go(void)
         for (j = 0; j < k; j++) if (t[j] > 127 || (q && !((t[j] | 32) >= 'a' && (t[j] | 32) <= 'z') && !(t[j] >= '0' && t[j] <= '9'))) n += snprintf(u + n, 4, "%%%c%c", "0123456789ABCDEF"[t[j] >> 4], "0123456789ABCDEF"[t[j] & 15]); else u[n++] = t[j];
     }
     u[n] = 0;
-    if ((sp || (!dot && !sch)) && ws_eg == WE_GOOGLE) { if (ws_eng() == WE_GOOGLE) { w_editing(0); if (nv_open(u, 0)) return; i = strlen(ws_e[WE_GOOGLE].pre); strlcpy(g, u + i, sizeof g); snprintf(u, sizeof u, "%s%s", ws_e[WE_DDG].pre, g); } say("Google ha bisogno del PC: cerco con DuckDuckGo"); }
     snprintf(g, sizeof g, "G %s\n", u); w_cmd(g); w_load = w_nav = 1; w_editing(0);
 }
 static void web_key(const struct keydef *k, int sp, int c)      // tasto premuto nell'app Internet
@@ -339,15 +338,14 @@ static void w_layout(void)
     if (!strncmp(u, "https://", 8)) u += 8; else if (!strncmp(u, "http://", 7)) u += 7;
     if (!*u || !strncmp(u, "file:", 5) || !strncmp(u, "about:", 6)) u = "Cerca o indirizzo";
     strlcpy(lab, u, sizeof lab);
-    nav(B_WADDR, 400, 252, w_pid ? w_edit ? ST_NORM : ST_FIND : ST_OFF, lab);
-    snprintf(wt_lab, sizeof wt_lab, "%d", imax(1, wt_n)); nav(B_WTAB, 658, 52, no, wt_lab);     // il quadratino attorno al numero lo fa draw_btn
-    nav(B_WREAD, 716, 56, !w_pid || !W_HTTP ? ST_DIS : lg_pid ? ST_NORM : ST_TXT, SY_menu_book);     // solo il testo della pagina
-    nav(WB_NAVI, 777, 56, !w_pid || !W_HTTP ? ST_DIS : ST_TXT, SY_desktop_windows);    // la stessa pagina in Chrome, sul PC
+    nav(B_WADDR, 400, 309, w_pid ? w_edit ? ST_NORM : ST_FIND : ST_OFF, lab);
+    snprintf(wt_lab, sizeof wt_lab, "%d", imax(1, wt_n)); nav(B_WTAB, 715, 52, no, wt_lab);     // il quadratino attorno al numero lo fa draw_btn
+    nav(B_WREAD, 773, 56, !w_pid || !W_HTTP ? ST_DIS : lg_pid ? ST_NORM : ST_TXT, SY_menu_book);     // solo il testo della pagina
     nav(B_WHOME, 838, 56, no, SY_home);
     nav(B_WFAV, 899, 56, no, fav_now() ? SY_star_f : SY_star);
     nav(WB_GEAR, 960, 56, ST_TXT, SY_settings);
     wb_layout();
-    if (w_vuota && !w_edit) add(WB_NAV2, W / 2 - 160, W_TOP + 310, 320, 48, ST_ACC, SY_desktop_windows "  Apri col PC");
+    if (w_vuota && !w_edit) add(WB_TESTO, W / 2 - 160, W_TOP + 310, 320, 48, ST_ACC, SY_menu_book "  Mostra solo il testo");
     dl_layout();
     if (w_edit) { add(B_WCLR, W - 256, KBY - ADDR_H + 8, 120, 44, ST_OUT, "Cancella"); add(B_WGO, W - 128, KBY - ADDR_H + 8, 116, 44, ST_ACC, "Vai"); }
 }
@@ -378,7 +376,7 @@ static void w_draw(void)
         if (!w_sel || !w_an) caret(x + 1, KBY - ADDR_H + 16, 28);
     }
     cx1 = sx; dl_draw(); wb_draw();
-    if (w_vuota && !w_edit) { rrect(W / 2 - 300, W_TOP + 90, 600, 290, 24, C(CARD), 256); edge(W / 2 - 300, W_TOP + 90, 600, 290, 24, 1, C(OUTLINE_VAR)); empty(W_TOP + 116, SY_web_asset, "Qui questa pagina resta vuota", "Ha bisogno di un browser completo: Chrome, sul PC."); }
+    if (w_vuota && !w_edit) { rrect(W / 2 - 300, W_TOP + 90, 600, 290, 24, C(CARD), 256); edge(W / 2 - 300, W_TOP + 90, 600, 290, 24, 1, C(OUTLINE_VAR)); empty(W_TOP + 116, SY_web_asset, "Qui questa pagina resta vuota", "Il sito vuole un browser più completo. A volte il testo si legge lo stesso."); }
 }
 static const char *w_name(char *b, int n)
 {
@@ -414,14 +412,13 @@ static int yt_link(const char *u, char *id)     // un video di YouTube: il suo c
     for (i = 0; i < 11; i++) { c = (unsigned char)q[i]; if (!((c | 32) >= 'a' && (c | 32) <= 'z') && !(c >= '0' && c <= '9') && c != '-' && c != '_') return 0; id[i] = c; }
     id[11] = 0; return !q[11] || strchr("?&/#", q[11]);
 }
-static void w_visit(const char *url) { static char u[2100]; char id[12]; int o = scr != S_WEB; if (o && !strncmp(url, "http", 4) && ((yt_link(url, id) && yt_open(id)) || (ws_pc && nv_open(url, 0)))) return; strlcpy(u, url, sizeof u); w_dentro(u, sizeof u); w_open(u); if (o) w_nav = w_url1[0] = 0; }          // apre quell'indirizzo: nel Navigatore, se c'e' il PC, o in Internet, in una scheda sua (da Posta, Notizie, Cerca...)
+static void w_visit(const char *url) { static char u[2100]; char id[12]; int o = scr != S_WEB; if (o && !strncmp(url, "http", 4) && yt_link(url, id) && yt_open(id)) return; strlcpy(u, url, sizeof u); w_dentro(u, sizeof u); w_open(u); if (o) w_nav = w_url1[0] = 0; }          // apre quell'indirizzo in Internet, in una scheda sua (da Posta, Notizie, Cerca...)
 static int w_action(int id)
 {
     int i;
     if (wt_action(id)) return 1;
     switch (id) {
     case B_NAVI:
-        if (w_chrome()) break;
         if (!w_pid) { w_edit = 0; go(S_WEB); { static char u[1024]; strlcpy(u, ws_re[0] ? ws_re : ws_first(), sizeof u); ws_re[0] = 0; w_start(u); } }
         else if ((i = wt_last(0)) >= 0) wt_show(i);
         else { w_homepage(); wt_new(ws_first(), 1, -1); go(S_WEB); }        // c'e' solo YouTube
@@ -431,11 +428,10 @@ static int w_action(int id)
     case B_WADDR: w_editing(!w_edit); break;
     case B_WHOME: w_homepage(); w_edit = 0; w_cmd("G file://" HOMEPG "\n"); inval_all(); break;
     case B_WFAV: w_fav(); break;
-    case B_WREAD: if (W_HTTP) lg_start(w_url); break;
+    case B_WREAD: case WB_TESTO: if (W_HTTP) lg_start(w_url); break;
     case B_WCLR: w_an = 0; w_sel = 0; inval(0, KBY - ADDR_H, W, ADDR_H); break;
     case B_WGO: w_go(); break;
     case WB_GEAR: case WB_MORE: w_edit = 0; go(S_WSET); break;
-    case WB_NAVI: case WB_NAV2: w_navi(); break;
     default: if (scr == S_WEB && id >= WB_ROW && id < WB_ROW + fv_n) { static char u[4100]; strlcpy(u, fv[id - WB_ROW].u, sizeof u); w_edit = 0; inval_all(); w_to(u); break; } return 0;
     }
     return 1;

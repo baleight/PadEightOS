@@ -3,7 +3,7 @@
 Intanto i file si rovinano, i programmi muoiono, le app si aggiornano, il Wi-Fi va e viene; il PC, Google e i siti rispondono anche cose senza senso.
 Si lancia con a-caso.sh, che compila coi controlli di gcc: alla prima cosa storta l'interfaccia si chiude e dice dove (desktop/guasti.h); qui si segna e si riparte.
 Dall'ambiente: SECONDI, SEME (lo stesso seme rifa' le stesse scelte, non gli stessi tempi), SOLO = le app da aprire, per nome (tutte)."""
-import os
+import os, socket, threading
 QUI = os.path.dirname(os.path.abspath(__file__)); _a = open(QUI+"/test_google_app.py", encoding="utf-8").read()
 exec(compile(_a[_a.index("import os\n"):_a.rindex("gira(-16000, 0); p = subprocess.Popen")], "test_google_app.py", "exec"))
 SEC, SEME, SOLO = int(os.environ.get("SECONDI") or 60), int(os.environ.get("SEME") or 1), [x for x in (os.environ.get("SOLO") or "").split(",") if x]
@@ -75,24 +75,10 @@ def _beve(c):
     except OSError: pass
 threading.Thread(target=lambda: [threading.Thread(target=_beve, args=(srv.accept()[0],), daemon=True).start() for _ in iter(int, 1)], daemon=True).start()
 
-# ------------------------------------------------ il PC: Chrome per il Navigatore, e le pagine del Pannello
+# ------------------------------------------------ il PC: le pagine del Pannello
 W_ = random.Random(SEME+1); fermo = False       # per conto loro, su altri fili: numeri a caso separati, cosi' le mosse restano le stesse
 def _numero(a=0, b=700): return str(W_.choice([0, 1, -1, -50, 1024, 5000, 99999999999, "", "x"]) if W_.random() < .12 else W_.randrange(a, b))
 def _testo(): return W_.choice(["", "Una riga", "città "*W_.randrange(40), "x"*W_.randrange(900), "a\x1fb\x1fc", "•…‹›←↑→↓", "\U0001f600 così", "12%"])
-def pc_navi(porta=3132):                        # Chrome, e con 3133 Geary
-    F = Foglio(1024, 676)
-    while not fermo:
-        c = PC(attesa=2, saluta=W_.random() < .95, porta=porta); t = time.time()+W_.random()*25
-        while c.s and time.time() < t and not fermo:
-            k = W_.random(); c.leggi()
-            try:
-                if k < .35: x, y = W_.randrange(0, 1000, 8), W_.randrange(0, 660, 8); c.quadro(F, x, y, W_.randrange(8, 1025-x), W_.randrange(8, 677-y), W_.randrange(2), WH=W_.choice([None, None, None, (768, 932), (1024, 676), (100, 100), (9000, 9000)]))
-                elif k < .7: c.manda(W_.choice("TMEKBGWCOX") if W_.random() < .96 else W_.choice("XZ\x01"), W_.choice([_testo(), "1", "0", "1 text 300 200 2 20", "1 "+" ".join(_numero() for _ in range(5)), "pronto", "manca", "pagina https://a.it/"+_testo(), "pagina -", "no "+_testo(), "si a b", "manca geary"]))
-                elif k < .72: c.crudo(struct.pack("<IB", W_.choice([0, 5, 1 << 31, 4 << 20, 70000]), W_.randrange(256))+os.urandom(W_.randrange(400)))
-                elif k < .8: c.manda("A", bytes(W_.randrange(9000)*4))
-            except (OSError, ValueError): break
-            time.sleep(W_.choice([.01, .05, .2]))
-        c.via(); time.sleep(W_.random()*2)
 _COL = "abcdefghijklmnopqrstuvwxyzABCDEFG"
 def _riga():
     n = _numero; c = lambda: W_.choice(_COL) if W_.random() < .95 else W_.choice("Z ?9"); f = lambda: W_.choice("01234569"); i = lambda: W_.choice(["id1", "id2", "sfondo", "x"*W_.randrange(60), "-"])
@@ -120,7 +106,7 @@ def pc_pan():
             except OSError: break
             time.sleep(W_.choice([.02, .1, .4]))
         x.close(); time.sleep(W_.random())
-for f in (pc_navi, lambda: pc_navi(3133), pc_pan): threading.Thread(target=f, daemon=True).start()
+threading.Thread(target=pc_pan, daemon=True).start()
 
 # ------------------------------------------------ le mosse
 fuori = {}                                      # le app tolte, che poi tornano

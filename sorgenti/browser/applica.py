@@ -19,37 +19,29 @@ p = os.path.join(T, "netsurf/tools/git-testament.pl"); s = open(p).read()
 for a, b in (("getpwuid($<);", '("ipad", "", 0, 0, "", "", "Linux per iPad 1");'), ("$ENV{HOSTNAME};", '"pc";'), ("my $qroot = $root;", 'my $qroot = "netsurf/";'), ("= localtime();", "= gmtime(1703721600);")):
     assert a in s or b in s, a; s = s.replace(a, b)
 if s != open(p).read(): open(p, "w").write(s)
-# le pagine d'errore dicono che cosa fare quando manca il PC, che cerca i video di YouTube e a Wi-Fi spento da' Internet
+# le pagine d'errore dicono che cosa fare: accendere il Wi-Fi. (A Wi-Fi spento si prova lo stesso dal cavo, se c'e' chi da' Internet: allora http_proxy e' acceso)
 def agg(p, rs):                                 # come ed(), ma si puo' rifare
     p = os.path.join(T, p); s = v = open(p, encoding="utf-8").read()
     for a, b in rs:
         assert (a in s) != (b in s) or b in s, (p, a); s = s if b in s else s.replace(a, b)
     if s != v: open(p, "w", encoding="utf-8").write(s)
 Q = "netsurf/content/fetchers/about/query"
+p = os.path.join(T, Q + ".c"); s = open(p, encoding="utf-8").read(); a = s.find("/* ipad: il servizio di YouTube sul PC"); b = "/* exported interface documented in about/query.h */\nnserror\nget_query_description("
+if a >= 0: open(p, "w", encoding="utf-8").write(s[:a] + s[s.index(b, a):])       # un albero preparato fino alla 1.7, quando si parlava del PC: via il pezzo di allora
 agg(Q + ".c", [('#include "utils/messages.h"\n', '#include "utils/messages.h"\n#include "utils/nsoption.h"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'),
- ('/* exported interface documented in about/query.h */\nnserror\nget_query_description(', """/* ipad: il servizio di YouTube sul PC (servizi/tubo.py) */
-static bool ipad_tube(struct nsurl *url)
-{
-	return strncmp(nsurl_access(url), "http://192.168.7.1:3129", 23) == 0;
-}
-
-/* ipad: il titolo della pagina d'errore */
+ ('/* exported interface documented in about/query.h */\nnserror\nget_query_description(', """/* ipad: il titolo della pagina d'errore */
 const char *ipad_query_title(struct nsurl *url, const char *key)
 {
-	return ipad_tube(url) ? "YouTube ha bisogno del PC" : nsoption_bool(http_proxy) ? "Internet non risponde" : messages_get(key);
+	return nsoption_bool(http_proxy) ? "Il Wi-Fi è spento" : messages_get(key);
 }
 
-/* ipad: che cosa fare; NULL se il PC non c'entra */
+/* ipad: che cosa fare; NULL se il Wi-Fi e' acceso */
 static char *ipad_description(struct nsurl *url, const char *host)
 {
 	char b[600];
 
-	if (ipad_tube(url))
-		snprintf(b, sizeof b, "La ricerca e i video li prepara il PC, che adesso non risponde. Collega il cavo e, sul PC, avvia "
-			 "<b>servizi.sh</b> nella cartella di Linux per iPad; poi tocca Ricarica.");
-	else if (nsoption_bool(http_proxy))
-		snprintf(b, sizeof b, "Non riesco ad arrivare a %s. Il Wi-Fi è spento, quindi Internet passa dal PC: accendi il Wi-Fi "
-			 "dall'app Rete, oppure collega il cavo e, sul PC, avvia <b>servizi.sh</b> nella cartella di Linux per iPad.", host);
+	if (nsoption_bool(http_proxy))
+		snprintf(b, sizeof b, "Non riesco ad arrivare a %s. Accendi il Wi-Fi dall'app Rete, poi tocca Ricarica.", host);
 	else
 		return NULL;
 	return strdup(b);
@@ -65,7 +57,7 @@ const char *ipad_query_reason(struct nsurl *url, const char *reason)
 		{"empty", "Il sito ha risposto con una pagina vuota."}, {"receiving", "Il collegamento è caduto."}, {"sending", "Il collegamento è caduto."}, {"nsupported protocol", "Questo tipo di indirizzo qui non si apre."}};
 	unsigned i;
 
-	if (ipad_tube(url) || nsoption_bool(http_proxy))
+	if (nsoption_bool(http_proxy))
 		return "";
 	for (i = 0; i < sizeof t / sizeof t[0]; i++)
 		if (strstr(reason, t[i][0]))
